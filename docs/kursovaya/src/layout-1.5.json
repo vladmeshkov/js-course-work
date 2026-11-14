@@ -1,0 +1,18 @@
+{
+ "order": [
+  "uc",
+  "seq",
+  "comp",
+  "act",
+  "dep",
+  "st"
+ ],
+ "modes": {
+  "uc": "B",
+  "seq": "A",
+  "comp": "A",
+  "act": "A",
+  "dep": "A",
+  "st": "A"
+ }
+}

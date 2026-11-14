@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="793" height="1078" viewBox="0 0 793 1078">
+<rect x="0" y="0" width="793" height="1078" fill="white"/>
+<defs><marker id="a" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8 z" fill="#000"/></marker></defs>
+<rect x='137.0' y='24' width='142' height='42' rx='21.0' ry='21.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='49.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Начало</text>
+<path d='M208.0,66 L208.0,92' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='137.0' y='92' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='112.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Выбрать активные</text>
+<text x='208.0' y='128.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>кредиты</text>
+<text x='208.0' y='144.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>с блокировкой</text>
+<path d='M146.0,92 L146.0,156' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M270.0,92 L270.0,156' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M208.0,156 L208.0,182' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='151.0,182 265.0,182 279.0,196 279.0,246 137.0,246 137.0,196' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='210.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Обработка</text>
+<text x='208.0' y='226.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>кредитов</text>
+<path d='M208.0,246 L208.0,272' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='137.0' y='272' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='292.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Выбрать платежи</text>
+<text x='208.0' y='308.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>со сроком до</text>
+<text x='208.0' y='324.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>банковской даты</text>
+<path d='M208.0,336 L208.0,362' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='151.0,362 265.0,362 279.0,376 279.0,426 137.0,426 137.0,376' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='390.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Обработка</text>
+<text x='208.0' y='406.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>платежей</text>
+<path d='M208.0,426 L208.0,452' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='208.0,452 291.0,498.0 208.0,544 125.0,498.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='494.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Платёж уже</text>
+<text x='208.0' y='510.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>просрочен?</text>
+<path d='M125.0,498.0 L95.0,498.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M291.0,498.0 L321.0,498.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<text x='119.0' y='491.0' text-anchor='end' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Да</text>
+<text x='297.0' y='491.0' text-anchor='start' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Нет</text>
+<path d='M95.0,498.0 L95.0,570' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='24.0' y='570' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='95.0' y='598.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Начислить пеню</text>
+<text x='95.0' y='614.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>за дни просрочки</text>
+<path d='M95.0,634 L95.0,664.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M321.0,498.0 L321.0,664.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M95.0,664.0 L321.0,664.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M208.0,664.0 L208.0,690.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='208.0,690.0 291.0,736.0 208.0,782.0 125.0,736.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='724.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Ранний платёж</text>
+<text x='208.0' y='740.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>не оплачен</text>
+<text x='208.0' y='756.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>или мало денег?</text>
+<path d='M125.0,736.0 L95.0,736.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M291.0,736.0 L321.0,736.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<text x='119.0' y='729.0' text-anchor='end' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Да</text>
+<text x='297.0' y='729.0' text-anchor='start' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Нет</text>
+<path d='M95.0,736.0 L95.0,808.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='24.0' y='808.0' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='95.0' y='836.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Отметить платёж</text>
+<text x='95.0' y='852.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>просроченным</text>
+<path d='M321.0,736.0 L321.0,808.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='250.0' y='808.0' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='321.0' y='836.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Списать долг,</text>
+<text x='321.0' y='852.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>проценты и пеню</text>
+<path d='M259.0,808.0 L259.0,872.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M383.0,808.0 L383.0,872.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M321.0,872.0 L321.0,898.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='250.0' y='898.0' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='321.0' y='926.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Отметить платёж</text>
+<text x='321.0' y='942.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>оплаченным</text>
+<path d='M95.0,872.0 L95.0,992.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M321.0,962.0 L321.0,992.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M95.0,992.0 L321.0,992.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M208.0,992.0 L208.0,1018.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<circle cx='208.0' cy='1036.0' r='18' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='208.0' y='1040.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>А</text>
+<circle cx='656.0' cy='42' r='18' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='46.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>А</text>
+<path d='M656.0,60 L656.0,86' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='585.0,86 727.0,86 727.0,136 713.0,150 599.0,150 585.0,136' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='114.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Обработка</text>
+<text x='656.0' y='130.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>платежей</text>
+<path d='M656.0,150 L656.0,176' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='656.0,176 739.0,222.0 656.0,268 573.0,222.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='218.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Все платежи</text>
+<text x='656.0' y='234.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>погашены?</text>
+<path d='M573.0,222.0 L543.0,222.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M739.0,222.0 L769.0,222.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<text x='567.0' y='215.0' text-anchor='end' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Да</text>
+<text x='745.0' y='215.0' text-anchor='start' font-size='12' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Нет</text>
+<path d='M543.0,222.0 L543.0,294' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='472.0' y='294' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='543.0' y='322.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Закрыть кредит</text>
+<text x='543.0' y='338.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>и ссудный счёт</text>
+<path d='M543.0,358 L543.0,388.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M769.0,222.0 L769.0,388.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M543.0,388.0 L769.0,388.0' fill='none' stroke='#000' stroke-width='1.4'/>
+<path d='M656.0,388.0 L656.0,414.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='585.0' y='414.0' width='142' height='64' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='434.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Сохранить остаток</text>
+<text x='656.0' y='450.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>долга и дату</text>
+<text x='656.0' y='466.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>оплаты</text>
+<path d='M656.0,478.0 L656.0,504.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<polygon points='585.0,504.0 727.0,504.0 727.0,554.0 713.0,568.0 599.0,568.0 585.0,554.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='532.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Обработка</text>
+<text x='656.0' y='548.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>кредитов</text>
+<path d='M656.0,568.0 L656.0,594.0' fill='none' stroke='#000' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='585.0' y='594.0' width='142' height='42' rx='21.0' ry='21.0' fill='white' stroke='#000' stroke-width='1.4'/>
+<text x='656.0' y='619.7' text-anchor='middle' font-size='13' font-weight='normal' font-family='Arial, Liberation Sans, Helvetica, sans-serif'>Конец</text>
+</svg>
