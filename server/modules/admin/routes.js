@@ -21,6 +21,7 @@ router.post('/admin/backups', requirePermission('backup.manage'), admin.createBa
 router.post('/admin/backups/restore', requirePermission('backup.manage'), admin.restoreBackup);
 router.get('/admin/reports', requirePermission('reports.view'), admin.reports);
 router.get('/admin/reports/trial.csv', requirePermission('reports.view'), admin.trialCsv);
+router.get('/admin/reports/trial.xlsx', requirePermission('reports.view'), admin.trialXlsx);
 router.get('/admin/clearing', requirePermission('eod.run'), admin.clearing);
 router.get('/admin/eod', requirePermission('eod.run'), admin.eod);
 router.post('/admin/eod', requirePermission('eod.run'), admin.runEod);

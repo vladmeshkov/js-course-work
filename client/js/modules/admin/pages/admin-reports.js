@@ -7,8 +7,8 @@ import { documentLabel } from '../../../lib/labels.js';
 
 const CURRENCIES = ['BYN', 'USD', 'EUR', 'RUB', 'CNY'];
 
-const csvHref = (trial, currency) =>
-  `/api/admin/reports/trial.csv${query({ from: trial.from, to: trial.to, currency })}`;
+const fileHref = (trial, currency, ext) =>
+  `/api/admin/reports/trial.${ext}${query({ from: trial.from, to: trial.to, currency })}`;
 
 /** Ведомость, показатели портфеля и операции: всё, что обновляется при смене периода. */
 function report({ trial, portfolio, currency }) {
@@ -67,7 +67,8 @@ export default async function page({ query: params }) {
   <label class="muted2" for="to">По</label><input id="to" name="to" type="date" value="${trial.to}">
   <select name="currency" aria-label="Валюта">${CURRENCIES.map((c) => html`<option${c === currency ? ' selected' : ''}>${c}</option>`)}</select>
   <button class="btn" type="submit">Показать</button>
-  <a class="btn btn--ghost" id="csv-link" href="${csvHref(trial, currency)}">Скачать CSV</a>
+  <a class="btn btn--ghost" id="xlsx-link" href="${fileHref(trial, currency, 'xlsx')}">Скачать Excel</a>
+  <a class="link" id="csv-link" href="${fileHref(trial, currency, 'csv')}">CSV</a>
   ${errorSlot('from')}
 </form>
 <div id="report" class="stack">${report(data)}</div>`,
@@ -83,7 +84,8 @@ export default async function page({ query: params }) {
         root.querySelector('#report').innerHTML = report(result).toString();
         form.elements.from.value = result.trial.from;
         form.elements.to.value = result.trial.to;
-        root.querySelector('#csv-link').setAttribute('href', csvHref(result.trial, result.currency));
+        root.querySelector('#xlsx-link').setAttribute('href', fileHref(result.trial, result.currency, 'xlsx'));
+        root.querySelector('#csv-link').setAttribute('href', fileHref(result.trial, result.currency, 'csv'));
         replaceUrl(
           '/admin/reports',
           query({ from: result.trial.from, to: result.trial.to, currency: result.currency })

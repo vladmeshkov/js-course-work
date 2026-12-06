@@ -122,7 +122,7 @@ export default async function page({ params, query, navigate }) {
       <div><small>Списания за период</small><b>${formatAmount(statement.debit)}</b></div>
       <div><small>${kind ? 'Показано операций' : 'Операций'}</small><b>${shownOps.length}</b></div>
     </div>
-    <a class="btn btn--lg" href="/api${base}.pdf?${period}">Скачать PDF</a>
+    <div class="actions"><a class="btn btn--lg btn--ghost" href="/api${base}.xlsx?${period}">Excel</a><a class="btn btn--lg" href="/api${base}.pdf?${period}">Скачать PDF</a></div>
   </div>
 </section>`,
     mount(root) {

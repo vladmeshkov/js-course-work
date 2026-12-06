@@ -1,6 +1,8 @@
 import { ValidationError } from '../../shared/errors.js';
 import { addDays } from '../../shared/dates.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
+import { formatDate } from '../../shared/dates.js';
+import { buildXlsx } from '../../shared/xlsx.js';
 import * as reportModel from './report.model.js';
 
 const BALANCE_NAMES = {
@@ -12,6 +14,7 @@ const BALANCE_NAMES = {
   2420: 'Накопительные счета',
   2600: 'Вклады физических лиц',
   3300: 'Расчёты с поставщиками услуг',
+  5000: 'Уставный фонд',
   6000: 'Доходы банка',
   7000: 'Расходы банка (проценты по вкладам)'
 };
@@ -66,6 +69,52 @@ export function trialBalanceCsv(report) {
     n(report.total.closing)
   ]);
   return '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+}
+
+/**
+ * Ведомость в Excel в бухгалтерской форме: сальдо и обороты отдельно по дебету и кредиту.
+ * Остаток «Кт минус Дт» меньше нуля - дебетовое сальдо (активные счета: касса, корсчёт, кредиты), больше - кредитовое.
+ */
+export function trialBalanceXlsx(report) {
+  const dt = (balance) => (balance < 0 ? -balance : null);
+  const kt = (balance) => (balance > 0 ? balance : null);
+  const sum = (lines, f) => lines.reduce((t, l) => t + (f(l) ?? 0), 0);
+  const { lines } = report;
+  return buildXlsx({
+    title: `Оборотно-сальдовая ведомость, ${report.currency}`,
+    subtitle: `ТалерБанк, период с ${formatDate(report.from)} по ${formatDate(report.to)}. Сформировано ${formatDate(new Date().toISOString().slice(0, 10))}`,
+    sheet: `ОСВ ${report.currency}`,
+    columns: [
+      { header: 'Счёт', width: 9 },
+      { header: 'Наименование', width: 42 },
+      { header: 'Сальдо на начало, Дт', width: 19, type: 'money' },
+      { header: 'Сальдо на начало, Кт', width: 19, type: 'money' },
+      { header: 'Оборот, Дт', width: 19, type: 'money' },
+      { header: 'Оборот, Кт', width: 19, type: 'money' },
+      { header: 'Сальдо на конец, Дт', width: 19, type: 'money' },
+      { header: 'Сальдо на конец, Кт', width: 19, type: 'money' }
+    ],
+    rows: lines.map((l) => [
+      l.code,
+      l.name,
+      dt(l.opening),
+      kt(l.opening),
+      l.debit,
+      l.credit,
+      dt(l.closing),
+      kt(l.closing)
+    ]),
+    total: [
+      '',
+      'Итого',
+      sum(lines, (l) => dt(l.opening)),
+      sum(lines, (l) => kt(l.opening)),
+      report.total.debit,
+      report.total.credit,
+      sum(lines, (l) => dt(l.closing)),
+      sum(lines, (l) => kt(l.closing))
+    ]
+  });
 }
 
 /** Показатели кредитного портфеля, вкладов, оборотов и доходов. */

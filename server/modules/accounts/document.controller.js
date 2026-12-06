@@ -1,6 +1,8 @@
 import { formatAmount } from '../../shared/money.js';
 import { formatIban } from '../../shared/iban.js';
 import { createDocument, fact, table, footer } from './pdf.js';
+import { buildXlsx, XLSX_TYPE } from '../../shared/xlsx.js';
+import { formatDate } from '../../shared/dates.js';
 import * as statementService from './statement.service.js';
 import * as paymentService from '../payments/payment.service.js';
 import * as accountService from './account.service.js';
@@ -15,6 +17,36 @@ export async function statement(req, res) {
     to: req.query.to
   });
   res.json({ statement: data, accounts: await accountService.listForClient(client.id) });
+}
+
+/** Выписка в Excel: поступления и списания отдельными столбцами, остаток после каждой операции. */
+export async function statementXlsx(req, res) {
+  const s = await statementService.getStatement(req.user.id, Number(req.params.id), {
+    from: req.query.from,
+    to: req.query.to
+  });
+  const cur = s.account.currency;
+  const file = buildXlsx({
+    title: `Выписка по счёту ${formatIban(s.account.iban)}`,
+    subtitle: `${fullName(s.client)}, ${cur}. Период с ${formatDate(s.from)} по ${formatDate(s.to)}. Входящий остаток ${money(s.opening, cur)}`,
+    sheet: 'Выписка',
+    columns: [
+      { header: 'Дата', width: 12, type: 'date' },
+      { header: 'Операция', width: 58 },
+      { header: `Поступление, ${cur}`, width: 18, type: 'money' },
+      { header: `Списание, ${cur}`, width: 18, type: 'money' },
+      { header: `Остаток, ${cur}`, width: 18, type: 'money' }
+    ],
+    rows: s.operations.map((o) => [
+      o.date,
+      o.description,
+      o.amount > 0 ? o.amount : null,
+      o.amount < 0 ? -o.amount : null,
+      o.balance
+    ]),
+    total: ['', 'Итого за период, исходящий остаток', s.credit, -s.debit, s.closing]
+  });
+  res.type(XLSX_TYPE).set('Content-Disposition', `attachment; filename="vypiska-${s.from}-${s.to}.xlsx"`).send(file);
 }
 
 export async function statementPdf(req, res) {

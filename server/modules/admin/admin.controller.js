@@ -1,4 +1,5 @@
 import { ValidationError } from '../../shared/errors.js';
+import { XLSX_TYPE } from '../../shared/xlsx.js';
 import * as backupService from './backup.service.js';
 import * as reportService from './report.service.js';
 import * as interbankService from '../transfers/interbank.service.js';
@@ -141,6 +142,18 @@ export async function trialCsv(req, res) {
     .type('text/csv; charset=utf-8')
     .set('Content-Disposition', `attachment; filename="osv-${report.to}.csv"`)
     .send(reportService.trialBalanceCsv(report));
+}
+
+export async function trialXlsx(req, res) {
+  const report = await reportService.trialBalance({
+    from: req.query.from,
+    to: req.query.to,
+    currency: CURRENCIES.includes(req.query.currency) ? req.query.currency : 'BYN'
+  });
+  res
+    .type(XLSX_TYPE)
+    .set('Content-Disposition', `attachment; filename="osv-${report.currency}-${report.to}.xlsx"`)
+    .send(reportService.trialBalanceXlsx(report));
 }
 
 /** Клиринг: очередь на отправку, пакеты и банки-контрагенты. */
