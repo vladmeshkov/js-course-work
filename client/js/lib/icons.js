@@ -32,6 +32,9 @@ const PATHS = {
   telegram: '<path d="M21 4L3 11.2l6 2.3L19 7l-7.6 7.6.6 6.4 3.4-4.2 4.6 3.2z"/>',
   vk: '<path d="M3 7h3c.7 3.5 2.4 5.6 4 6V7h3v3.5c1.6-.2 3-1.8 3.6-3.5h3c-.6 2.4-2.3 4.3-3.8 5 1.6.6 3.4 2.4 4.2 5h-3.3c-.7-1.7-2.2-3-3.7-3.2V17h-.6C7.4 17 3.7 13.4 3 7z"/>',
   youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l5-2.8z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'
 };
