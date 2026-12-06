@@ -196,9 +196,22 @@ body {
   margin: 0;
   background: var(--page-bg);
   color: var(--text);
-  font-family: 'Golos Text', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.45;
+}
+/* табличные цифры только в суммах и таблицах: в Inter они расширяют и дефис */
+table,
+input,
+output,
+.amount,
+.metric__value,
+[data-count],
+[class*='sum'],
+[class*='balance'],
+[class*='rate'],
+[class*='num'],
+[class*='total'] {
   font-variant-numeric: tabular-nums;
 }
 /* фон с оранжевыми волнами стоит на месте при прокрутке, карточки-стёкла скользят поверх него */
@@ -231,13 +244,13 @@ h3 {
 }
 h1 {
   font-size: clamp(30px, 3.8vw, 48px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1px;
   line-height: 1.1;
 }
 h2 {
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
 }
 /* Заголовок по смыслу (h1-h3), который выглядит как окружающий текст: подпись над суммой на странице счёта,
    приветствие в кабинете. Структура заголовков нужна экранному диктору и поисковым системам, вид не меняется. */
@@ -355,7 +368,7 @@ textarea {
   align-items: center;
   gap: 10px;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
   color: var(--text);
 }
@@ -400,18 +413,24 @@ textarea {
   color: var(--text-subtle);
 }
 .footer {
-  max-width: var(--container);
-  margin: 40px auto 0;
-  padding: 0 40px 40px;
+  max-width: calc(var(--container) - 80px);
+  margin: 48px auto 0;
+  padding: 0 40px 26px;
   font-size: 15px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
 }
 .footer__grid {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1.2fr 1.2fr;
   gap: 28px;
   padding: 34px 0 26px;
-  border-top: 1px solid var(--border);
 }
 .staff .footer__grid {
   display: none;
@@ -439,7 +458,7 @@ textarea {
 }
 .footer__phone {
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   letter-spacing: 1px;
 }
@@ -466,7 +485,7 @@ textarea {
   background: var(--accent);
   color: var(--on-accent);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -584,7 +603,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
 }
 .search-item__txt {
@@ -625,6 +644,10 @@ textarea {
   .footer {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .footer {
+    margin-left: 10px;
+    margin-right: 10px;
   }
   .top-bar {
     padding: 0 8px;
@@ -694,7 +717,7 @@ textarea {
   border: 1.5px solid var(--accent);
   background: linear-gradient(180deg, #f3803c, var(--accent));
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   box-shadow: 0 10px 22px -8px var(--btn-glow);
   transition:
@@ -1424,7 +1447,7 @@ textarea {
   }
 }
 .row--total td {
-  font-weight: 700;
+  font-weight: 600;
   border-top: 2px solid var(--text);
 }
 .split {
@@ -1544,7 +1567,7 @@ textarea {
 }
 .prod-tile__name {
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
 }
 .prod-tile__row {
@@ -1563,7 +1586,7 @@ textarea {
 }
 .prod-tile__rate {
   font-size: 48px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2px;
   line-height: 1;
 }
@@ -1598,7 +1621,7 @@ textarea {
 }
 .talon__sum {
   font-size: clamp(38px, 4vw, 54px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2px;
   line-height: 1.05;
   margin-top: 2px;
@@ -1697,7 +1720,7 @@ dl.talon__rows {
 }
 .dark-tile__big {
   font-size: 46px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1.5px;
   line-height: 1;
 }
@@ -1817,7 +1840,7 @@ dl.talon__rows {
 }
 .stub__sum {
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
 }
 .stub__sum small {
@@ -1869,7 +1892,7 @@ dl.talon__rows {
   border-radius: var(--radius-s);
   padding: 6px 20px;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 3px;
 }
 .paper__stamp--ok {
@@ -1968,13 +1991,13 @@ dl.talon__rows {
 }
 .balance-big {
   font-size: clamp(36px, 5vw, 60px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2px;
   line-height: 1.05;
 }
 .rate {
   font-size: 44px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1px;
   line-height: 1;
 }
@@ -1989,7 +2012,7 @@ dl.talon__rows {
 }
 .balance-xl {
   font-size: clamp(44px, 6.2vw, 80px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2.5px;
   line-height: 1.05;
   margin-top: 4px;
@@ -2035,7 +2058,7 @@ dl.talon__rows {
   border: 0;
   background: transparent;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   padding: 0;
   font-variant-numeric: tabular-nums;
@@ -2061,7 +2084,7 @@ dl.talon__rows {
   color: var(--text);
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 8px 12px;
   cursor: pointer;
 }
@@ -2250,7 +2273,7 @@ dl.talon__rows {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-text);
 }
 .auth__card {
@@ -2467,7 +2490,7 @@ html.dark .ls__card {
   color: #fff;
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 10px 22px -10px rgba(242, 106, 15, 0.7);
 }
@@ -2602,7 +2625,7 @@ body:has(.ls) .guest-strip {
     height: calc(16 * var(--u));
   }
   .ls__phone {
-    font-weight: 700;
+    font-weight: 600;
     font-size: calc(13 * var(--u));
   }
   .ls__head {
@@ -2624,7 +2647,7 @@ body:has(.ls) .guest-strip {
     align-items: center;
     gap: calc(12 * var(--u));
     font-size: calc(23 * var(--u));
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.5px;
     color: var(--ls-text);
   }
@@ -2882,7 +2905,7 @@ body:has(.ls) .guest-strip {
   top: 22px;
   right: 24px;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.5px;
   color: var(--accent-text);
 }
@@ -2930,7 +2953,7 @@ body:has(.ls) .guest-strip {
   border-radius: 50%;
   background: linear-gradient(135deg, #f3803c, var(--accent));
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 18px;
   display: flex;
   align-items: center;
@@ -3220,7 +3243,7 @@ body:has(.ls) .guest-strip {
 .cat-hero__facts b {
   display: block;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
@@ -3266,7 +3289,7 @@ body:has(.ls) .guest-strip {
   background: linear-gradient(135deg, #f3803c, var(--accent));
   color: var(--on-accent);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .offer__img {
   width: 84px;
@@ -3279,7 +3302,7 @@ body:has(.ls) .guest-strip {
 }
 .offer__rate {
   font-size: 40px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -1px;
   color: var(--accent-text);
   margin-bottom: 14px;
@@ -3618,7 +3641,7 @@ a.account:hover .account__title {
   padding-top: 46px;
   text-align: center;
   font-size: 62px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2px;
 }
 .quad__card {
@@ -3640,7 +3663,7 @@ a.account:hover .account__title {
   box-shadow: 0 24px 40px rgba(7, 10, 16, 0.3);
 }
 .quad__card-bank {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15px;
 }
 .quad__card-chip {
@@ -3737,7 +3760,7 @@ a.account:hover .account__title {
   padding: 0;
   margin: 0 0 14px;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
 }
 .acc-new__note {
@@ -3830,7 +3853,7 @@ a.account:hover .account__title {
 }
 .stmt__title {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
 }
 .stmt__days {
@@ -3859,7 +3882,7 @@ a.account:hover .account__title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 20px;
 }
 .stmt__mark--in {
@@ -4038,7 +4061,7 @@ a.account:hover .account__title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 17px;
 }
 .bank-card__system {
@@ -4069,7 +4092,7 @@ a.account:hover .account__title {
   border-radius: 8px;
   color: #b4233c;
   background: rgba(255, 255, 255, 0.92);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 18px;
   letter-spacing: 1px;
 }
@@ -4217,7 +4240,7 @@ a.account:hover .account__title {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   vertical-align: 3px;
 }
 .xfer__form {
@@ -4373,7 +4396,7 @@ a.account:hover .account__title {
 .cat-tile__name {
   position: relative;
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.5px;
   line-height: 1.1;
   max-width: 13ch;
@@ -4724,7 +4747,7 @@ a.account:hover .account__title {
 .dep__name {
   display: block;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .dep__note {
   display: block;
@@ -4734,7 +4757,7 @@ a.account:hover .account__title {
 }
 .dep__rate {
   font-size: 36px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1px;
   color: var(--text-muted);
   white-space: nowrap;
@@ -4791,7 +4814,7 @@ a.account:hover .account__title {
 }
 .dep__total {
   font-size: clamp(36px, 3.6vw, 50px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -2px;
   line-height: 1.05;
 }
@@ -5018,7 +5041,7 @@ a.account:hover .account__title {
 }
 .metric__value {
   font-size: 44px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -1.5px;
   line-height: 1;
 }
@@ -5162,7 +5185,7 @@ a.account:hover .account__title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 16px;
 }
 .user-row__ini--1 {
@@ -5352,7 +5375,7 @@ a.account:hover .account__title {
 }
 .phone-link {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .text-bad {
   color: var(--bad);
