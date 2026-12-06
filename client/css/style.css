@@ -85,6 +85,7 @@
   --accent: #de5b1c;
   --on-accent: #ffffff;
   --accent-text: #c4490f;
+  --scroll-track: rgba(30, 40, 70, 0.06);
   --accent-on-dark: #ff9a5c;
   --deposit-tile-1: #14181f;
   --deposit-tile-2: #3a424d;
@@ -153,6 +154,7 @@ html.dark {
   --bad-bg: rgba(255, 120, 134, 0.14);
   --bad-ink: #ffa3ad;
   --accent-text: #ff9764;
+  --scroll-track: rgba(255, 255, 255, 0.06);
   --accent-on-dark: #ffaa7b;
 }
 html.dark .receipt {
@@ -201,18 +203,48 @@ html.dark .stmt__mark--in {
 }
 html {
   scroll-behavior: smooth;
-  scrollbar-color: var(--accent) transparent;
+}
+/* полоса прокрутки: в Chromium (Chrome, Яндекс, Opera) своя - капсула с градиентом на стеклянной дорожке,
+   стандартные scrollbar-* отключили бы ::-webkit-scrollbar, поэтому они только для Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--accent) transparent;
+  }
+  * {
+    scrollbar-width: thin;
+  }
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--accent);
-  border-radius: 10px;
-  border: 2px solid var(--page-bg);
+  width: 14px;
+  height: 12px;
 }
 ::-webkit-scrollbar-track {
+  margin: 4px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-track) padding-box;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff9a52, var(--accent) 55%, #c4470f) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: linear-gradient(180deg, #ffa766, #e8661f 55%, #b13e0b) padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background: linear-gradient(180deg, #e8661f, #b13e0b) padding-box;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: 48px;
+  background: linear-gradient(90deg, #ff9a52, var(--accent) 55%, #c4470f) padding-box;
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
   background: transparent;
 }
 body {
