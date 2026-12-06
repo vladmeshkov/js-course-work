@@ -57,6 +57,7 @@ function errorPage(status, message) {
     title: status === 404 ? 'Страница не найдена' : 'Ошибка',
     error: true,
     body: html`<section class="tile w720">
+      <img class="empty__img" src="/img/3d/${status === 404 ? 'magnifier' : status === 403 ? 'key' : 'bell'}.webp" alt="" width="120" height="120">
       <div class="muted2">${status}</div>
       <h1 class="iban-line">${status === 404 ? 'Такой страницы нет' : status === 403 ? 'Нет доступа' : 'Что-то пошло не так'}</h1>
       <p class="muted mb22">${message}</p>

@@ -18,7 +18,7 @@ export async function forUser(user) {
   if (can('kyc.review')) {
     const rows = await staffModel.submittedKyc();
     const n = await staffModel.count('kycSubmitted');
-    metrics.push({ label: 'Анкеты на проверке', value: n, href: '/staff/kyc', hot: n > 0 });
+    metrics.push({ label: 'Анкеты на проверке', value: n, href: '/staff/kyc', icon: 'check', hot: n > 0 });
     queues.push({
       title: 'Анкеты на проверке',
       href: '/staff/kyc',
@@ -34,24 +34,27 @@ export async function forUser(user) {
     metrics.push({
       label: 'Кассовых операций сегодня',
       value: await staffModel.count('cashToday'),
-      href: '/staff/cash'
+      href: '/staff/cash',
+      icon: 'cash'
     });
   }
   if (can('account.freeze')) {
     metrics.push({
       label: 'Заблокированных счетов',
       value: await staffModel.count('frozenAccounts'),
-      href: '/staff/accounts'
+      href: '/staff/accounts',
+      icon: 'lock'
     });
   }
   if (can('loan.review')) {
     const rows = await staffModel.loansToReview();
     const n = await staffModel.count('loansToReview');
-    metrics.push({ label: 'Заявки на кредит', value: n, href: '/staff/loans', hot: n > 0 });
+    metrics.push({ label: 'Заявки на кредит', value: n, href: '/staff/loans', icon: 'percent', hot: n > 0 });
     metrics.push({
       label: 'Кредитов с просрочкой',
       value: await staffModel.count('overdueLoans'),
-      href: '/admin/reports'
+      href: '/admin/reports',
+      icon: 'hourglass'
     });
     queues.push({
       title: 'Заявки на кредит',
@@ -67,7 +70,7 @@ export async function forUser(user) {
   if (can('fraud.review')) {
     const rows = await staffModel.openFraudCases();
     const n = await staffModel.count('openFraudCases');
-    metrics.push({ label: 'Задержанные переводы', value: n, href: '/staff/fraud', hot: n > 0 });
+    metrics.push({ label: 'Задержанные переводы', value: n, href: '/staff/fraud', icon: 'shield', hot: n > 0 });
     queues.push({
       title: 'Задержанные переводы',
       href: '/staff/fraud',
@@ -86,14 +89,25 @@ export async function forUser(user) {
     const backups = can('backup.manage') ? await listBackups() : [];
     const events = can('audit.view') ? await staffModel.recentAuditEvents() : [];
     if (can('users.manage')) {
-      metrics.push({ label: 'Пользователей', value: await staffModel.count('users'), href: '/admin/users' });
-      metrics.push({ label: 'Заблокировано', value: await staffModel.count('blockedUsers'), href: '/admin/users' });
+      metrics.push({
+        label: 'Пользователей',
+        value: await staffModel.count('users'),
+        href: '/admin/users',
+        icon: 'key'
+      });
+      metrics.push({
+        label: 'Заблокировано',
+        value: await staffModel.count('blockedUsers'),
+        href: '/admin/users',
+        icon: 'lock'
+      });
     }
     if (can('audit.view')) {
       metrics.push({
         label: 'Неудачных входов за сутки',
         value: await staffModel.count('failedLoginsDay'),
-        href: '/admin/audit'
+        href: '/admin/audit',
+        icon: 'journal'
       });
     }
     admin = {

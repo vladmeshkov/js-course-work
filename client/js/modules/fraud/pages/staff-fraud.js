@@ -1,4 +1,5 @@
 import { html } from '../../../lib/html.js';
+import { emptyState } from '../../../lib/ui.js';
 import { api } from '../../../lib/api.js';
 import { formatAmount, dateTime, waiting } from '../../../lib/format.js';
 
@@ -7,7 +8,7 @@ export default async function page() {
   return {
     title: 'Антифрод',
     body: html`<div class="q-head"><h1>Антифрод</h1><div class="muted">${cases.length ? `В очереди: ${cases.length}` : 'Очередь пуста'}</div></div>
-${!cases.length ? html`<section class="panel"><p class="muted m0">Задержанных переводов нет.</p></section>` : ''}
+${!cases.length ? html`<section class="panel">${emptyState('check', 'Задержанных переводов нет.')}</section>` : ''}
 <section class="stubs" aria-label="Задержанные переводы">
   ${cases.map(
     (c) => html`<a class="stub" href="/staff/fraud/${c.id}">

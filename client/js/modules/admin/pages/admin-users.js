@@ -1,6 +1,6 @@
 import { html } from '../../../lib/html.js';
 import { api, query } from '../../../lib/api.js';
-import { bindForm, crumbs, errorSlot, formError, flash } from '../../../lib/ui.js';
+import { bindForm, crumbs, errorSlot, formError, flash, emptyState } from '../../../lib/ui.js';
 import { stamp } from '../admin-ui.js';
 
 export default async function page({ session, query: params, navigate }) {
@@ -23,7 +23,7 @@ export default async function page({ session, query: params, navigate }) {
   </div>
 </form>
 <section class="panel user-list">
-  ${users.length ? '' : html`<div class="pay-empty">Никого не нашли. Проверьте фамилию или смените роль.</div>`}
+  ${users.length ? '' : emptyState('magnifier', 'Никого не нашли. Проверьте фамилию или смените роль.')}
   ${users.map((u) => {
     const active = u.status === 'active' && !u.locked_until;
     // временная блокировка после неудачных попыток входа снимается сама по истечении срока

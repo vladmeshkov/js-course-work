@@ -1,4 +1,5 @@
 import { html } from '../../../lib/html.js';
+import { emptyState } from '../../../lib/ui.js';
 import { api } from '../../../lib/api.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
 
@@ -6,11 +7,11 @@ export default async function page() {
   const { queue, batches, banks } = await api.get('/admin/clearing');
   return {
     title: 'Клиринг',
-    body: html`<h1>Клиринг</h1>
+    body: html`<h1 class="h-ico"><img src="/img/3d/two-banks.webp" alt="" width="64" height="64">Клиринг</h1>
 <section class="tile">
   <h2 class="mb10">Очередь на отправку</h2>
   <p class="muted2 small m0 mb10">Платежи уйдут пакетом при ближайшем закрытии операционного дня.</p>
-  ${queue.length ? '' : html`<p class="muted m0">Очередь пуста.</p>`}
+  ${queue.length ? '' : emptyState('check', 'Очередь на отправку пуста.')}
   ${queue.map((q) => html`<div class="account"><div><div class="account__title">${q.counterparty_name}, ${q.bank_name}</div><div class="account__iban">платёж № ${q.id}, комиссия ${formatAmount(q.fee)} BYN${q.active ? '' : ', банк не принимает платежи'}</div></div><div class="amount">${formatAmount(q.amount)} <small>BYN</small></div></div>`)}
 </section>
 <section class="split split--even">

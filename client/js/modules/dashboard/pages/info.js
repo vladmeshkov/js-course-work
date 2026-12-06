@@ -9,7 +9,7 @@ export default async function page({ params }) {
     title,
     body: html`${crumbs([['Главная', '/'], title])}
 <section class="tile info">
-  <h1>${title}</h1>
+  ${params.slug ? html`<h1>${title}</h1>` : html`<h1 class="h-ico"><img src="/img/3d/key.webp" alt="" width="64" height="64">${title}</h1>`}
   ${blocks.map((b) => html`<h2>${b[0]}</h2><p>${b[1]}</p>`)}
 </section>`
   };

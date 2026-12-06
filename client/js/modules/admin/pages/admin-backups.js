@@ -7,7 +7,7 @@ export default async function page({ navigate, refreshSession }) {
   const { backups } = await api.get('/admin/backups');
   return {
     title: 'Резервные копии',
-    body: html`<div class="between"><h1>Резервные копии</h1>
+    body: html`<div class="between"><h1 class="h-ico"><img src="/img/3d/database.webp" alt="" width="64" height="64">Резервные копии</h1>
   <form id="create-form"><button class="btn" type="submit">Создать копию</button></form></div>
 <section class="tile">
   <p class="muted m0 mb10">Копия делается утилитой mysqldump и шифруется ключом DATA_KEY. Автоматически создаётся по расписанию из настроек сервера.</p>

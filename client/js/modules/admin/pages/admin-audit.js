@@ -1,6 +1,6 @@
 import { html } from '../../../lib/html.js';
 import { api, query, ApiError } from '../../../lib/api.js';
-import { showAlert } from '../../../lib/ui.js';
+import { showAlert, emptyState } from '../../../lib/ui.js';
 import { stamp, replaceUrl } from '../admin-ui.js';
 import { actionLabel } from '../../../lib/labels.js';
 
@@ -31,14 +31,14 @@ function table(rows) {
       )}
     </tbody>
   </table></div>
-  ${rows.length ? '' : html`<p class="muted m0">Записей нет.</p>`}`;
+  ${rows.length ? '' : emptyState('magnifier', 'Записей с такими условиями нет.')}`;
 }
 
 export default async function page({ query: params }) {
   const { rows, filters } = await api.get('/admin/audit', params);
   return {
     title: 'Журнал аудита',
-    body: html`<div class="q-head"><div><h1>Журнал аудита</h1><div class="muted" id="audit-count">Показано записей: ${rows.length}</div></div><a class="btn btn--ghost" href="/admin/backups">Резервные копии</a></div>
+    body: html`<div class="q-head"><div><h1 class="h-ico"><img src="/img/3d/journal.webp" alt="" width="64" height="64">Журнал аудита</h1><div class="muted" id="audit-count">Показано записей: ${rows.length}</div></div><a class="btn btn--ghost" href="/admin/backups">Резервные копии</a></div>
 <form class="panel search" id="audit-filter" role="search">
   <input name="login" value="${filters.login}" placeholder="Пользователь" aria-label="Пользователь">
   <input name="action" value="${filters.action}" placeholder="Событие, например transfer" aria-label="Событие">

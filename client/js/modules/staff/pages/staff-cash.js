@@ -5,7 +5,7 @@ import { bindForm, errorSlot, formError, flash } from '../../../lib/ui.js';
 export default async function page({ navigate }) {
   return {
     title: 'Касса',
-    body: html`<h1>Касса</h1>
+    body: html`<h1 class="h-ico"><img src="/img/3d/cash.webp" alt="" width="64" height="64">Касса</h1>
 <form class="tile form w640" id="cash-form" novalidate>
   ${formError()}
   <div class="field"><label for="direction">Операция</label>

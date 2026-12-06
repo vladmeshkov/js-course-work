@@ -1,6 +1,6 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
-import { crumbs } from '../../../lib/ui.js';
+import { crumbs, emptyState } from '../../../lib/ui.js';
 import { formatAmount } from '../../../lib/format.js';
 import { servicesWord } from '../payments-ui.js';
 
@@ -23,7 +23,7 @@ ${
   q
     ? html`<section class="panel pay-found">
     ${found.map((p) => html`<a class="pay-row" href="/payments/pay/${p.id}"><span><b>${p.name}</b><small>${p.category_name}</small></span><span class="pay-row__go">→</span></a>`)}
-    ${found.length ? '' : html`<div class="pay-empty">Такой услуги нет в каталоге. Попробуйте другое слово.</div>`}
+    ${found.length ? '' : emptyState('magnifier', 'Такой услуги нет в каталоге. Попробуйте другое слово.')}
   </section>`
     : html`
 <section class="cat-grid">

@@ -10,7 +10,7 @@ export default async function page({ params, navigate, refreshSession }) {
   if (transfer.status !== 'pending_otp') return { redirect: '/transfers/interbank' };
   return {
     title: 'Подтверждение перевода',
-    body: html`<h1>Подтвердите перевод</h1>
+    body: html`<h1 class="h-ico"><img src="/img/3d/envelope.webp" alt="" width="64" height="64">Подтвердите перевод</h1>
 <form class="tile form w640" id="confirm-form" novalidate>
   <div><div class="muted2">Сумма</div><div class="balance-big balance-mid">${formatAmount(transfer.amount)} <small class="unit unit--sm">BYN</small></div></div>
   <div class="muted">Получатель: ${transfer.counterparty_name}, ${transfer.bank_name}<br>Счёт: ${formatIban(transfer.counterparty_iban)}<br>Комиссия: ${formatAmount(transfer.fee)} BYN</div>

@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { dmy, dateTime } from '../../../lib/format.js';
 import { actionLabel } from '../../../lib/labels.js';
+import { emptyState } from '../../../lib/ui.js';
 
 export default async function page({ session }) {
   const { bankDate, metrics, queues, admin } = await api.get('/workplace');
@@ -15,7 +16,7 @@ ${!metrics.length && !queues.length && !admin ? html`<div class="alert alert--in
 ${
   metrics.length
     ? html`<section class="metrics">
-  ${metrics.map((m) => html`<a class="metric${m.hot ? ' metric--hot' : ''}" href="${m.href}"><span class="metric__value">${m.value}</span><span class="metric__label">${m.label}</span></a>`)}
+  ${metrics.map((m) => html`<a class="metric${m.hot ? ' metric--hot' : ''}" href="${m.href}">${m.icon ? html`<img class="metric__icon" src="/img/3d/${m.icon}.webp" alt="" width="56" height="56">` : ''}<span class="metric__value">${m.value}</span><span class="metric__label">${m.label}</span></a>`)}
 </section>`
     : ''
 }
@@ -25,7 +26,7 @@ ${
   ${queues.map(
     (q) => html`<div class="tile">
       <div class="between"><h2>${q.title}</h2><a class="link" href="${q.href}">Все</a></div>
-      ${q.items.length ? '' : html`<p class="muted m0 mt10">${q.empty}</p>`}
+      ${q.items.length ? '' : emptyState('check', q.empty)}
       ${q.items.map((i) => html`<a class="op" href="${i.href}"><div><div class="op__title">${i.title}</div><div class="op__meta">${i.meta}</div></div><span class="link">Открыть</span></a>`)}
     </div>`
   )}
