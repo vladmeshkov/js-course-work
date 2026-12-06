@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
-import { dmy, dateTime } from '../../../lib/format.js';
+import { dmy, dateTime, formatAmount } from '../../../lib/format.js';
+import { flag } from '../../../lib/flags.js';
 import { actionLabel } from '../../../lib/labels.js';
 import { emptyState } from '../../../lib/ui.js';
 
@@ -68,9 +69,32 @@ ${
     ${admin.showBackup ? html`<div class="op"><div class="op__title">Последняя резервная копия</div><b class="${admin.lastBackup ? '' : 'text-bad'}">${admin.lastBackup || 'ещё не создавалась'}</b></div>` : ''}
     <div class="actions mt10">${admin.showTrial ? html`<a class="btn btn--ghost btn--small" href="/admin/eod">Операционный день</a>` : ''}${admin.showBackup ? html`<a class="btn btn--ghost btn--small" href="/admin/backups">Копии</a>` : ''}</div>
   </div>
-</section>`
+</section>
+${admin.liquidity ? liquidityTile(admin.liquidity) : ''}`
     : ''
 }
 ${sideBySide ? '' : sectionsTile}`
   };
+}
+
+/** Деньги банка: корсчёт, касса и открытая валютная позиция с долей использованного лимита. */
+function liquidityTile(rows) {
+  const amount = (v, cur) =>
+    html`<span class="${v < 0 ? 'text-bad' : ''}">${formatAmount(v)}</span> <small class="muted2">${cur}</small>`;
+  return html`<section class="tile">
+  <div class="between"><h2>Деньги банка</h2><a class="link" href="/admin/reports">Отчёты</a></div>
+  <p class="muted small m0 mt8">Корсчёт и касса не могут уйти в минус: операцию, на которую у банка нет денег, система отклоняет. Открытая валютная позиция - разница между купленной и проданной клиентам валютой, её ограничивает лимит.</p>
+  <div class="scroll-x"><table class="table table--num liq">
+    <thead><tr><th>Валюта</th><th></th><th>Корсчёт</th><th>Касса</th><th>Валютная позиция</th><th>Лимит</th></tr></thead>
+    <tbody>${rows.map(
+      (r) => html`<tr>
+      <td>${flag(r.currency, 24, { round: true })}</td><td><b>${r.currency}</b></td>
+      <td>${amount(r.correspondent, r.currency)}</td>
+      <td>${amount(r.cash, r.currency)}</td>
+      <td>${r.position === null ? html`<span class="muted2">национальная валюта</span>` : html`${r.position > 0 ? '+' : ''}${formatAmount(r.position)} <small class="muted2">${r.position >= 0 ? 'куплено' : 'продано'}</small>`}</td>
+      <td>${r.positionUsed === null ? '' : html`<span class="liq__use"><span class="liq__bar"><span class="liq__fill ${r.positionUsed >= 90 ? 'liq__fill--bad' : ''}" data-progress="${Math.min(r.positionUsed, 100)}"></span></span>${r.positionUsed}%</span>`}</td>
+    </tr>`
+    )}</tbody>
+  </table></div>
+</section>`;
 }

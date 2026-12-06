@@ -3,6 +3,7 @@ import { config } from '../config/index.js';
 import { migrate } from './migrate.js';
 import { hashPassword } from '../modules/auth/auth.service.js';
 import { ensureInternalAccount } from '../modules/accounts/account.service.js';
+import { ensureFunded } from '../modules/ledger/liquidity.service.js';
 import * as userModel from '../modules/auth/user.model.js';
 import { register } from '../modules/auth/auth.service.js';
 import { verifyClient } from '../modules/clients/kyc.service.js';
@@ -101,6 +102,8 @@ const trained = await ensureModel();
 if (trained) console.log(`Скоринг: обучена модель версии ${trained.version}, AUC ${trained.metrics.auc.toFixed(3)}`);
 const source = await refreshRates();
 console.log(`Курсы валют: ${source}`);
+const funded = await ensureFunded();
+if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
 console.log(
   'Готово. Пользователи (пароль Taler2026, только для разработки): admin, operator, credit, monitor, клиенты anna и igor'
 );

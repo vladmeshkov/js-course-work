@@ -1,3 +1,4 @@
+import { checkFxPosition } from '../ledger/liquidity.service.js';
 import { withTransaction, pool } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
 import { isValidIban } from '../../shared/iban.js';
@@ -204,6 +205,10 @@ export async function executeIntentIn(db, userId, intentId) {
     // конвертация идёт через счета конвертации банка в каждой валюте
     const target = await ratesService.convert({ from: from.currency, to: to.currency, amount: intent.amount }, db);
     if (target <= 0) throw new BusinessError('Сумма слишком мала для конвертации');
+    await checkFxPosition(db, [
+      { currency: from.currency, change: intent.amount },
+      { currency: to.currency, change: -target }
+    ]);
     const convFrom = await ensureInternalAccount(db, 'conversion', from.currency);
     const convTo = await ensureInternalAccount(db, 'conversion', to.currency);
     received = target;

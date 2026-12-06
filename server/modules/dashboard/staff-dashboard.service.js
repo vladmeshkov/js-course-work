@@ -1,3 +1,4 @@
+import * as liquidityService from '../ledger/liquidity.service.js';
 import { formatAmount } from '../../shared/money.js';
 import { formatDate } from '../../shared/dates.js';
 import { pool } from '../../db/pool.js';
@@ -134,6 +135,7 @@ export async function forUser(user) {
       currencies: trial.map((t) => ({ currency: t.currency, ok: t.ok })),
       clearingQueue: can('eod.run') ? (await interbankService.clearingOverview()).queue.length : 0,
       showTrial: can('eod.run'),
+      liquidity: can('eod.run') ? await liquidityService.overview(pool) : null,
       lastBackup: backups[0] ? new Date(backups[0].createdAt).toISOString().slice(0, 16).replace('T', ' ') : null,
       showBackup: can('backup.manage'),
       events

@@ -1485,6 +1485,35 @@ html.dark .btn--ghost.btn--bad:hover {
   background: var(--accent);
   transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* деньги банка на рабочем месте: доля использованного лимита валютной позиции */
+.liq td:first-child {
+  width: 36px;
+  padding-right: 0;
+}
+.liq__use {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.liq__bar {
+  width: 90px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.liq__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.liq__fill--bad {
+  background: var(--bad);
+}
 .skeleton {
   color: transparent !important;
   border-radius: 8px;

@@ -3,6 +3,7 @@ import { config } from './config/index.js';
 import { pool } from './db/pool.js';
 import { scheduleBackups } from './modules/admin/backup.service.js';
 import { scheduleOutbox } from './modules/notifications/mail.service.js';
+import { ensureFunded } from './modules/ledger/liquidity.service.js';
 
 /** Подсказки для частых ошибок подключения к MySQL. */
 const DB_HINTS = {
@@ -26,6 +27,12 @@ async function checkDatabase() {
 }
 
 await checkDatabase();
+// стартовые средства банка (уставный фонд, валюта, наличные) зачисляются один раз
+const funded = await ensureFunded().catch((error) => {
+  console.error(`Не удалось зачислить стартовые средства банка: ${error.message}`);
+  return [];
+});
+if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
 createApp().listen(config.port, () => {
   console.log(`ТалерБанк запущен: http://localhost:${config.port}`);
   if (scheduleOutbox()) console.log('Почта: уведомления и коды отправляются на email клиентов');

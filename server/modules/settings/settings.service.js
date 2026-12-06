@@ -38,6 +38,12 @@ const META = {
     unit: 'BYN',
     money: true
   },
+  'fx.position_limit': {
+    group: 'Валютные операции',
+    label: 'Лимит открытой валютной позиции (по каждой валюте)',
+    unit: 'BYN',
+    money: true
+  },
   'loan.max_dti_percent': { group: 'Кредиты', label: 'Максимальная долговая нагрузка', unit: '%', max: 100 },
   'loan.penalty_percent_day': { group: 'Кредиты', label: 'Пеня за день просрочки', unit: '%', max: 5 },
   'loan.auto_limit': { group: 'Кредиты', label: 'Автоодобрение возможно до суммы', unit: 'BYN', money: true },

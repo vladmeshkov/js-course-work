@@ -7,9 +7,17 @@ import { currentBankDate } from '../../shared/bank-date.js';
 /*
  * Двойная запись. Каждая проводка: Дт счёт, Кт счёт, сумма.
  * Остаток счёта (balance) = обороты по Кт минус обороты по Дт, в копейках.
- * У счёта клиента Кт увеличивает остаток. У внутренних счетов банка (касса, ссуды)
- * остаток может быть отрицательным: так показывается их дебетовое сальдо.
+ * У счёта клиента Кт увеличивает остаток. У активных счетов банка (касса, корсчёт, ссуды)
+ * остаток отрицательный: так показывается их дебетовое сальдо, то есть деньги банка.
+ * Касса и корсчёт не могут стать положительными (подробнее: liquidity.service.js).
  */
+
+/** Сообщения при нехватке денег у самого банка (по назначению внутреннего счёта). */
+const BANK_MONEY = {
+  cash: (currency) => `В кассе банка недостаточно наличных ${currency}. Обратитесь в другое отделение или позже`,
+  correspondent: (currency) =>
+    `Недостаточно средств на корреспондентском счёте банка в ${currency}. Операция не выполнена, попробуйте позже`
+};
 
 /**
  * @typedef {{debit:number, credit:number, amount:number, currency:string}} Entry
@@ -61,7 +69,15 @@ async function postInTransaction(db, request) {
   if (!request.skipFundsCheck) {
     for (const [id, change] of delta) {
       const account = accounts.get(id);
-      if (account.kind === 'internal' || account.kind === 'loan' || change >= 0) continue;
+      if (account.kind === 'internal') {
+        // касса и корсчёт - активы банка: выдача и перечисление идут по Кт и увеличивают остаток «Кт минус Дт»,
+        // выше нуля он подняться не может - банк не отдаст больше денег, чем у него есть
+        if (BANK_MONEY[account.purpose] && change > 0 && account.balance + change > 0) {
+          throw new BusinessError(BANK_MONEY[account.purpose](account.currency), 'bank_liquidity');
+        }
+        continue;
+      }
+      if (account.kind === 'loan' || change >= 0) continue;
       const held = await accountModel.heldAmount(db, id);
       if (account.balance + change - held < account.min_balance) {
         throw new BusinessError('Недостаточно средств на счёте', 'insufficient_funds');

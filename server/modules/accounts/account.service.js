@@ -18,6 +18,7 @@ export const BALANCE_CODES = {
   expense: '7000',
   correspondent: '1100',
   conversion: '1210',
+  capital: '5000',
   provider: '3300'
 };
 
