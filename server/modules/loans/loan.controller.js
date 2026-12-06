@@ -113,6 +113,10 @@ export async function show(req, res) {
 }
 
 /** Полное досрочное погашение: возвращает расчёт (долг, проценты, пеня, итог). */
+export async function payNext(req, res) {
+  res.json(await loanService.payNext(req.user.id, Number(req.params.id)));
+}
+
 export async function repayFull(req, res) {
   res.json(await loanService.repayFull(req.user.id, Number(req.params.id)));
 }

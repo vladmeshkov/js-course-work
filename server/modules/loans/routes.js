@@ -16,6 +16,7 @@ router.get('/loans/applications/:id', requireClient, loans.showApplication);
 router.post('/loans/applications/:id/code', requireClient, loans.sendCode);
 router.post('/loans/applications/:id/sign', requireClient, loans.sign);
 router.get('/loans/:id', requireClient, loans.show);
+router.post('/loans/:id/pay-next', requireClient, loans.payNext);
 router.post('/loans/:id/repay-full', requireClient, loans.repayFull);
 router.post('/loans/:id/repay-partial', requireClient, loans.repayPartial);
 router.get('/staff/loans', requirePermission('loan.review'), staffLoans.queue);

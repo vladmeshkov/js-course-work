@@ -12,6 +12,8 @@ export default async function page({ params, navigate }) {
   const active = loan.status === 'active';
   const paidPct = Math.round(((loan.amount - loan.principal_balance) / loan.amount) * 100);
   const upcoming = schedule.filter((r) => r.status !== 'paid').slice(0, 3);
+  // платёж, который станет следующим после оплаты ближайшего
+  const after = upcoming[1] ?? null;
   // столбец пени только если она начислялась
   const withPenalty = schedule.some((r) => r.penalty > 0);
   return {
@@ -34,10 +36,31 @@ ${
     ? html`<section class="repay">
   <div class="repay__main">
     <div class="chips" role="tablist" aria-label="Вид погашения">
-      <button class="chip" type="button" role="tab" aria-selected="true" data-repay-tab="partial">Частично досрочно</button>
+      <button class="chip" type="button" role="tab" aria-selected="true" data-repay-tab="next">Очередной платёж</button>
+      <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="partial">Частично досрочно</button>
       <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="full">Полностью</button>
     </div>
-    <form class="panel form" id="repay-partial" novalidate>
+    <form class="panel form" id="repay-next" data-repay-panel="next" novalidate>
+      ${
+        next
+          ? html`<dl class="facts m0">
+        <div><dt>Платёж по графику</dt><dd>${dmy(next.due_date)}</dd></div>
+        <div><dt>Долг</dt><dd>${formatAmount(next.principal)}</dd></div>
+        <div><dt>Проценты</dt><dd>${formatAmount(next.interest)}</dd></div>
+        ${next.penalty > 0 ? html`<div><dt>Пеня</dt><dd>${formatAmount(next.penalty)}</dd></div>` : ''}
+      </dl>
+      <p class="repay__effect">${
+        after
+          ? html`Платёж за ${dmy(next.due_date)} будет засчитан сегодня. Следующий платёж: <b>${dmy(after.due_date)}</b>.`
+          : 'Это последний платёж: кредит будет закрыт.'
+      }</p>
+      <div class="amount">${formatAmount(payment(next))} <small>BYN</small></div>
+      ${formError()}
+      <div><button class="btn btn--lg" type="submit">Внести платёж сейчас</button></div>`
+          : html`<p class="muted m0">Неоплаченных платежей нет.</p>`
+      }
+    </form>
+    <form class="panel form" id="repay-partial" data-repay-panel="partial" hidden novalidate>
       ${formError()}
       <div class="field"><label for="amount">Сумма платежа, BYN</label><input class="repay__amount" id="amount" name="amount" inputmode="decimal" autocomplete="off"><span class="field__hint" id="repay-msg">Введите сумму досрочного платежа.</span>${errorSlot('amount')}</div>
       <fieldset class="seg">
@@ -48,10 +71,10 @@ ${
         </div>
       </fieldset>
       <p class="repay__effect" id="repay-effect">Платёж по графику останется прежним, срок сократится.</p>
-      <p class="muted2 m0 small">Дополнительно списываются проценты с даты последнего платежа по сегодня.</p>
+      <p class="muted2 m0 small">Дополнительно списываются проценты с даты последнего платежа по сегодня.${next ? html` Плановый платёж ${dmy(next.due_date)} остаётся в графике: частичное погашение уменьшает долг, а не заменяет очередной платёж. Чтобы оплатить его заранее, выберите «Очередной платёж».` : ''}</p>
       <div><button class="btn btn--lg" type="submit">Погасить часть</button></div>
     </form>
-    <form class="panel form" id="repay-full" hidden>
+    <form class="panel form" id="repay-full" data-repay-panel="full" hidden>
       <dl class="facts m0">
         <div><dt>Основной долг</dt><dd>${formatAmount(quote.principal)}</dd></div>
         <div><dt>Проценты на сегодня</dt><dd>${formatAmount(quote.interest)}</dd></div>
@@ -91,11 +114,12 @@ ${
       if (!partial || !full) return;
 
       const tabs = root.querySelectorAll('[data-repay-tab]');
+      const panels = root.querySelectorAll('[data-repay-panel]');
       tabs.forEach((tab) =>
         tab.addEventListener('click', () => {
-          const isFull = tab.dataset.repayTab === 'full';
-          full.hidden = !isFull;
-          partial.hidden = isFull;
+          panels.forEach((p) => {
+            p.hidden = p.dataset.repayPanel !== tab.dataset.repayTab;
+          });
           tabs.forEach((x) => x.setAttribute('aria-selected', String(x === tab)));
         })
       );
@@ -124,6 +148,14 @@ ${
         await api.post(`/loans/${loan.id}/repay-partial`, data);
         flash('success', 'Досрочный платёж принят, график пересчитан');
         await navigate(`/loans/${loan.id}`, { replace: true });
+      });
+      bindForm(root.querySelector('#repay-next'), async () => {
+        const result = await api.post(`/loans/${loan.id}/pay-next`);
+        flash(
+          'success',
+          result.closed ? 'Платёж внесён, кредит погашен' : `Платёж внесён. Следующий платёж ${dmy(result.next)}`
+        );
+        await navigate(result.closed ? '/loans' : `/loans/${loan.id}`, { replace: true });
       });
       bindForm(full, async () => {
         await api.post(`/loans/${loan.id}/repay-full`);
