@@ -78,3 +78,14 @@ export async function userIdOf(clientId, db = { query }) {
 export async function lock(db, clientId) {
   return (await db.query('SELECT id, user_id, kyc_status FROM clients WHERE id = ? FOR UPDATE', [clientId])).rows[0];
 }
+
+/** Контакты клиента: телефон и почта. */
+export async function setContacts(db, clientId, { phone, email }) {
+  await db.query('UPDATE clients SET phone = ?, email = ? WHERE id = ?', [phone, email, clientId]);
+}
+
+/** Дата подачи анкеты (с какого времени человек клиент банка). */
+export async function since(clientId) {
+  const { rows } = await query('SELECT created_at FROM clients WHERE id = ?', [clientId]);
+  return rows[0]?.created_at ?? null;
+}

@@ -2,6 +2,7 @@
 // поэтому шапку можно перерисовывать при каждом переходе.
 import { html } from './html.js';
 import { api } from './api.js';
+import { avatar } from './avatar.js';
 import { icon } from './icons.js';
 
 const LOGO = html`<img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="54" height="54">
@@ -52,7 +53,7 @@ export function headerHtml(session, path) {
       <div class="top-bar__actions">
         ${
           user
-            ? html`<button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>`
+            ? html`<a class="me-link" href="/profile" title="Личный кабинет"${path === '/profile' ? html` aria-current="page"` : ''}>${avatar({ login: user.login, lastName: user.lastName, firstName: user.firstName, size: 'sm' })}<span class="me-link__name">${user.firstName || user.login}</span></a><button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>`
             : html`<a class="btn btn--ghost btn--small" href="/login">Войти</a><a class="btn btn--small" href="/register">Стать клиентом</a>`
         }
       </div>

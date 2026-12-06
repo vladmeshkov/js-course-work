@@ -63,6 +63,7 @@ export async function changeRole(adminId, userId, roleCode) {
   if (!user) throw new AppError('Пользователь не найден', 404);
   if ((user.role_code === 'client') !== (roleCode === 'client'))
     throw new BusinessError('Клиента нельзя сделать сотрудником и наоборот');
+  if (user.role_code === roleCode) throw new BusinessError('У пользователя уже эта роль');
   await userModel.setRole(userId, roleCode);
   await auditService.log({
     userId: adminId,

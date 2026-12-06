@@ -22,22 +22,18 @@ export default async function page({ session }) {
     </div>
     <img class="hero-dark__coin" src="/img/3d/coin-stand.webp" alt="Объёмная монета ТалерБанка на металлической подставке" width="350" height="388">
   </div>
-  <div class="prod-panel">
-    <div class="between"><h2>Вклады и кредиты</h2><a class="link" href="/loans">Калькулятор →</a></div>
-    <a class="prod-mini" href="/deposits">
-      <span class="prod-mini__img"><img src="/img/3d/deposit.webp" alt="" width="84" height="84"></span>
-      <span class="prod-mini__body"><b>Вклады</b><span class="prod-mini__chips"><span>Онлайн</span><span>Капитализация</span><span>От 100 BYN</span></span></span>
-      <span class="prod-mini__rate"><small>до</small>${percent(maxDepositRate)}%<small>годовых</small></span>
+  <div class="prod-col">
+    <a class="prod-tile" href="/deposits">
+      <span class="prod-tile__name">Вклады</span>
+      <img class="prod-tile__img" src="/img/3d/deposit.webp" alt="" width="140" height="140">
+      <span class="prod-tile__chips"><span>Онлайн</span><span>Капитализация</span><span>От 100 BYN</span></span>
+      <span class="prod-tile__row"><span class="prod-tile__hint">Ставка до, годовых</span><span class="prod-tile__rate">${percent(maxDepositRate)}%</span></span>
     </a>
-    <a class="prod-mini prod-mini--accent" href="/loans">
-      <span class="prod-mini__img"><img src="/img/3d/percent.webp" alt="" width="84" height="84"></span>
-      <span class="prod-mini__body"><b>Кредиты</b><span class="prod-mini__chips"><span>До 50 000 BYN</span><span>До 60 мес.</span><span>Решение онлайн</span></span></span>
-      <span class="prod-mini__rate"><small>от</small>${percent(minLoanRate)}%<small>годовых</small></span>
-    </a>
-    <a class="prod-mini" href="/cards">
-      <span class="prod-mini__img"><img src="/img/3d/card.webp" alt="" width="84" height="84"></span>
-      <span class="prod-mini__body"><b>Карты</b><span class="prod-mini__chips"><span>Виртуальная за минуту</span><span>Лимиты</span></span></span>
-      <span class="prod-mini__rate"><small>выпуск</small>0 BYN<small>бесплатно</small></span>
+    <a class="prod-tile prod-tile--accent" href="/loans">
+      <span class="prod-tile__name">Кредиты</span>
+      <img class="prod-tile__img" src="/img/3d/percent.webp" alt="" width="140" height="140">
+      <span class="prod-tile__chips"><span>До 50 000 BYN</span><span>До 60 мес.</span><span>Решение онлайн</span></span>
+      <span class="prod-tile__row"><span class="prod-tile__hint">Ставка от, годовых</span><span class="prod-tile__rate">${percent(minLoanRate)}%</span></span>
     </a>
   </div>
 </section>
@@ -54,9 +50,9 @@ ${ratesBlock(rates)}
 <section class="steps">
   <h2 class="sec-title">Как стать клиентом</h2>
   <ol class="steps__grid">
-    <li class="steps__item"><span class="steps__no">1</span><img src="/img/3d/laptop.webp" alt="" width="84" height="84" loading="lazy"><b>Заполните анкету</b><span>Паспортные данные, телефон и почта. Данные паспорта хранятся в зашифрованном виде.</span><span class="steps__time">${icon('check', 16)}около 5 минут</span></li>
-    <li class="steps__item"><span class="steps__no">2</span><img src="/img/3d/hourglass.webp" alt="" width="84" height="84" loading="lazy"><b>Дождитесь проверки</b><span>Сотрудник банка проверит анкету и пришлёт уведомление на почту.</span><span class="steps__time">${icon('check', 16)}в течение рабочего дня</span></li>
-    <li class="steps__item"><span class="steps__no">3</span><img src="/img/3d/coins-up.webp" alt="" width="84" height="84" loading="lazy"><b>Пользуйтесь счётом</b><span>Счёт в BYN откроется автоматически: выпустите карту, пополните счёт, откройте вклад.</span><span class="steps__time">${icon('check', 16)}сразу после проверки</span></li>
+    <li class="steps__item"><span class="steps__head"><span class="steps__no">01<small>шаг 1 из 3</small></span><img src="/img/3d/laptop.webp" alt="" width="84" height="84" loading="lazy"></span><b>Заполните анкету</b><span>Паспортные данные, телефон и почта. Данные паспорта хранятся в зашифрованном виде.</span><span class="steps__time">${icon('check', 16)}около 5 минут</span></li>
+    <li class="steps__item"><span class="steps__head"><span class="steps__no">02<small>шаг 2 из 3</small></span><img src="/img/3d/hourglass.webp" alt="" width="84" height="84" loading="lazy"></span><b>Дождитесь проверки</b><span>Сотрудник банка проверит анкету и пришлёт уведомление на почту.</span><span class="steps__time">${icon('check', 16)}в течение рабочего дня</span></li>
+    <li class="steps__item"><span class="steps__head"><span class="steps__no">03<small>шаг 3 из 3</small></span><img src="/img/3d/coins-up.webp" alt="" width="84" height="84" loading="lazy"></span><b>Пользуйтесь счётом</b><span>Счёт в BYN откроется автоматически: выпустите карту, пополните счёт, откройте вклад.</span><span class="steps__time">${icon('check', 16)}сразу после проверки</span></li>
   </ol>
   <div class="steps__cta"><a class="btn btn--lg" href="/register">Заполнить анкету</a><span class="muted">Нужен только паспорт</span></div>
 </section>

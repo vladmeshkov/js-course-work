@@ -5,6 +5,7 @@ import { requireAuth } from '../../shared/middleware/auth.js';
 import * as auth from './auth.controller.js';
 import * as security from './security.controller.js';
 import * as session from './session.controller.js';
+import * as profile from './profile.controller.js';
 import { AppError } from '../../shared/errors.js';
 
 /** Сессия, вход, регистрация, безопасность (2FA, почта) и уведомления. Подключается под /api. */
@@ -45,6 +46,12 @@ router.get('/login/2fa', auth.pending2fa);
 router.post('/login/2fa', loginLimiter, auth.verify2fa);
 router.post('/logout', auth.logout);
 router.post('/register', registerLimiter, auth.register);
+// смена пароля: не больше 10 попыток за 15 минут (подбор текущего пароля)
+const passwordLimiter = limiter(15 * 60 * 1000, 10, 'Слишком много попыток смены пароля. Повторите через 15 минут');
+
+router.get('/profile', requireAuth, profile.show);
+router.post('/profile/password', requireAuth, passwordLimiter, profile.changePassword);
+router.post('/profile/contacts', requireAuth, profile.updateContacts);
 router.get('/security', requireAuth, security.show);
 router.get('/security/2fa/setup', requireAuth, security.showSetup);
 router.post('/security/2fa/setup', requireAuth, security.confirmSetup);

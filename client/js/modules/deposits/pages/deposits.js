@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
 import { catalogHero, offerCard, trustStrip } from '../../../lib/catalog.js';
+import { icon } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Значки продуктов по очереди: стеклянный купол, сейф, рост, монеты, монета на подставке, часы. */
@@ -29,6 +30,23 @@ ${catalogHero({
     ['0 BYN', 'за открытие']
   ]
 })}
+${
+  mine.length
+    ? html`<section class="tile">
+  <h2 class="mb10">Мои вклады</h2>
+  ${mine.map(
+    (d) => html`<a class="account account--row" href="/deposits/${d.id}">
+      <span class="op-ico">${icon('coins')}</span>
+      <div class="account__main">
+        <div class="account__title">«${d.product_name}»${STATUS_SUFFIX[d.status] ?? ' (закрыт досрочно)'}</div>
+        <div class="account__iban">до ${dmy(d.maturity_date)}, ${percent(d.rate_percent)}%</div>
+      </div>
+      <div class="amount">${formatAmount(d.status === 'active' ? d.balance : d.amount)} <small>${d.currency}</small></div>
+    </a>`
+  )}
+</section>`
+    : ''
+}
 <section class="offers">
   ${products.map((p, i) =>
     offerCard({
@@ -50,22 +68,6 @@ ${trustStrip([
   ['safe', 'Ваши средства под защитой', 'Вклады физических лиц гарантируются в полном объёме'],
   ['receipt', 'Прозрачные условия', 'Ставка фиксируется в договоре и не меняется до конца срока'],
   ['phone', 'Всё онлайн', 'Открытие, пополнение и закрытие в интернет-банке']
-])}
-${
-  mine.length
-    ? html`<section class="tile">
-  <h2 class="mb10">Мои вклады</h2>
-  ${mine.map(
-    (d) => html`<a class="account" href="/deposits/${d.id}">
-      <div>
-        <div class="account__title">«${d.product_name}»${STATUS_SUFFIX[d.status] ?? ' (закрыт досрочно)'}</div>
-        <div class="account__iban">до ${dmy(d.maturity_date)}, ${percent(d.rate_percent)}%</div>
-      </div>
-      <div class="amount">${formatAmount(d.status === 'active' ? d.balance : d.amount)} <small>${d.currency}</small></div>
-    </a>`
-  )}
-</section>`
-    : ''
-}`
+])}`
   };
 }

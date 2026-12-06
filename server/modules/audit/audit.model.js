@@ -55,3 +55,13 @@ export async function search({ login = '', action = '', result = '', days = 0 } 
   );
   return rows;
 }
+
+/** Последние события пользователя с заданными кодами (например, входы для страницы профиля). */
+export async function recentForUser(userId, actions, limit = 5) {
+  const { rows } = await query(
+    `SELECT at, action, result, ip FROM audit_log
+     WHERE user_id = ? AND action IN (${actions.map(() => '?').join(', ')}) ORDER BY id DESC LIMIT ?`,
+    [userId, ...actions, limit]
+  );
+  return rows;
+}

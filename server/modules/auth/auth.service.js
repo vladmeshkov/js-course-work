@@ -139,3 +139,10 @@ export async function findActiveUser(userId) {
 
 /** Согласие дублировать уведомления на почту. */
 export const setNotifyEmail = (userId, enabled) => userModel.setNotifyEmail(userId, enabled);
+
+/** Фамилия и имя клиента для шапки (у сотрудника анкеты нет). */
+export async function personOf(user) {
+  if (user.role_code !== 'client') return { lastName: '', firstName: '' };
+  const client = await clientModel.findByUserId(user.id);
+  return { lastName: client?.last_name ?? '', firstName: client?.first_name ?? '' };
+}

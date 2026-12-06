@@ -2,13 +2,8 @@ import { html } from '../../../lib/html.js';
 import { api, query } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError, flash, emptyState } from '../../../lib/ui.js';
 import { stamp } from '../admin-ui.js';
-
-/** Цвет аватара по логину: один и тот же пользователь всегда одного цвета. */
-function avatarTone(login) {
-  let h = 0;
-  for (const ch of String(login)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h % 6;
-}
+import { icon } from '../../../lib/icons.js';
+import { avatar } from '../../../lib/avatar.js';
 
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
@@ -38,10 +33,19 @@ export default async function page({ session, query: params, navigate }) {
       u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
     return html`<div class="user-item">
       <div class="account user-row">
-        <span class="user-row__ini user-row__ini--${avatarTone(u.login)}" aria-hidden="true">${(u.last_name ? u.last_name[0] + (u.first_name || '')[0] : u.login.slice(0, 2)).toUpperCase()}</span>
+        ${avatar({ login: u.login, lastName: u.last_name, firstName: u.first_name })}
         <div class="user-row__main"><div class="account__title">${u.last_name ? u.last_name + ' ' + u.first_name : u.login}</div>
           <div class="account__iban">${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}</div></div>
-        <span class="user-row__role">${u.role_name}</span>
+        ${
+          u.role_code !== 'client' && u.id !== me
+            ? html`<div class="role-menu user-row__role">
+          <button class="role-menu__btn" type="button" aria-haspopup="menu" aria-expanded="false" data-role-menu="${u.id}"><span>${u.role_name}</span>${icon('down', 16)}</button>
+          <div class="role-menu__list" role="menu" aria-label="Роль сотрудника" hidden>
+            ${staffRoles.map((r) => html`<button class="role-menu__item" type="button" role="menuitemradio" aria-checked="${r.code === u.role_code ? 'true' : 'false'}" data-set-role="${u.id}" data-code="${r.code}">${r.name}${r.code === u.role_code ? icon('check', 16) : ''}</button>`)}
+          </div>
+        </div>`
+            : html`<span class="user-row__role">${u.role_name}</span>`
+        }
         <span class="user-row__status"><span class="tag ${active ? 'tag--good' : 'tag--bad'}">${state}</span></span>
         ${
           u.id !== me
@@ -54,15 +58,7 @@ export default async function page({ session, query: params, navigate }) {
           ? html`<form class="user-confirm" id="u${u.id}" data-block="${u.id}" data-action="${active ? 'block' : 'unblock'}" hidden>
         <span>${active ? 'Пользователь не сможет войти и выполнять операции.' : 'Пользователь снова сможет войти в кабинет.'}</span>
         <span class="user-confirm__btns"><button class="btn btn--small" type="submit">Подтвердить</button><button class="link-btn" type="button" data-confirm-cancel="u${u.id}">Отмена</button></span>
-      </form>
-      ${
-        u.role_code !== 'client'
-          ? html`<form class="user-role" data-role="${u.id}">
-        <label class="muted2" for="role-${u.id}">Роль</label>
-        <select id="role-${u.id}" class="mini mini--wide" name="roleCode">${staffRoles.map((r) => html`<option value="${r.code}"${r.code === u.role_code ? ' selected' : ''}>${r.name}</option>`)}</select>
-        <button class="link-btn" type="submit">Сменить</button></form>`
-          : ''
-      }`
+      </form>`
           : ''
       }
     </div>`;
@@ -84,7 +80,46 @@ export default async function page({ session, query: params, navigate }) {
       });
       // раскрытие и скрытие подтверждения блокировки; обработчик висит на списке, который заменяется
       // при каждом показе страницы (на постоянном root обработчики копились бы)
-      root.querySelector('.user-list').addEventListener('click', (event) => {
+      const refresh = () => navigate(address, { replace: true });
+      const list = root.querySelector('.user-list');
+      const closeMenus = (except) =>
+        list.querySelectorAll('.role-menu__btn[aria-expanded="true"]').forEach((btn) => {
+          if (btn === except) return;
+          btn.setAttribute('aria-expanded', 'false');
+          btn.nextElementSibling.hidden = true;
+        });
+      // меню роли закрывается, когда фокус уходит за его пределы, и по Escape
+      list.addEventListener('focusout', (event) => {
+        const menu = event.target.closest('.role-menu');
+        if (menu && !menu.contains(event.relatedTarget)) closeMenus();
+      });
+      list.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeMenus();
+      });
+      list.addEventListener('click', async (event) => {
+        const toggle = event.target.closest('[data-role-menu]');
+        if (toggle) {
+          const opened = toggle.getAttribute('aria-expanded') === 'true';
+          closeMenus(toggle);
+          toggle.setAttribute('aria-expanded', String(!opened));
+          toggle.nextElementSibling.hidden = opened;
+          if (!opened) toggle.nextElementSibling.querySelector('[aria-checked="true"]')?.focus();
+          return;
+        }
+        const item = event.target.closest('[data-set-role]');
+        if (item) {
+          closeMenus();
+          if (item.getAttribute('aria-checked') === 'true') return;
+          try {
+            const result = await api.post(`/admin/users/${item.dataset.setRole}/role`, { roleCode: item.dataset.code });
+            flash('success', result.message);
+            await refresh();
+          } catch (error) {
+            flash('error', error.message ?? 'Не удалось сменить роль');
+            await refresh();
+          }
+          return;
+        }
         const open = event.target.closest('[data-confirm-toggle]');
         const cancel = event.target.closest('[data-confirm-cancel]');
         if (open) {
@@ -96,17 +131,9 @@ export default async function page({ session, query: params, navigate }) {
           if (f) f.hidden = true;
         }
       });
-      const refresh = () => navigate(address, { replace: true });
       root.querySelectorAll('[data-block]').forEach((form) =>
         bindForm(form, async () => {
           const result = await api.post(`/admin/users/${form.dataset.block}/block`, { action: form.dataset.action });
-          flash('success', result.message);
-          await refresh();
-        })
-      );
-      root.querySelectorAll('[data-role]').forEach((form) =>
-        bindForm(form, async (data) => {
-          const result = await api.post(`/admin/users/${form.dataset.role}/role`, data);
           flash('success', result.message);
           await refresh();
         })

@@ -13,3 +13,7 @@ export function log(event, db) {
 export function latest(limit) {
   return auditModel.latest(limit);
 }
+
+export function recentForUser(userId, actions, limit) {
+  return auditModel.recentForUser(userId, actions, limit);
+}

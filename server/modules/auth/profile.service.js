@@ -1,0 +1,97 @@
+import bcrypt from 'bcrypt';
+import { withTransaction } from '../../db/pool.js';
+import { ValidationError } from '../../shared/errors.js';
+import { check, rules, text } from '../../shared/validate.js';
+import * as userModel from './user.model.js';
+import * as clientModel from '../clients/client.model.js';
+import * as auditService from '../audit/audit.service.js';
+import * as notificationService from '../notifications/notification.service.js';
+import { hashPassword } from './auth.service.js';
+
+/**
+ * Данные личного кабинета: учётная запись, анкета клиента (без паспорта и идентификационного номера),
+ * состояние защиты и последние входы.
+ * @param {import('./user.model.js').UserRow & {id:number}} user
+ */
+export async function view(user) {
+  const client = user.role_code === 'client' ? await clientModel.findByUserId(user.id) : null;
+  return {
+    account: {
+      login: user.login,
+      roleCode: user.role_code,
+      roleName: user.role_name,
+      createdAt: await userModel.createdAt(user.id),
+      lastLoginAt: user.last_login_at,
+      totpEnabled: Boolean(user.totp_enabled),
+      notifyEmail: Boolean(user.notify_email)
+    },
+    client: client && {
+      lastName: client.last_name,
+      firstName: client.first_name,
+      patronymic: client.patronymic,
+      birthDate: client.birth_date,
+      phone: client.phone,
+      email: client.email,
+      kycStatus: client.kyc_status,
+      since: await clientModel.since(client.id)
+    },
+    logins: await auditService.recentForUser(user.id, ['auth.login'], 5)
+  };
+}
+
+/**
+ * Смена пароля: нужен текущий пароль, новый проверяется по общим правилам и не совпадает со старым.
+ * @param {{id:number, password_hash:string}} user
+ * @param {{current?:string, password?:string, password2?:string}} form
+ * @param {string} [ip]
+ */
+export async function changePassword(user, form, ip) {
+  const current = text(form.current);
+  const password = text(form.password);
+  const errors = check({ current, password }, { current: [rules.required], password: [rules.password] });
+  if (!errors.password && password !== text(form.password2)) errors.password2 = 'Пароли не совпадают';
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  if (!(await bcrypt.compare(current, user.password_hash))) {
+    await auditService.log({ userId: user.id, action: 'user.password', result: 'failure', ip });
+    throw new ValidationError({ current: 'Неверный текущий пароль' });
+  }
+  if (await bcrypt.compare(password, user.password_hash)) {
+    throw new ValidationError({ password: 'Новый пароль совпадает с текущим' });
+  }
+  const passwordHash = await hashPassword(password);
+  await withTransaction(async (db) => {
+    await userModel.setPasswordHash(db, user.id, passwordHash);
+    await auditService.log({ userId: user.id, action: 'user.password', ip }, db);
+    await notificationService.notify(
+      user.id,
+      {
+        type: 'security',
+        title: 'Пароль изменён',
+        body: 'Если это были не вы, срочно обратитесь в банк по номеру 147.',
+        link: '/profile'
+      },
+      db
+    );
+  });
+}
+
+/**
+ * Смена контактов клиента: телефон обязателен, почта может быть пустой.
+ * @param {number} userId
+ * @param {{phone?:string, email?:string}} form
+ */
+export async function updateContacts(userId, form) {
+  const phone = text(form.phone).replace(/[\s()-]/g, '');
+  const email = text(form.email).trim();
+  const errors = check(
+    { phone, email },
+    { phone: [rules.required, rules.phone], email: [rules.maxLength(254), rules.email] }
+  );
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  const client = await clientModel.findByUserId(userId);
+  if (!client) throw new ValidationError({ phone: 'Контакты есть только у клиента банка' });
+  await withTransaction(async (db) => {
+    await clientModel.setContacts(db, client.id, { phone, email: email || null });
+    await auditService.log({ userId, action: 'client.contacts', entity: 'client', entityId: client.id }, db);
+  });
+}

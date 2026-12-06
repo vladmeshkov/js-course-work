@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
 import { catalogHero, offerCard, trustStrip } from '../../../lib/catalog.js';
+import { icon } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Значки продуктов по очереди: процент, кошелёк, дом, календарь, ноутбук. */
@@ -33,6 +34,35 @@ ${catalogHero({
     [`до ${Math.max(...products.map((p) => p.max_term))} мес.`, 'срок']
   ]
 })}
+${
+  loans.length
+    ? html`<section class="tile">
+  <h2 class="mb10">Мои кредиты</h2>
+  ${loans.map(
+    (l) => html`<a class="account account--row" href="/loans/${l.id}">
+      <span class="op-ico">${icon('percent')}</span>
+      <div class="account__main"><div class="account__title">Договор № ${l.id}${l.status === 'active' ? '' : ' (погашен)'}</div>
+        <div class="account__iban">${l.status === 'active' && l.next_due ? `следующий платёж ${dmy(l.next_due)}` : `${percent(l.rate_percent)}%`}</div></div>
+      <div class="amount">${formatAmount(l.principal_balance)} <small>BYN</small></div>
+    </a>`
+  )}
+</section>`
+    : ''
+}
+${
+  open.length
+    ? html`<section class="tile">
+  <h2 class="mb10">Мои заявки</h2>
+  ${open.map(
+    (a) => html`<a class="account account--row" href="/loans/applications/${a.id}">
+      <span class="op-ico">${icon('receipt')}</span>
+      <div class="account__main"><div class="account__title">Заявка № ${a.id}, ${a.product_name}</div><div class="account__iban">${LABELS[a.status]}</div></div>
+      <div class="amount">${formatAmount(a.amount)} <small>BYN</small></div>
+    </a>`
+  )}
+</section>`
+    : ''
+}
 <section class="offers">
   ${products.map((p, i) =>
     offerCard({
@@ -55,33 +85,6 @@ ${trustStrip([
   ['check', 'Решение онлайн', 'Заявку оценивает скоринговая модель, сложные случаи смотрит специалист'],
   ['receipt', 'Прозрачные условия', 'Полная стоимость кредита и график платежей до подписания'],
   ['card', 'Без визита в банк', 'Договор подписывается кодом из письма']
-])}
-${
-  loans.length
-    ? html`<section class="tile">
-  <h2 class="mb10">Мои кредиты</h2>
-  ${loans.map(
-    (l) => html`<a class="account" href="/loans/${l.id}">
-      <div><div class="account__title">Договор № ${l.id}${l.status === 'active' ? '' : ' (погашен)'}</div>
-        <div class="account__iban">${l.status === 'active' && l.next_due ? `следующий платёж ${dmy(l.next_due)}` : `${percent(l.rate_percent)}%`}</div></div>
-      <div class="amount">${formatAmount(l.principal_balance)} <small>BYN</small></div>
-    </a>`
-  )}
-</section>`
-    : ''
-}
-${
-  open.length
-    ? html`<section class="tile">
-  <h2 class="mb10">Мои заявки</h2>
-  ${open.map(
-    (a) => html`<a class="account" href="/loans/applications/${a.id}">
-      <div><div class="account__title">Заявка № ${a.id}, ${a.product_name}</div><div class="account__iban">${LABELS[a.status]}</div></div>
-      <div class="amount">${formatAmount(a.amount)} <small>BYN</small></div>
-    </a>`
-  )}
-</section>`
-    : ''
-}`
+])}`
   };
 }

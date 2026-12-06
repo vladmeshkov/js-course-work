@@ -11,7 +11,7 @@ export default async function page({ navigate, refreshSession }) {
 <h1>Платежи и переводы</h1>
 <section class="tiles tiles--4">
   <a class="tile-link" href="/transfers/new?kind=client"><img class="tile-link__icon" src="/img/3d/phone.webp" alt="" width="80" height="80" loading="lazy"><h2>Перевод клиенту банка</h2><span class="muted">По номеру счёта, с подтверждением кодом</span></a>
-  <a class="tile-link" href="/transfers/new?kind=own"><img class="tile-link__icon" src="/img/3d/coin-orbit.webp" alt="" width="80" height="80" loading="lazy"><h2>Между своими счетами</h2><span class="muted">Мгновенно, с конвертацией валют</span></a>
+  <a class="tile-link" href="/transfers/new?kind=own"><img class="tile-link__icon" src="/img/3d/coins.webp" alt="" width="80" height="80" loading="lazy"><h2>Между своими счетами</h2><span class="muted">Мгновенно, с конвертацией валют</span></a>
   <a class="tile-link" href="/transfers/interbank"><img class="tile-link__icon" src="/img/3d/bank.webp" alt="" width="80" height="80" loading="lazy"><h2>В другой банк</h2><span class="muted">Через клиринг, отправка при закрытии дня</span></a>
   <a class="tile-link" href="/payments/catalog"><img class="tile-link__icon" src="/img/3d/wallet.webp" alt="" width="80" height="80" loading="lazy"><h2>Оплата услуг</h2><span class="muted">Коммунальные услуги, связь, интернет, налоги</span></a>
 </section>

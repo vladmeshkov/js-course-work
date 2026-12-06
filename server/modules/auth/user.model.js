@@ -93,3 +93,13 @@ export async function listRoles() {
 export async function setRole(id, roleCode) {
   await query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
 }
+
+/** Дата создания учётной записи. */
+export async function createdAt(id) {
+  const { rows } = await query('SELECT created_at FROM users WHERE id = ?', [id]);
+  return rows[0]?.created_at ?? null;
+}
+
+export async function setPasswordHash(db, id, passwordHash) {
+  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}

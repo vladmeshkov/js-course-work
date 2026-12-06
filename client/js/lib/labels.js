@@ -32,6 +32,8 @@ const ACTIONS = {
   '2fa.disable': 'Отключена 2FA',
   '2fa.recovery_used': 'Использован резервный код',
   'client.register': 'Регистрация клиента',
+  'client.contacts': 'Изменены контакты',
+  'user.password': 'Смена пароля',
   'kyc.view': 'Просмотр анкеты',
   'kyc.verify': 'Анкета подтверждена',
   'kyc.reject': 'Анкета отклонена',
