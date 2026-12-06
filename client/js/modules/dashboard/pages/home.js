@@ -1,6 +1,6 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
-import { percent } from '../../../lib/format.js';
+import { percent, formatAmount } from '../../../lib/format.js';
 import { ratesBlock, mountConverter } from '../../../lib/rates-block.js';
 import { icon } from '../../../lib/icons.js';
 import { NEWS } from '../../news/news-data.js';
@@ -10,6 +10,10 @@ import { newsCard } from '../../news/news-ui.js';
 export default async function page({ session }) {
   if (session.user) return { redirect: session.user.roleCode === 'client' ? '/cabinet' : '/workplace' };
   const { maxDepositRate, minLoanRate, rates } = await api.get('/home');
+  // примеры на плашках: доход по вкладу за год и аннуитетный платёж по кредиту на 36 мес.
+  const depositIncome = (10000 * maxDepositRate) / 100;
+  const monthly = minLoanRate / 1200;
+  const loanPayment = monthly ? (10000 * monthly) / (1 - (1 + monthly) ** -36) : 10000 / 36;
   return {
     title: 'ТалерБанк',
     body: html`<section class="duo duo--hero">
@@ -27,13 +31,15 @@ export default async function page({ session }) {
       <span class="prod-tile__name">Вклады</span>
       <img class="prod-tile__img" src="/img/3d/deposit.webp" alt="" width="140" height="140">
       <span class="prod-tile__chips"><span>Онлайн</span><span>Капитализация</span><span>От 100 BYN</span></span>
-      <span class="prod-tile__row"><span class="prod-tile__hint">Ставка до, годовых</span><span class="prod-tile__rate">${percent(maxDepositRate)}%</span></span>
+      <span class="prod-tile__calc"><small>Например, 10 000 BYN на год</small><b>доход ≈ ${rubles(depositIncome)} BYN</b></span>
+      <span class="prod-tile__row"><span class="prod-tile__rate-box"><span class="prod-tile__hint">Ставка до, годовых</span><span class="prod-tile__rate">${percent(maxDepositRate)}%</span></span><span class="prod-tile__go">Открыть вклад ${icon('chevron', 18)}</span></span>
     </a>
     <a class="prod-tile prod-tile--accent" href="/loans">
       <span class="prod-tile__name">Кредиты</span>
       <img class="prod-tile__img" src="/img/3d/percent.webp" alt="" width="140" height="140">
       <span class="prod-tile__chips"><span>До 50 000 BYN</span><span>До 60 мес.</span><span>Решение онлайн</span></span>
-      <span class="prod-tile__row"><span class="prod-tile__hint">Ставка от, годовых</span><span class="prod-tile__rate">${percent(minLoanRate)}%</span></span>
+      <span class="prod-tile__calc"><small>Например, 10 000 BYN на 36 мес.</small><b>платёж ≈ ${rubles(loanPayment)} BYN в месяц</b></span>
+      <span class="prod-tile__row"><span class="prod-tile__rate-box"><span class="prod-tile__hint">Ставка от, годовых</span><span class="prod-tile__rate">${percent(minLoanRate)}%</span></span><span class="prod-tile__go">Рассчитать ${icon('chevron', 18)}</span></span>
     </a>
   </div>
 </section>
@@ -70,4 +76,9 @@ ${ratesBlock(rates)}
 </section>`,
     mount: mountConverter
   };
+}
+
+/** Целые рубли с разделением разрядов. */
+function rubles(value) {
+  return formatAmount(Math.round(value) * 100).replace(/,00$/, '');
 }

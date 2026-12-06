@@ -878,6 +878,62 @@ html.dark .top-bar__actions .btn--ghost {
   font-size: 14px;
   color: var(--text-subtle);
 }
+.form-row--3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+/* метки обязательных и необязательных полей */
+.field__req {
+  margin-left: 3px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.field__opt {
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+/* анкета регистрации: разделы с подписью, поля по два-три в ряд */
+.reg-form {
+  gap: 22px;
+}
+.reg-form__legend {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.reg-form__part {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.reg-form__part > legend {
+  padding: 0 12px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.reg-form .form-row {
+  row-gap: 14px;
+}
+.reg-form .field input {
+  height: 52px;
+  padding: 0 16px;
+  font-size: 17px;
+}
+.reg-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.reg-form__foot .small {
+  flex: 1 1 240px;
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1692,7 +1748,7 @@ html.dark .btn--ghost.btn--bad:hover {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   gap: 12px 18px;
   padding: 26px 30px;
   border-radius: var(--radius-l);
@@ -1735,12 +1791,66 @@ html.dark .btn--ghost.btn--bad:hover {
 }
 .prod-tile__img {
   grid-column: 2;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   justify-self: end;
+  align-self: center;
   width: 140px;
   height: 140px;
   object-fit: contain;
   filter: drop-shadow(0 14px 18px rgba(120, 50, 10, 0.25));
+}
+/* пример расчёта: заполняет середину плашки */
+.prod-tile__calc {
+  grid-column: 1;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  background: var(--accent-soft);
+}
+.prod-tile__calc small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.prod-tile__calc b {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.prod-tile--accent .prod-tile__calc {
+  border-left-color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+.prod-tile--accent .prod-tile__calc small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.prod-tile__rate-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prod-tile__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 14px 9px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: gap 0.2s;
+}
+.prod-tile:hover .prod-tile__go {
+  gap: 9px;
+}
+.prod-tile--accent .prod-tile__go {
+  background: #fff;
+  color: #c4490f;
 }
 .prod-tile__row {
   grid-column: 1 / -1;
@@ -1772,8 +1882,12 @@ html.dark .btn--ghost.btn--bad:hover {
     padding: 22px;
   }
   .prod-tile__img {
+    grid-row: 1 / 3;
     width: 84px;
     height: 84px;
+  }
+  .prod-tile__calc {
+    grid-column: 1 / -1;
   }
   .prod-tile__name {
     font-size: 24px;
