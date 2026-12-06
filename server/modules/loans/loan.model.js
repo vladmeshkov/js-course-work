@@ -15,8 +15,27 @@ export async function insertApplication(db, a) {
     `INSERT INTO loan_applications (client_id, product_id, target_account_id, amount, term_months, schedule_type, rate_percent,
        income, obligations, experience_months, dependents, first_payment, dti_percent, score, scoring_notes, status, decision_comment, pd_percent, model_version)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    [a.clientId, a.productId, a.targetAccountId, a.amount, a.termMonths, a.scheduleType, a.rate, a.income, a.obligations,
-      a.experienceMonths, a.dependents, a.firstPayment, a.dti, a.score, JSON.stringify(a.notes), a.status, a.comment ?? null, a.pdPercent ?? null, a.modelVersion ?? null]
+    [
+      a.clientId,
+      a.productId,
+      a.targetAccountId,
+      a.amount,
+      a.termMonths,
+      a.scheduleType,
+      a.rate,
+      a.income,
+      a.obligations,
+      a.experienceMonths,
+      a.dependents,
+      a.firstPayment,
+      a.dti,
+      a.score,
+      JSON.stringify(a.notes),
+      a.status,
+      a.comment ?? null,
+      a.pdPercent ?? null,
+      a.modelVersion ?? null
+    ]
   );
   return findApplication(insertId, db);
 }
@@ -61,17 +80,32 @@ export async function insertLoan(db, l) {
     `INSERT INTO loans (application_id, client_id, account_id, payout_account_id, amount, rate_percent, term_months,
        schedule_type, opened_date, principal_balance, last_paid_date)
      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    [l.applicationId, l.clientId, l.accountId, l.payoutAccountId, l.amount, l.rate, l.termMonths, l.scheduleType, l.openedDate, l.amount, l.openedDate]
+    [
+      l.applicationId,
+      l.clientId,
+      l.accountId,
+      l.payoutAccountId,
+      l.amount,
+      l.rate,
+      l.termMonths,
+      l.scheduleType,
+      l.openedDate,
+      l.amount,
+      l.openedDate
+    ]
   );
   return (await db.query('SELECT * FROM loans WHERE id = ?', [insertId])).rows[0];
 }
 
 export async function insertInstallments(db, loanId, rows) {
   for (const r of rows) {
-    await db.query(
-      'INSERT INTO loan_schedule (loan_id, no, due_date, principal, interest) VALUES (?, ?, ?, ?, ?)',
-      [loanId, r.no, r.dueDate, r.principal, r.interest]
-    );
+    await db.query('INSERT INTO loan_schedule (loan_id, no, due_date, principal, interest) VALUES (?, ?, ?, ?, ?)', [
+      loanId,
+      r.no,
+      r.dueDate,
+      r.principal,
+      r.interest
+    ]);
   }
 }
 
@@ -95,12 +129,17 @@ export async function lockLoan(db, id) {
 }
 
 export async function schedule(loanId, db = { query }) {
-  const { rows } = await db.query('SELECT * FROM loan_schedule WHERE loan_id = ? AND status <> \'cancelled\' ORDER BY no', [loanId]);
+  const { rows } = await db.query(
+    "SELECT * FROM loan_schedule WHERE loan_id = ? AND status <> 'cancelled' ORDER BY no",
+    [loanId]
+  );
   return rows;
 }
 
 export async function lockActiveLoans(db) {
-  const { rows } = await db.query("SELECT l.*, (SELECT user_id FROM clients c WHERE c.id = l.client_id) AS user_id FROM loans l WHERE l.status = 'active' ORDER BY l.id FOR UPDATE OF l");
+  const { rows } = await db.query(
+    "SELECT l.*, (SELECT user_id FROM clients c WHERE c.id = l.client_id) AS user_id FROM loans l WHERE l.status = 'active' ORDER BY l.id FOR UPDATE OF l"
+  );
   return rows;
 }
 
@@ -125,7 +164,10 @@ export async function updateLoan(db, id, fields) {
 }
 
 export async function cancelPlanned(db, loanId) {
-  await db.query("UPDATE loan_schedule SET status = 'cancelled' WHERE loan_id = ? AND status IN ('planned', 'overdue')", [loanId]);
+  await db.query(
+    "UPDATE loan_schedule SET status = 'cancelled' WHERE loan_id = ? AND status IN ('planned', 'overdue')",
+    [loanId]
+  );
 }
 
 export async function deletePlanned(db, loanId) {
@@ -138,7 +180,9 @@ export async function installmentsToRemind(db, date) {
     `SELECT s.id, s.loan_id, s.due_date, s.principal, s.interest, c.user_id
      FROM loan_schedule s JOIN loans l ON l.id = s.loan_id JOIN clients c ON c.id = l.client_id
      WHERE s.status = 'planned' AND NOT s.reminded AND l.status = 'active' AND s.due_date > ? AND s.due_date <= DATE_ADD(?, INTERVAL 3 DAY)
-     ORDER BY s.id`, [date, date]);
+     ORDER BY s.id`,
+    [date, date]
+  );
   return rows;
 }
 

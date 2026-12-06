@@ -35,12 +35,16 @@ export function buildIban(bankCode, balanceCode, accountNumber) {
  * @param {string} iban можно с пробелами и в нижнем регистре
  */
 export function isValidIban(iban) {
-  const text = String(iban ?? '').replace(/\s/g, '').toUpperCase();
+  const text = String(iban ?? '')
+    .replace(/\s/g, '')
+    .toUpperCase();
   if (!/^BY\d{2}[A-Z0-9]{24}$/.test(text)) return false;
   return mod97(toDigits(text.slice(4) + text.slice(0, 4))) === 1;
 }
 
 /** Группирует по четыре символа для показа: «BY20 TLRB 3014 ...». */
 export function formatIban(iban) {
-  return String(iban).replace(/(.{4})/g, '$1 ').trim();
+  return String(iban)
+    .replace(/(.{4})/g, '$1 ')
+    .trim();
 }

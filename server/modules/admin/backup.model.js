@@ -13,7 +13,8 @@ export async function keepAuditLog() {
 /** Возвращает записи журнала, которых нет в восстановленной базе. */
 export async function returnNewAuditRecords() {
   await pool.query(
-    'INSERT INTO audit_log SELECT * FROM audit_log_keep WHERE id > (SELECT max_id FROM (SELECT COALESCE(MAX(id), 0) AS max_id FROM audit_log) m) ORDER BY id');
+    'INSERT INTO audit_log SELECT * FROM audit_log_keep WHERE id > (SELECT max_id FROM (SELECT COALESCE(MAX(id), 0) AS max_id FROM audit_log) m) ORDER BY id'
+  );
 }
 
 export async function dropAuditLogCopy() {

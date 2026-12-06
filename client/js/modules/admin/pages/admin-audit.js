@@ -4,16 +4,24 @@ import { showAlert } from '../../../lib/ui.js';
 import { stamp, replaceUrl } from '../admin-ui.js';
 import { actionLabel } from '../../../lib/labels.js';
 
-const PERIODS = [[1, 'Сутки'], [3, 'Три дня'], [7, 'Неделя']];
+const PERIODS = [
+  [1, 'Сутки'],
+  [3, 'Три дня'],
+  [7, 'Неделя']
+];
 
 /** Таблица записей журнала: строка раскрывается и показывает адрес и подробности. */
 function table(rows) {
   return html`<div class="scroll-x"><table class="table table--ledger">
     <thead><tr><th>№</th><th>Дата и время</th><th>Пользователь</th><th>Событие</th><th>Объект</th><th>Результат</th><th>Адрес</th></tr></thead>
     <tbody>
-      ${rows.map((r) => html`<tr class="audit-row" tabindex="0" data-audit-toggle="a${r.id}" aria-expanded="false"><td>${r.id}</td><td>${stamp(r.at, 19)}</td><td>${r.login || '–'}</td><td title="${r.action}">${actionLabel(r.action)}</td>
+      ${rows.map(
+        (
+          r
+        ) => html`<tr class="audit-row" tabindex="0" data-audit-toggle="a${r.id}" aria-expanded="false"><td>${r.id}</td><td>${stamp(r.at, 19)}</td><td>${r.login || '–'}</td><td title="${r.action}">${actionLabel(r.action)}</td>
           <td>${r.entity ? r.entity + ' ' + (r.entity_id ?? '') : ''}</td><td class="${r.result === 'success' ? 'text-good' : 'text-bad'}">${r.result === 'success' ? 'успех' : 'отказ'}</td><td>${r.ip || ''}</td></tr>
-        <tr class="audit-detail" id="a${r.id}" hidden><td colspan="7"><span class="muted2">Адрес</span> <b>${r.ip || '–'}</b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json">${JSON.stringify(r.details)}</code></td></tr>`)}
+        <tr class="audit-detail" id="a${r.id}" hidden><td colspan="7"><span class="muted2">Адрес</span> <b>${r.ip || '–'}</b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json">${JSON.stringify(r.details)}</code></td></tr>`
+      )}
     </tbody>
   </table></div>
   ${rows.length ? '' : html`<p class="muted m0">Записей нет.</p>`}`;
@@ -50,7 +58,10 @@ export default async function page({ query: params }) {
       });
       target.addEventListener('keydown', (event) => {
         const row = event.target.closest?.('[data-audit-toggle]');
-        if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(row); }
+        if (row && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          toggle(row);
+        }
       });
       // фильтры применяются без перезагрузки страницы: обновляются список и адрес
       form.addEventListener('submit', async (event) => {
@@ -58,7 +69,9 @@ export default async function page({ query: params }) {
         const button = form.querySelector('button[type="submit"]');
         button.classList.add('is-loading');
         try {
-          const filter = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value).trim()]));
+          const filter = Object.fromEntries(
+            [...new FormData(form)].map(([name, value]) => [name, String(value).trim()])
+          );
           const result = await api.get('/admin/audit', filter);
           target.innerHTML = table(result.rows).toString();
           root.querySelector('#audit-count').textContent = `Показано записей: ${result.rows.length}`;

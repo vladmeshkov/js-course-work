@@ -5,8 +5,18 @@ export async function create(db, c) {
     `INSERT INTO clients (user_id, last_name, first_name, patronymic, birth_date, phone, email,
                           id_number_enc, id_number_hash, passport_enc)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [c.userId, c.lastName, c.firstName, c.patronymic || null, c.birthDate, c.phone, c.email || null,
-      c.idNumberEnc, c.idNumberHash, c.passportEnc]
+    [
+      c.userId,
+      c.lastName,
+      c.firstName,
+      c.patronymic || null,
+      c.birthDate,
+      c.phone,
+      c.email || null,
+      c.idNumberEnc,
+      c.idNumberHash,
+      c.passportEnc
+    ]
   );
   return insertId;
 }
@@ -37,19 +47,25 @@ export async function setKycStatus(db, clientId, status, comment = null) {
 export async function listByKycStatus(status) {
   const { rows } = await query(
     `SELECT c.id, c.last_name, c.first_name, c.patronymic, c.birth_date, c.phone, c.created_at, u.login
-     FROM clients c JOIN users u ON u.id = c.user_id WHERE c.kyc_status = ? ORDER BY c.id`, [status]);
+     FROM clients c JOIN users u ON u.id = c.user_id WHERE c.kyc_status = ? ORDER BY c.id`,
+    [status]
+  );
   return rows;
 }
 
 export async function findFull(id) {
-  const { rows } = await query(
-    `SELECT c.*, u.login FROM clients c JOIN users u ON u.id = c.user_id WHERE c.id = ?`, [id]);
+  const { rows } = await query(`SELECT c.*, u.login FROM clients c JOIN users u ON u.id = c.user_id WHERE c.id = ?`, [
+    id
+  ]);
   return rows[0];
 }
 
 /** Зарегистрирован ли клиент не раньше чем days дней назад (антифрод: «новый клиент»). */
 export async function isRegisteredWithin(clientId, days, db = { query }) {
-  const { rowCount } = await db.query('SELECT 1 FROM clients WHERE id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? DAY', [clientId, days]);
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM clients WHERE id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? DAY',
+    [clientId, days]
+  );
   return rowCount > 0;
 }
 

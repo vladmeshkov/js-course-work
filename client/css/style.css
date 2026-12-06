@@ -138,8 +138,8 @@ html.dark .auth {
 html.dark .btn--ghost {
   border-color: var(--accent-text);
 }
-html.dark .chip[aria-selected="true"],
-html.dark .chip[aria-current="page"] {
+html.dark .chip[aria-selected='true'],
+html.dark .chip[aria-current='page'] {
   color: var(--on-accent);
 }
 html.dark ::selection {
@@ -184,7 +184,7 @@ body {
   margin: 0;
   background: var(--page-bg);
   color: var(--text);
-  font-family: "Golos Text", system-ui, sans-serif;
+  font-family: 'Golos Text', system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -348,7 +348,7 @@ textarea {
   border-bottom: 2px solid transparent;
 }
 .main-nav a:hover,
-.main-nav a[aria-current="page"] {
+.main-nav a[aria-current='page'] {
   color: var(--accent-text);
   border-bottom-color: var(--accent-text);
 }
@@ -694,8 +694,8 @@ textarea {
   font-weight: 500;
   background: transparent;
 }
-.chip[aria-selected="true"],
-.chip[aria-current="page"] {
+.chip[aria-selected='true'],
+.chip[aria-current='page'] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
@@ -741,7 +741,7 @@ textarea {
   overflow: hidden;
 }
 .btn.is-loading::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   bottom: 0;
@@ -874,7 +874,7 @@ textarea {
   pointer-events: none;
 }
 .switch i::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 3px;
   top: 3px;
@@ -1065,7 +1065,7 @@ textarea {
   justify-content: center;
 }
 .loader__ring::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
@@ -1446,7 +1446,7 @@ textarea {
 }
 .talon__cut::before,
 .talon__cut::after {
-  content: "";
+  content: '';
   position: absolute;
   top: -13px;
   width: 24px;
@@ -1892,7 +1892,7 @@ dl.talon__rows {
     border-color 0.15s,
     background 0.15s;
 }
-.cur-pill[aria-checked="true"] {
+.cur-pill[aria-checked='true'] {
   border-color: var(--accent);
   background: var(--surface);
 }
@@ -3305,7 +3305,7 @@ a.account:hover .account__title {
 .dep__prod:hover {
   background: var(--surface);
 }
-.dep__prod[aria-current="true"] {
+.dep__prod[aria-current='true'] {
   border-color: var(--accent);
   background: var(--surface);
 }
@@ -3327,7 +3327,7 @@ a.account:hover .account__title {
   color: var(--text-muted);
   white-space: nowrap;
 }
-.dep__prod[aria-current="true"] .dep__rate {
+.dep__prod[aria-current='true'] .dep__rate {
   color: var(--accent-text);
 }
 .dep__form {
@@ -3446,7 +3446,7 @@ a.account:hover .account__title {
   gap: 14px;
 }
 .loan__terms li::before {
-  content: "";
+  content: '';
   width: 18px;
   height: 2px;
   background: var(--accent);

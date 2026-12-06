@@ -17,5 +17,9 @@ export async function show(req, res) {
 export async function decide(req, res) {
   const approve = req.body.decision === 'approve';
   await transferService.reviewHeldTransfer(req.user.id, Number(req.params.id), { approve, comment: req.body.comment });
-  res.json({ status: 'ok', decision: approve ? 'approve' : 'reject', message: approve ? 'Перевод одобрен' : 'Перевод отклонён, деньги разблокированы' });
+  res.json({
+    status: 'ok',
+    decision: approve ? 'approve' : 'reject',
+    message: approve ? 'Перевод одобрен' : 'Перевод отклонён, деньги разблокированы'
+  });
 }

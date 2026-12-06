@@ -3,8 +3,8 @@ import { roundMinor } from '../../shared/money.js';
 
 /*
  * Графики платежей. Проценты считаются по месячной ставке: годовая / 12 / 100.
- * Аннуитет: A = S · i / (1 − (1 + i)^(−n)).
- * Дифференцированный: платёж_k = S / n + остаток_k · i.
+ * Аннуитет: A = S * i / (1 - (1 + i)^(-n)).
+ * Дифференцированный: платёж_k = S / n + остаток_k * i.
  * Округление до копейки в каждом периоде, последний платёж закрывает остаток.
  */
 
@@ -75,7 +75,16 @@ export function dueDatesFrom(startDate, months) {
  * @param {number} p.firstNo
  * @param {number} [p.firstInterest]
  */
-export function rebuildAfterPrepayment({ balance, annualPercent, type, mode, dueDates, currentPayment, firstNo, firstInterest }) {
+export function rebuildAfterPrepayment({
+  balance,
+  annualPercent,
+  type,
+  mode,
+  dueDates,
+  currentPayment,
+  firstNo,
+  firstInterest
+}) {
   const i = monthlyRate(annualPercent);
   let dates = dueDates;
   if (mode === 'term') {
@@ -83,14 +92,22 @@ export function rebuildAfterPrepayment({ balance, annualPercent, type, mode, due
     if (type === 'annuity') {
       // платёж должен покрывать проценты: иначе долг не гасится
       const interestOnly = balance * i;
-      n = currentPayment <= interestOnly ? dueDates.length : Math.ceil(-Math.log(1 - (balance * i) / currentPayment) / Math.log(1 + i) - 1e-9);
+      n =
+        currentPayment <= interestOnly
+          ? dueDates.length
+          : Math.ceil(-Math.log(1 - (balance * i) / currentPayment) / Math.log(1 + i) - 1e-9);
     } else {
       n = Math.ceil(balance / currentPayment);
     }
     dates = dueDates.slice(0, Math.max(1, Math.min(n, dueDates.length)));
   }
   return buildSchedule({
-    principal: balance, annualPercent, type, dueDates: dates, firstNo, firstInterest,
+    principal: balance,
+    annualPercent,
+    type,
+    dueDates: dates,
+    firstNo,
+    firstInterest,
     payment: mode === 'term' && type === 'annuity' ? currentPayment : undefined
   });
 }

@@ -1,17 +1,19 @@
-import { query } from '../../db/pool.js';
-
 /* Одноразовые коды подтверждения операций (хранится только хэш кода). */
 
 /** Аннулирует неиспользованные коды той же операции. */
 export async function revoke(db, userId, purpose) {
-  await db.query('UPDATE otp_codes SET used_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND purpose = ? AND used_at IS NULL', [userId, purpose]);
+  await db.query(
+    'UPDATE otp_codes SET used_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND purpose = ? AND used_at IS NULL',
+    [userId, purpose]
+  );
 }
 
 export async function insert(db, { userId, purpose, codeHash, ttlMinutes }) {
   await db.query(
     `INSERT INTO otp_codes (user_id, purpose, code_hash, expires_at)
      VALUES (?, ?, ?, UTC_TIMESTAMP(3) + INTERVAL ? MINUTE)`,
-    [userId, purpose, codeHash, ttlMinutes]);
+    [userId, purpose, codeHash, ttlMinutes]
+  );
 }
 
 /** Последний действующий код операции, заблокированный до конца транзакции. */
@@ -20,13 +22,18 @@ export async function lockActive(db, userId, purpose) {
     `SELECT id, code_hash, attempts FROM otp_codes
      WHERE user_id = ? AND purpose = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
      ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-    [userId, purpose]);
+    [userId, purpose]
+  );
   return rows[0];
 }
 
 /** Неверная попытка: счётчик растёт, код гасится, если попыток больше не осталось. */
 export async function registerAttempt(db, id, attempts, exhausted) {
-  await db.query('UPDATE otp_codes SET used_at = IF(?, UTC_TIMESTAMP(3), NULL), attempts = ? WHERE id = ?', [exhausted, attempts, id]);
+  await db.query('UPDATE otp_codes SET used_at = IF(?, UTC_TIMESTAMP(3), NULL), attempts = ? WHERE id = ?', [
+    exhausted,
+    attempts,
+    id
+  ]);
 }
 
 export async function markUsed(db, id) {

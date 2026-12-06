@@ -85,14 +85,20 @@ export function evaluate(model, x, y, threshold = 0.5) {
   const order = pds.map((p, i) => [p, y[i]]).sort((a, b) => a[0] - b[0]);
   let rankSum = 0;
   let positives = 0;
-  order.forEach(([, label], i) => { if (label === 1) { rankSum += i + 1; positives++; } });
+  order.forEach(([, label], i) => {
+    if (label === 1) {
+      rankSum += i + 1;
+      positives++;
+    }
+  });
   const negatives = y.length - positives;
   const auc = positives && negatives ? (rankSum - (positives * (positives + 1)) / 2) / (positives * negatives) : 0.5;
   let cumPos = 0;
   let cumNeg = 0;
   let ks = 0;
   for (const [, label] of order) {
-    if (label === 1) cumPos += 1 / positives; else cumNeg += 1 / negatives;
+    if (label === 1) cumPos += 1 / positives;
+    else cumNeg += 1 / negatives;
     ks = Math.max(ks, Math.abs(cumPos - cumNeg));
   }
   return { accuracy: correct / y.length, auc, ks, defaultRate: positives / y.length, samples: y.length };
@@ -128,8 +134,15 @@ export function syntheticHistory(n, seed = 2026) {
     const loanToIncome = Math.min(Math.exp(Math.log(0.45) + 0.7 * normal()), 5);
     const obligationsShare = Math.max(0, 0.08 + 0.12 * normal()) * (rand() < 0.45 ? 1 : 0);
     const dti = Math.min((obligationsShare + loanToIncome * 0.075) * 100 + 4 * Math.abs(normal()), 120);
-    const logit = -2.35 + 0.055 * (dti - 28) - 0.45 * Math.log(incomeByn / 1700) - 0.16 * (experienceYears - 3)
-      + 0.2 * (dependents - 1) + 0.28 * (loanToIncome - 0.5) - 0.012 * (Math.min(age, 50) - 38) + 0.5 * normal();
+    const logit =
+      -2.35 +
+      0.055 * (dti - 28) -
+      0.45 * Math.log(incomeByn / 1700) -
+      0.16 * (experienceYears - 3) +
+      0.2 * (dependents - 1) +
+      0.28 * (loanToIncome - 0.5) -
+      0.012 * (Math.min(age, 50) - 38) +
+      0.5 * normal();
     x.push([age, Math.log(incomeByn), dti, experienceYears, dependents, loanToIncome]);
     y.push(rand() < sigmoid(logit) ? 1 : 0);
   }

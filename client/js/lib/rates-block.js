@@ -29,7 +29,8 @@ export function ratesBlock(rates) {
   </div>
   <div class="panel rates">
     <div class="between"><h2>Курсы валют</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>
-    ${rates.map((r) => html`<div class="rate-row">
+    ${rates.map(
+      (r) => html`<div class="rate-row">
         ${flag(r.code, 46)}
         <span class="rate-row__sym" aria-hidden="true">${r.symbol}</span>
         <span class="rate-row__name"><b>${r.currency}</b><span class="small muted2">${r.name}${r.scale > 1 ? ', ' + r.scale : ''}</span></span>
@@ -37,7 +38,8 @@ export function ratesBlock(rates) {
           <span class="rate-row__val"><span class="small muted2">Покупает</span><b>${r.buy}</b></span>
           <span class="rate-row__val"><span class="small muted2">Продаёт</span><b>${r.sell}</b></span>
         </span>
-      </div>`)}
+      </div>`
+    )}
   </div>
 </section>`;
 }
@@ -59,17 +61,24 @@ export function mountConverter(root) {
     try {
       const d = await api.get('/rates/convert', { from: 'BYN', to: current, amount: amount.value });
       if (mine === seq) result.textContent = d.ok ? formatAmount(d.result) : '–';
-    } catch { /* оставляем прежний результат */ }
+    } catch {
+      /* оставляем прежний результат */
+    }
     if (mine === seq) result.classList.remove('skeleton');
   }
 
-  pills.forEach((pill) => pill.addEventListener('click', () => {
-    current = pill.dataset.cur;
-    label.textContent = current;
-    pills.forEach((p) => p.setAttribute('aria-checked', String(p === pill)));
-    update();
-  }));
+  pills.forEach((pill) =>
+    pill.addEventListener('click', () => {
+      current = pill.dataset.cur;
+      label.textContent = current;
+      pills.forEach((p) => p.setAttribute('aria-checked', String(p === pill)));
+      update();
+    })
+  );
   root.querySelector('#converter').addEventListener('submit', (e) => e.preventDefault());
-  amount.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 200); });
+  amount.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(update, 200);
+  });
   update();
 }

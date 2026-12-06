@@ -28,7 +28,7 @@ const userOf = async (login) => {
   return { user, client, account };
 };
 
-if ((await one("SELECT count(*) AS n FROM cards")).n > 0) {
+if ((await one('SELECT count(*) AS n FROM cards')).n > 0) {
   console.log('Демонстрационные операции уже есть, ничего не меняю.');
 } else {
   const anna = await userOf('anna');
@@ -42,17 +42,41 @@ if ((await one("SELECT count(*) AS n FROM cards")).n > 0) {
   await openDeposit(anna.user.id, { productId: product.id, sourceAccountId: anna.account.id, amount: 100000 });
 
   const provider = await one("SELECT id FROM payment_providers WHERE name = 'Энергосбыт'");
-  await pay(anna.user.id, { providerId: provider.id, fromAccountId: anna.account.id, amount: 4250, requisite: '12345678', templateName: 'Свет, квартира' });
+  await pay(anna.user.id, {
+    providerId: provider.id,
+    fromAccountId: anna.account.id,
+    amount: 4250,
+    requisite: '12345678',
+    templateName: 'Свет, квартира'
+  });
   const mobile = await one("SELECT id FROM payment_providers WHERE name = 'Мобильный оператор «Синий»'");
-  await pay(anna.user.id, { providerId: mobile.id, fromAccountId: anna.account.id, amount: 1500, requisite: '+375291112233' });
+  await pay(anna.user.id, {
+    providerId: mobile.id,
+    fromAccountId: anna.account.id,
+    amount: 1500,
+    requisite: '+375291112233'
+  });
 
-  await transferService.createTransfer(anna.user.id, { kind: 'client', fromAccountId: anna.account.id, toIban: igor.account.iban, amount: 5000, comment: 'За обед' });
+  await transferService.createTransfer(anna.user.id, {
+    kind: 'client',
+    fromAccountId: anna.account.id,
+    toIban: igor.account.iban,
+    amount: 5000,
+    comment: 'За обед'
+  });
 
   // кредит Анны: заявка, подпись кодом, выдача
   const loanProduct = await one("SELECT id FROM loan_products WHERE name LIKE 'Потребительский «Талер»'");
   const application = await apply(anna.user.id, {
-    productId: loanProduct.id, amount: 300000, termMonths: 12, scheduleType: 'annuity', targetAccountId: anna.account.id,
-    income: 350000, obligations: 0, experienceMonths: 72, dependents: 0
+    productId: loanProduct.id,
+    amount: 300000,
+    termMonths: 12,
+    scheduleType: 'annuity',
+    targetAccountId: anna.account.id,
+    income: 350000,
+    obligations: 0,
+    experienceMonths: 72,
+    dependents: 0
   });
   if (application.status === 'approved') {
     const code = await requestSignCode(anna.user.id, application.id);
@@ -61,23 +85,49 @@ if ((await one("SELECT count(*) AS n FROM cards")).n > 0) {
 
   // перевод в другой банк, ждёт клиринга
   const ib = await interbankService.createTransfer(anna.user.id, {
-    fromAccountId: anna.account.id, iban: buildIban('DRZH', '3014', 777), name: 'Сидоров Павел', amount: 12000, purpose: 'Возврат долга'
+    fromAccountId: anna.account.id,
+    iban: buildIban('DRZH', '3014', 777),
+    name: 'Сидоров Павел',
+    amount: 12000,
+    purpose: 'Возврат долга'
   });
   await interbankService.confirm(anna.user.id, ib.transfer.id, ib.otpCode);
 
   // заявка Игоря на ручное рассмотрение: сумма выше лимита автоодобрения
   await apply(igor.user.id, {
-    productId: loanProduct.id, amount: 900000, termMonths: 36, scheduleType: 'annuity', targetAccountId: igor.account.id,
-    income: 280000, obligations: 20000, experienceMonths: 30, dependents: 1
+    productId: loanProduct.id,
+    amount: 900000,
+    termMonths: 36,
+    scheduleType: 'annuity',
+    targetAccountId: igor.account.id,
+    income: 280000,
+    obligations: 20000,
+    experienceMonths: 30,
+    dependents: 1
   });
 
   // крупный перевод новому получателю задерживается антифродом
-  await transferService.createTransfer(anna.user.id, { kind: 'client', fromAccountId: anna.account.id, toIban: igor.account.iban, amount: 320000, comment: 'Покупка автомобиля' });
+  await transferService.createTransfer(anna.user.id, {
+    kind: 'client',
+    fromAccountId: anna.account.id,
+    toIban: igor.account.iban,
+    amount: 320000,
+    comment: 'Покупка автомобиля'
+  });
 
   // анкета нового клиента на проверке
   await register({
-    login: 'petr', password: 'Taler2026', passwordRepeat: 'Taler2026', lastName: 'Сидоров', firstName: 'Пётр', patronymic: 'Андреевич',
-    idNumber: '3150390C003PB7', passport: 'MP2345678', phone: '+375447654321', birthDate: '1990-03-15', email: 'petr@example.by'
+    login: 'petr',
+    password: 'Taler2026',
+    passwordRepeat: 'Taler2026',
+    lastName: 'Сидоров',
+    firstName: 'Пётр',
+    patronymic: 'Андреевич',
+    idNumber: '3150390C003PB7',
+    passport: 'MP2345678',
+    phone: '+375447654321',
+    birthDate: '1990-03-15',
+    email: 'petr@example.by'
   });
   console.log('Демонстрационные операции созданы.');
 }

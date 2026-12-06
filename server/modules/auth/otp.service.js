@@ -16,7 +16,12 @@ const MAX_ATTEMPTS = 3;
 export async function issue(userId, purpose, db = { query }) {
   const code = randomCode(6);
   await otpModel.revoke(db, userId, purpose);
-  await otpModel.insert(db, { userId, purpose, codeHash: lookupHash(`${userId}:${purpose}:${code}`), ttlMinutes: TTL_MINUTES });
+  await otpModel.insert(db, {
+    userId,
+    purpose,
+    codeHash: lookupHash(`${userId}:${purpose}:${code}`),
+    ttlMinutes: TTL_MINUTES
+  });
   return code;
 }
 
@@ -35,7 +40,11 @@ export async function verify(userId, purpose, code) {
       // после последней попытки код гасится
       await otpModel.registerAttempt(db, row.id, attempts, attempts >= MAX_ATTEMPTS);
       const left = MAX_ATTEMPTS - attempts;
-      return new AppError(left > 0 ? `Неверный код. Осталось попыток: ${left}` : 'Неверный код. Попытки исчерпаны, запросите новый', 400, 'otp_wrong');
+      return new AppError(
+        left > 0 ? `Неверный код. Осталось попыток: ${left}` : 'Неверный код. Попытки исчерпаны, запросите новый',
+        400,
+        'otp_wrong'
+      );
     }
     await otpModel.markUsed(db, row.id);
     return null;

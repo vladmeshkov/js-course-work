@@ -16,7 +16,8 @@ function demoCodeFor(req, applicationId) {
  */
 export async function index(req, res) {
   const products = await loanService.listProducts();
-  const mine = req.user?.role_code === 'client' ? await loanService.listForClient(req.user.id) : { loans: [], applications: [] };
+  const mine =
+    req.user?.role_code === 'client' ? await loanService.listForClient(req.user.id) : { loans: [], applications: [] };
   res.json({ products, ...mine });
 }
 
@@ -24,8 +25,13 @@ export async function index(req, res) {
 export async function showNew(req, res) {
   const product = await loanService.findProduct(Number(req.query.product));
   if (!product) throw new AppError('Кредит не найден', 404);
-  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: 'BYN' }))
-    .map((a) => ({ id: a.id, title: a.title, iban: a.iban, balance: a.balance, currency: a.currency }));
+  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: 'BYN' })).map((a) => ({
+    id: a.id,
+    title: a.title,
+    iban: a.iban,
+    balance: a.balance,
+    currency: a.currency
+  }));
   res.json({ product, accounts });
 }
 
@@ -33,7 +39,10 @@ export async function showNew(req, res) {
 export async function calc(req, res) {
   try {
     const { rows } = await loanService.previewSchedule({
-      productId: Number(req.query.product), amount: parseAmount(req.query.amount), termMonths: Number(req.query.term), type: req.query.type
+      productId: Number(req.query.product),
+      amount: parseAmount(req.query.amount),
+      termMonths: Number(req.query.term),
+      type: req.query.type
     });
     const total = rows.reduce((t, r) => t + r.total, 0);
     const principal = rows.reduce((t, r) => t + r.principal, 0);
@@ -56,9 +65,15 @@ export async function create(req, res) {
   if (amount === null) errors.amount = 'Введите сумму, например 5000,00';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const application = await loanService.apply(req.user.id, {
-    productId: Number(b.productId), amount, termMonths: Number(b.termMonths), scheduleType: b.scheduleType,
-    targetAccountId: Number(b.targetAccountId), income, obligations,
-    experienceMonths: Number(b.experienceMonths), dependents: Number(b.dependents || 0)
+    productId: Number(b.productId),
+    amount,
+    termMonths: Number(b.termMonths),
+    scheduleType: b.scheduleType,
+    targetAccountId: Number(b.targetAccountId),
+    income,
+    obligations,
+    experienceMonths: Number(b.experienceMonths),
+    dependents: Number(b.dependents || 0)
   });
   res.status(201).json({ id: application.id, status: application.status });
 }

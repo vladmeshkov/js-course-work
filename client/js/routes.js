@@ -1,4 +1,6 @@
-// Маршруты всех модулей. Порядок важен: первым совпавшим считается самый ранний маршрут.
+// Маршруты всех модулей. Первым совпавшим считается самый ранний маршрут, поэтому в модулях
+// статичные пути (/cards/new) идут раньше путей с параметром (/cards/:id).
+// access: 'public' (по умолчанию), 'auth', 'client', 'staff' или { permission }.
 import dashboard from './modules/dashboard/routes.js';
 import auth from './modules/auth/routes.js';
 import rates from './modules/rates/routes.js';

@@ -17,7 +17,7 @@ TPL = sys.argv[1]
 OUT = sys.argv[2]
 exec(open(os.path.join(HERE, 'content_13.py'), encoding='utf-8').read())   # даёт CONTENT
 
-# ---------------------------------------------------------------- сборка документа
+# сборка документа
 def new_doc():
     d = docx.Document(TPL)
     P = d.paragraphs

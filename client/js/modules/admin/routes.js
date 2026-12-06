@@ -1,5 +1,3 @@
-// Маршруты модуля: администрирование. access: 'public' (по умолчанию), 'auth', 'client', 'staff' или { permission }.
-// Статичные пути раньше путей с «:id».
 export default [
   { path: '/admin/rates', load: () => import('./pages/admin-rates.js'), access: { permission: 'rates.manage' } },
   { path: '/admin/users', load: () => import('./pages/admin-users.js'), access: { permission: 'users.manage' } },

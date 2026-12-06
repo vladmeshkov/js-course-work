@@ -11,7 +11,8 @@ export async function show(req, res) {
   const locked = await twoFactorService.isMandatoryFor(req.user);
   const email = req.user.role_code === 'client' ? await mailService.emailOf(req.user.id) : null;
   res.json({
-    locked, recoveryCodes,
+    locked,
+    recoveryCodes,
     left: req.user.totp_enabled ? await twoFactorService.recoveryLeft(req.user.id) : 0,
     mail: { enabled: mailService.enabled(), email: email ? mailService.maskEmail(email) : null }
   });
@@ -20,7 +21,11 @@ export async function show(req, res) {
 export async function setEmailNotifications(req, res) {
   const enabled = req.body.enabled === true || req.body.enabled === 'on';
   await authService.setNotifyEmail(req.user.id, enabled);
-  res.json({ status: 'ok', enabled, message: enabled ? 'Уведомления будут дублироваться на почту' : 'Дублирование на почту отключено' });
+  res.json({
+    status: 'ok',
+    enabled,
+    message: enabled ? 'Уведомления будут дублироваться на почту' : 'Дублирование на почту отключено'
+  });
 }
 
 /** Начало настройки: секрет и QR-код. Секрет живёт в сессии до подтверждения кодом. */

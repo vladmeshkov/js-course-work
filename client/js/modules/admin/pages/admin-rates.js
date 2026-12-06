@@ -35,12 +35,16 @@ export default async function page({ navigate }) {
   <div class="rates-bar"><span class="muted" id="rates-changes" aria-live="polite">Изменений нет</span><span class="rates-bar__btns"><button class="link-btn" type="button" id="rates-reset">Сбросить</button><button class="btn" type="submit">Опубликовать спред</button></span></div>
 </form>
 <form class="panel form" id="settings-form" novalidate>
-  ${groups.map((g) => html`<h2>${g.name}</h2>
-    ${g.items.map((it) => html`<div class="setting">
+  ${groups.map(
+    (g) => html`<h2>${g.name}</h2>
+    ${g.items.map(
+      (it) => html`<div class="setting">
         <label for="s-${it.key}">${it.label}</label>
         <span class="setting__input"><input id="s-${it.key}" name="${it.key}" value="${it.value}" inputmode="decimal"><span class="muted">${it.unit}</span></span>
         ${errorSlot(it.key)}
-      </div>`)}`)}
+      </div>`
+    )}`
+  )}
   ${formError()}
   <div><button class="btn" type="submit">Сохранить тарифы</button></div>
 </form>`,
@@ -55,13 +59,19 @@ export default async function page({ navigate }) {
       };
       const select = (active) => chips.forEach((c) => c.setAttribute('aria-selected', String(c === active)));
       spreadsForm.addEventListener('input', count);
-      chips.forEach((chip) => chip.addEventListener('click', () => {
-        inputs.forEach((i) => { i.value = chip.dataset.spread; });
-        select(chip);
-        count();
-      }));
+      chips.forEach((chip) =>
+        chip.addEventListener('click', () => {
+          inputs.forEach((i) => {
+            i.value = chip.dataset.spread;
+          });
+          select(chip);
+          count();
+        })
+      );
       root.querySelector('#rates-reset').addEventListener('click', () => {
-        inputs.forEach((i) => { i.value = i.defaultValue; });
+        inputs.forEach((i) => {
+          i.value = i.defaultValue;
+        });
         select(null);
         count();
       });
@@ -87,7 +97,8 @@ export default async function page({ navigate }) {
           if (error instanceof ApiError) {
             // после bindForm: он сбрасывает подсветку перед показом ошибок
             setTimeout(() => {
-              for (const name of Object.keys(error.fields)) settingsForm.querySelector(`[name="${name}"]`)?.closest('.setting')?.classList.add('field--error');
+              for (const name of Object.keys(error.fields))
+                settingsForm.querySelector(`[name="${name}"]`)?.closest('.setting')?.classList.add('field--error');
             }, 0);
           }
           throw error;

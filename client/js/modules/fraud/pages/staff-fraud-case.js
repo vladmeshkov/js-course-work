@@ -6,7 +6,8 @@ import { bindChoiceForm } from '../../staff/choice-form.js';
 
 export default async function page({ params, navigate }) {
   const { fraudCase: c } = await api.get(`/staff/fraud/${params.id}`);
-  const verdict = c.status === 'approved' ? (c.interbank ? 'перевод принят в клиринг' : 'перевод проведён') : 'перевод отклонён';
+  const verdict =
+    c.status === 'approved' ? (c.interbank ? 'перевод принят в клиринг' : 'перевод проведён') : 'перевод отклонён';
   return {
     title: `Случай № ${c.id}`,
     body: html`${crumbs([['Антифрод', '/staff/fraud'], `Случай № ${c.id}`])}
@@ -24,12 +25,16 @@ export default async function page({ params, navigate }) {
   <h2 class="mb10">Сработавшие правила</h2>
   ${c.reasons.map((r) => html`<div class="account"><div class="account__title">${r.text}</div><b>+${r.points}</b></div>`)}
 </section>
-${c.status === 'open' ? html`<form class="tile form w720" id="decision-form" novalidate>
+${
+  c.status === 'open'
+    ? html`<form class="tile form w720" id="decision-form" novalidate>
   <h2>Решение</h2>
   <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><input id="comment" name="comment">${errorSlot('comment')}</div>
   ${formError()}
   <div class="actions"><button class="btn" type="submit" data-choice="approve">${c.interbank ? 'Одобрить перевод' : 'Провести перевод'}</button><button class="btn btn--ghost" type="submit" data-choice="reject">Отклонить</button></div>
-</form>` : html`<div class="alert alert--info">Случай рассмотрен: ${verdict}.</div>`}`,
+</form>`
+    : html`<div class="alert alert--info">Случай рассмотрен: ${verdict}.</div>`
+}`,
     mount(root) {
       bindChoiceForm(root.querySelector('#decision-form'), async (data, decision) => {
         const result = await api.post(`/staff/fraud/${params.id}`, { decision, comment: data.comment });

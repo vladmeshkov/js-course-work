@@ -1,5 +1,3 @@
-// Маршруты модуля: платежи. access: 'public' (по умолчанию), 'auth', 'client', 'staff' или { permission }.
-// Статичные пути раньше путей с «:id».
 export default [
   { path: '/payments', load: () => import('./pages/payments.js'), access: 'client' },
   { path: '/payments/catalog', load: () => import('./pages/payments-catalog.js'), access: 'client' },

@@ -19,7 +19,10 @@ export async function runEod(req, res) {
   const days = Math.min(Math.max(Number(req.body.days) || 1, 1), 400);
   const result = await eodService.advanceDays(req.user.id, days);
   res.json({
-    ...result, days, bankDate: result.date, balance: await ledgerService.trialBalance(),
+    ...result,
+    days,
+    bankDate: result.date,
+    balance: await ledgerService.trialBalance(),
     message: `Операционный день закрыт, новая банковская дата: ${result.date}`
   });
 }
@@ -44,7 +47,9 @@ export async function saveSpreads(req, res) {
 export async function refreshRates(req, res) {
   const source = await settingsService.refreshFromNbrb(req.user.id);
   res.json({
-    status: 'ok', source, level: source === 'nbrb' ? 'success' : 'info',
+    status: 'ok',
+    source,
+    level: source === 'nbrb' ? 'success' : 'info',
     message: source === 'nbrb' ? 'Курсы обновлены с сайта Нацбанка' : 'Нацбанк недоступен, оставлены запасные курсы',
     spreads: await settingsService.spreads()
   });
@@ -53,7 +58,12 @@ export async function refreshRates(req, res) {
 /** Сохранение лимитов, комиссий и порогов. Ключи тела запроса совпадают с ключами настроек. */
 export async function saveSettings(req, res) {
   const changed = await settingsService.update(req.user.id, req.body);
-  res.json({ status: 'ok', changed, message: changed ? `Сохранено изменений: ${changed}` : 'Изменений нет', groups: await settingsService.list() });
+  res.json({
+    status: 'ok',
+    changed,
+    message: changed ? `Сохранено изменений: ${changed}` : 'Изменений нет',
+    groups: await settingsService.list()
+  });
 }
 
 /** Список пользователей с поиском по фамилии или логину и фильтром по роли. */
@@ -67,7 +77,11 @@ export async function users(req, res) {
 export async function blockUser(req, res) {
   const unblock = req.body.action === 'unblock';
   await adminService.setBlocked(req.user.id, Number(req.params.id), !unblock);
-  res.json({ status: 'ok', blocked: !unblock, message: unblock ? 'Пользователь разблокирован' : 'Пользователь заблокирован' });
+  res.json({
+    status: 'ok',
+    blocked: !unblock,
+    message: unblock ? 'Пользователь разблокирован' : 'Пользователь заблокирован'
+  });
 }
 
 /** Создание сотрудника: логин, пароль и роль. */
@@ -84,7 +98,9 @@ export async function changeRole(req, res) {
 /** Журнал аудита с фильтрами по пользователю, событию, результату и периоду (1, 3 или 7 суток). */
 export async function audit(req, res) {
   const filters = {
-    login: String(req.query.login ?? ''), action: String(req.query.action ?? ''), result: String(req.query.result ?? ''),
+    login: String(req.query.login ?? ''),
+    action: String(req.query.action ?? ''),
+    result: String(req.query.result ?? ''),
     days: [1, 3, 7].includes(Number(req.query.days)) ? Number(req.query.days) : 0
   };
   res.json({ rows: await adminService.auditLog(filters), filters });
@@ -101,7 +117,8 @@ export async function createBackup(req, res) {
 
 /** Восстановление требует слово ВОССТАНОВИТЬ в поле confirm. */
 export async function restoreBackup(req, res) {
-  if (req.body.confirm !== 'ВОССТАНОВИТЬ') throw new ValidationError({ confirm: 'Для восстановления введите слово ВОССТАНОВИТЬ' });
+  if (req.body.confirm !== 'ВОССТАНОВИТЬ')
+    throw new ValidationError({ confirm: 'Для восстановления введите слово ВОССТАНОВИТЬ' });
   await backupService.restoreBackup(req.user.id, req.body.name);
   res.json({ status: 'ok', message: 'База данных восстановлена из копии. Все сеансы завершены, войдите заново' });
 }
@@ -115,8 +132,15 @@ export async function reports(req, res) {
 }
 
 export async function trialCsv(req, res) {
-  const report = await reportService.trialBalance({ from: req.query.from, to: req.query.to, currency: req.query.currency });
-  res.type('text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="osv-${report.to}.csv"`).send(reportService.trialBalanceCsv(report));
+  const report = await reportService.trialBalance({
+    from: req.query.from,
+    to: req.query.to,
+    currency: req.query.currency
+  });
+  res
+    .type('text/csv; charset=utf-8')
+    .set('Content-Disposition', `attachment; filename="osv-${report.to}.csv"`)
+    .send(reportService.trialBalanceCsv(report));
 }
 
 /** Клиринг: очередь на отправку, пакеты и банки-контрагенты. */

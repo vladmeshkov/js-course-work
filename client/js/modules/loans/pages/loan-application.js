@@ -32,7 +32,9 @@ export default async function page({ params, navigate }) {
     <div><dt>Долговая нагрузка</dt><dd>${percent(a.dti_percent)}%</dd></div>
     <div><dt>Скоринговый балл</dt><dd>${a.score} из 100</dd></div>
   </dl>
-  ${approved ? html`<p class="muted measure">Условия на одной странице: сумма ${formatAmount(a.amount)} BYN, ставка ${percent(a.rate_percent)}% годовых, срок ${a.term_months} мес., первый платёж ${formatAmount(a.first_payment)} BYN. Платежи списываются со счёта зачисления в дату платежа. Договор подписывается кодом из письма.</p>
+  ${
+    approved
+      ? html`<p class="muted measure">Условия на одной странице: сумма ${formatAmount(a.amount)} BYN, ставка ${percent(a.rate_percent)}% годовых, срок ${a.term_months} мес., первый платёж ${formatAmount(a.first_payment)} BYN. Платежи списываются со счёта зачисления в дату платежа. Договор подписывается кодом из письма.</p>
     <form class="form w420" id="sign-form" novalidate>
       <div class="field"><label for="code">Код из письма</label><input class="otp-input" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
       <div class="alert alert--info" id="demo-box"${demoCode ? '' : html` hidden`}>Учебная версия: код вместо письма: <b id="demo-code">${demoCode}</b></div>
@@ -41,7 +43,9 @@ export default async function page({ params, navigate }) {
         <button class="btn" type="submit">Подписать договор</button>
         <button class="btn btn--ghost" type="button" id="get-code">Получить код</button>
       </div>
-    </form>` : ''}
+    </form>`
+      : ''
+  }
 </section>
 <section class="tile">
   <h2 class="mb10">Как посчитан балл</h2>

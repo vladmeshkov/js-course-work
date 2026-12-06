@@ -15,7 +15,9 @@ export default async function page({ navigate, refreshSession }) {
   <a class="tile-link" href="/transfers/interbank"><h2>В другой банк</h2><span class="muted">Через клиринг, отправка при закрытии дня</span></a>
   <a class="tile-link" href="/payments/catalog"><h2>Оплата услуг</h2><span class="muted">Коммунальные услуги, связь, интернет, налоги</span></a>
 </section>
-${templates.length ? html`<section class="tile">
+${
+  templates.length
+    ? html`<section class="tile">
   <h2 class="mb10">Шаблоны и автоплатежи</h2>
   ${templates.map((t) => {
     const auto = autopayments.find((a) => a.template_id === t.id);
@@ -23,22 +25,34 @@ ${templates.length ? html`<section class="tile">
       <div><div class="account__title">${t.name}</div><div class="account__iban">${t.provider_name}, ${t.requisite}${auto ? html`<br>Автоплатёж ${formatAmount(auto.amount)} BYN, каждое ${auto.day_of_month}-е число, следующий ${dmy(auto.next_date)}${auto.last_result && auto.last_result !== 'Выполнен' ? ' (' + auto.last_result + ')' : ''}` : ''}</div></div>
       <div class="actions">
         <a class="btn btn--small" href="/payments/pay/${t.provider_id}?template=${t.id}">Оплатить</a>
-        ${auto
-          ? html`<button class="link-button" type="button" data-autopay-cancel="${auto.id}">Отключить автоплатёж</button>`
-          : html`<form class="actions" data-autopay="${t.id}" novalidate>
+        ${
+          auto
+            ? html`<button class="link-button" type="button" data-autopay-cancel="${auto.id}">Отключить автоплатёж</button>`
+            : html`<form class="actions" data-autopay="${t.id}" novalidate>
             <input class="mini" name="amount" inputmode="decimal" placeholder="Сумма" aria-label="Сумма автоплатежа" value="${t.amount ? formatAmount(t.amount) : ''}">
             <input class="mini mini--day" name="day" type="number" min="1" max="28" placeholder="День" aria-label="День месяца" value="1">
-            <button class="btn btn--ghost btn--small" type="submit">Автоплатёж</button></form>`}
+            <button class="btn btn--ghost btn--small" type="submit">Автоплатёж</button></form>`
+        }
         <form data-template-delete="${t.id}" data-confirm="Удалить шаблон «${t.name}»?"><button class="link-button text-bad" type="submit">Удалить</button></form>
       </div>
     </div>`;
   })}
-</section>` : ''}
-${recent.length ? html`<section class="tile">
+</section>`
+    : ''
+}
+${
+  recent.length
+    ? html`<section class="tile">
   <h2 class="mb10">Последние платежи</h2>
-  ${recent.map((p) => html`<a class="account" href="/payments/${p.id}/receipt"><div><div class="account__title">${p.provider_name}</div><div class="account__iban">${dmy(p.bank_date)}, ${p.requisite}${p.source === 'autopay' ? ', автоплатёж' : ''}</div></div>
-      <div class="amount">−${formatAmount(p.amount + p.fee)} <small>BYN</small></div></a>`)}
-</section>` : ''}`,
+  ${recent.map(
+    (
+      p
+    ) => html`<a class="account" href="/payments/${p.id}/receipt"><div><div class="account__title">${p.provider_name}</div><div class="account__iban">${dmy(p.bank_date)}, ${p.requisite}${p.source === 'autopay' ? ', автоплатёж' : ''}</div></div>
+      <div class="amount">−${formatAmount(p.amount + p.fee)} <small>BYN</small></div></a>`
+  )}
+</section>`
+    : ''
+}`,
     mount(root) {
       // действие с последующим обновлением страницы; ошибка показывается сообщением вверху
       const act = async (button, request, type) => {
@@ -54,13 +68,25 @@ ${recent.length ? html`<section class="tile">
           showAlert(root, 'error', Object.values(error.fields).join('. ') || error.message);
         }
       };
-      root.querySelectorAll('[data-autopay-cancel]').forEach((button) =>
-        button.addEventListener('click', () => act(button, () => api.post(`/payments/autopay/${button.dataset.autopayCancel}/cancel`), 'info')));
-      root.querySelectorAll('form[data-template-delete]').forEach((form) => bindForm(form, () =>
-        act(null, () => api.post(`/payments/templates/${form.dataset.templateDelete}/delete`), 'info')));
-      root.querySelectorAll('form[data-autopay]').forEach((form) => bindForm(form, async (data) => {
-        await act(null, () => api.post(`/payments/templates/${form.dataset.autopay}/autopay`, data), 'success');
-      }));
+      root
+        .querySelectorAll('[data-autopay-cancel]')
+        .forEach((button) =>
+          button.addEventListener('click', () =>
+            act(button, () => api.post(`/payments/autopay/${button.dataset.autopayCancel}/cancel`), 'info')
+          )
+        );
+      root
+        .querySelectorAll('form[data-template-delete]')
+        .forEach((form) =>
+          bindForm(form, () =>
+            act(null, () => api.post(`/payments/templates/${form.dataset.templateDelete}/delete`), 'info')
+          )
+        );
+      root.querySelectorAll('form[data-autopay]').forEach((form) =>
+        bindForm(form, async (data) => {
+          await act(null, () => api.post(`/payments/templates/${form.dataset.autopay}/autopay`, data), 'success');
+        })
+      );
     }
   };
 }

@@ -23,8 +23,18 @@ export async function insertCase(db, target, risk) {
   const { insertId } = await db.query(
     `INSERT INTO fraud_cases (intent_id, interbank_id, user_id, score, reasons, decision, status, special_control, amount_byn)
      VALUES (?,?,?,?,?,?,?,?,?)`,
-    [target.intentId ?? null, target.interbankId ?? null, target.userId, risk.score, JSON.stringify(risk.reasons),
-      risk.decision === 'allow' ? 'special' : risk.decision, risk.decision === 'review' ? 'open' : 'auto', risk.special, target.amountByn]);
+    [
+      target.intentId ?? null,
+      target.interbankId ?? null,
+      target.userId,
+      risk.score,
+      JSON.stringify(risk.reasons),
+      risk.decision === 'allow' ? 'special' : risk.decision,
+      risk.decision === 'review' ? 'open' : 'auto',
+      risk.special,
+      target.amountByn
+    ]
+  );
   return (await db.query('SELECT * FROM fraud_cases WHERE id = ?', [insertId])).rows[0];
 }
 
@@ -43,14 +53,18 @@ export async function lockCase(db, id) {
 }
 
 export async function closeCase(db, id, { status, officerId, comment }) {
-  await db.query('UPDATE fraud_cases SET status = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(3), comment = ? WHERE id = ?',
-    [status, officerId, comment, id]);
+  await db.query(
+    'UPDATE fraud_cases SET status = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(3), comment = ? WHERE id = ?',
+    [status, officerId, comment, id]
+  );
 }
 
 /** Операции особого контроля, последние сначала. */
 export async function listSpecialControl(limit = 200) {
   const { rows } = await query(
     `SELECT f.id, f.created_at, f.amount_byn, f.score, f.status, u.login
-     FROM fraud_cases f JOIN users u ON u.id = f.user_id WHERE f.special_control ORDER BY f.id DESC LIMIT ?`, [limit]);
+     FROM fraud_cases f JOIN users u ON u.id = f.user_id WHERE f.special_control ORDER BY f.id DESC LIMIT ?`,
+    [limit]
+  );
   return rows;
 }

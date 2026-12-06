@@ -18,9 +18,13 @@ export function headerHtml(session, path) {
         <a href="/rates">Курсы валют</a>
         <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel">Поиск <kbd>/</kbd></button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему"><span class="theme-toggle__icon" aria-hidden="true"></span><span data-theme-label>Тёмная тема</span></button>
-        ${user ? html`
+        ${
+          user
+            ? html`
           <a href="/security">Безопасность</a>
-          <a class="bell" href="/notifications" aria-label="Уведомления${unread ? ', непрочитанных: ' + unread : ''}">Уведомления${unread ? html`<span class="bell__count">${unread > 99 ? '99+' : unread}</span>` : ''}</a>` : ''}
+          <a class="bell" href="/notifications" aria-label="Уведомления${unread ? ', непрочитанных: ' + unread : ''}">Уведомления${unread ? html`<span class="bell__count">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`
+            : ''
+        }
         <a class="phone-link" href="tel:147">147</a>
       </div>
     </div>
@@ -43,9 +47,11 @@ export function headerHtml(session, path) {
         ${nav.map((item) => html`<a href="${item.href}"${path === item.href || (item.href !== '/' && path.startsWith(`${item.href}/`)) ? html` aria-current="page"` : ''}>${item.label}</a>`)}
       </nav>
       <div class="top-bar__actions">
-        ${user
-          ? html`<button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>`
-          : html`<a class="btn btn--ghost btn--small" href="/login">Войти</a><a class="btn btn--small" href="/register">Стать клиентом</a>`}
+        ${
+          user
+            ? html`<button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>`
+            : html`<a class="btn btn--ghost btn--small" href="/login">Войти</a><a class="btn btn--small" href="/register">Стать клиентом</a>`
+        }
       </div>
     </div>
   </div>
@@ -53,7 +59,7 @@ export function headerHtml(session, path) {
 </header>`;
 }
 
-// ---------- поиск по банку ----------
+// поиск по банку
 let index = null;
 let category = 'Все';
 
@@ -70,19 +76,31 @@ function renderSearch() {
   const results = document.getElementById('search-results');
   if (!input) return;
   const q = input.value.trim().toLowerCase();
-  const list = (index ?? []).filter((it) => (category === 'Все' || it.cat === category) && (!q || `${it.title} ${it.sub} ${it.group}`.toLowerCase().includes(q)));
+  const list = (index ?? []).filter(
+    (it) =>
+      (category === 'Все' || it.cat === category) &&
+      (!q || `${it.title} ${it.sub} ${it.group}`.toLowerCase().includes(q))
+  );
   cats.textContent = '';
   for (const c of ['Все', ...new Set((index ?? []).map((i) => i.cat))]) {
     const b = el('button', 'chip', c);
     b.type = 'button';
     b.setAttribute('aria-selected', String(c === category));
-    b.addEventListener('click', () => { category = c; renderSearch(); });
+    b.addEventListener('click', () => {
+      category = c;
+      renderSearch();
+    });
     cats.appendChild(b);
   }
   results.textContent = '';
-  if (!list.length) { results.appendChild(el('div', 'search-empty', 'Ничего не нашли. Попробуйте «перевод», «вклад» или «счёт».')); return; }
+  if (!list.length) {
+    results.appendChild(el('div', 'search-empty', 'Ничего не нашли. Попробуйте «перевод», «вклад» или «счёт».'));
+    return;
+  }
   const groups = {};
-  list.slice(0, 40).forEach((it) => { (groups[it.group] ??= []).push(it); });
+  list.slice(0, 40).forEach((it) => {
+    (groups[it.group] ??= []).push(it);
+  });
   for (const [name, items] of Object.entries(groups)) {
     const box = el('div', 'search-group');
     box.appendChild(el('div', 'search-group__title', name));
@@ -108,7 +126,11 @@ async function openSearch() {
   document.getElementById('search-toggle').setAttribute('aria-expanded', 'true');
   document.getElementById('search-q').focus();
   if (!index) {
-    try { index = await api.get('/search/index'); } catch { index = []; }
+    try {
+      index = await api.get('/search/index');
+    } catch {
+      index = [];
+    }
   }
   renderSearch();
 }
@@ -134,17 +156,23 @@ export function bindHeader(root, { onLogout }) {
     const t = event.target;
     if (t.closest('#search-toggle')) {
       const panel = document.getElementById('search-panel');
-      if (panel.hidden) openSearch(); else closeSearch();
+      if (panel.hidden) openSearch();
+      else closeSearch();
     } else if (t.closest('#search-close')) closeSearch();
     else if (t.closest('[data-logout]')) onLogout();
     else if (t.closest('[data-theme-toggle]')) window.talerTheme.toggle();
     else if (t.closest('.search-item')) closeSearch();
   });
-  root.addEventListener('input', (event) => { if (event.target.id === 'search-q') renderSearch(); });
+  root.addEventListener('input', (event) => {
+    if (event.target.id === 'search-q') renderSearch();
+  });
   document.addEventListener('keydown', (event) => {
     const panel = document.getElementById('search-panel');
     if (event.key === 'Escape' && panel && !panel.hidden) closeSearch();
     const tag = event.target?.tagName ?? '';
-    if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && panel?.hidden) { event.preventDefault(); openSearch(); }
+    if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && panel?.hidden) {
+      event.preventDefault();
+      openSearch();
+    }
   });
 }

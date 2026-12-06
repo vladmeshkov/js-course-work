@@ -47,6 +47,11 @@ if (config.dataKey.length !== 32) {
   throw new Error('DATA_KEY должен содержать 64 шестнадцатеричных символа (32 байта)');
 }
 // значения-заглушки из .env.example: с ними шифрование персональных данных и подпись cookie ничего не защищают
-if (!config.isTest && (config.dataKey.every((b) => b === 0) || /замените/i.test(config.sessionSecret) || config.sessionSecret.length < 16)) {
-  throw new Error('В .env остались примерные значения SESSION_SECRET или DATA_KEY. Выполните npm run setup или задайте случайные ключи');
+if (
+  !config.isTest &&
+  (config.dataKey.every((b) => b === 0) || /замените/i.test(config.sessionSecret) || config.sessionSecret.length < 16)
+) {
+  throw new Error(
+    'В .env остались примерные значения SESSION_SECRET или DATA_KEY. Выполните npm run setup или задайте случайные ключи'
+  );
 }

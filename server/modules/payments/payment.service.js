@@ -30,7 +30,9 @@ export const catalog = {
 
 /** Проверяет реквизит по маске поставщика. Возвращает текст ошибки или null. */
 function checkRequisite(provider, requisite) {
-  return new RegExp(provider.requisite_regex).test(requisite) ? null : `${provider.requisite_label}: ${provider.requisite_hint || 'неверный формат'}`;
+  return new RegExp(provider.requisite_regex).test(requisite)
+    ? null
+    : `${provider.requisite_label}: ${provider.requisite_hint || 'неверный формат'}`;
 }
 
 /**
@@ -40,14 +42,23 @@ async function executePayment(db, { client, userId, providerId, fromAccountId, a
   const provider = await paymentModel.provider(providerId, db);
   if (!provider) throw new ValidationError({ providerId: 'Поставщик не найден' });
   const errors = {};
-  const req = String(requisite ?? '').trim().toUpperCase().replace(/\s/g, '');
+  const req = String(requisite ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s/g, '');
   const reqError = checkRequisite(provider, req);
   if (reqError) errors.requisite = reqError;
   if (!Number.isSafeInteger(amount) || amount < provider.min_amount || amount > provider.max_amount) {
     errors.amount = `Сумма от ${provider.min_amount / 100} до ${provider.max_amount / 100} BYN`;
   }
   const from = await accountModel.findById(fromAccountId, db);
-  if (!from || from.owner_client_id !== client.id || from.status !== 'open' || from.currency !== 'BYN' || !['current', 'savings'].includes(from.kind)) {
+  if (
+    !from ||
+    from.owner_client_id !== client.id ||
+    from.status !== 'open' ||
+    from.currency !== 'BYN' ||
+    !['current', 'savings'].includes(from.kind)
+  ) {
     errors.fromAccountId = 'Выберите счёт в BYN';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
@@ -55,13 +66,53 @@ async function executePayment(db, { client, userId, providerId, fromAccountId, a
   const fee = percentOf(amount, Number(provider.fee_percent));
   const providerAccount = await ensureInternalAccount(db, `provider_${provider.id}`, 'BYN');
   const entries = [{ debit: from.id, credit: providerAccount.id, amount, currency: 'BYN' }];
-  if (fee > 0) entries.push({ debit: from.id, credit: (await ensureInternalAccount(db, 'income', 'BYN')).id, amount: fee, currency: 'BYN' });
-  const { documentId } = await ledgerService.post({
-    type: 'payment', description: `Оплата: ${provider.name}, ${provider.requisite_label.toLowerCase()} ${req}`, initiatedBy: userId, entries
-  }, db);
-  const payment = await paymentModel.insertPayment(db, { clientId: client.id, providerId: provider.id, fromAccountId: from.id, amount, fee, requisite: req, documentId, source });
-  if (source === 'autopay') await notify(userId, { type: 'payment', title: 'Выполнен автоплатёж', body: `${provider.name}: ${money(amount)}`, link: `/payments/${payment.id}/receipt` }, db);
-  await auditService.log({ userId, action: 'payment.done', entity: 'payment', entityId: payment.id, details: { provider: provider.name, amount, source } }, db);
+  if (fee > 0)
+    entries.push({
+      debit: from.id,
+      credit: (await ensureInternalAccount(db, 'income', 'BYN')).id,
+      amount: fee,
+      currency: 'BYN'
+    });
+  const { documentId } = await ledgerService.post(
+    {
+      type: 'payment',
+      description: `Оплата: ${provider.name}, ${provider.requisite_label.toLowerCase()} ${req}`,
+      initiatedBy: userId,
+      entries
+    },
+    db
+  );
+  const payment = await paymentModel.insertPayment(db, {
+    clientId: client.id,
+    providerId: provider.id,
+    fromAccountId: from.id,
+    amount,
+    fee,
+    requisite: req,
+    documentId,
+    source
+  });
+  if (source === 'autopay')
+    await notify(
+      userId,
+      {
+        type: 'payment',
+        title: 'Выполнен автоплатёж',
+        body: `${provider.name}: ${money(amount)}`,
+        link: `/payments/${payment.id}/receipt`
+      },
+      db
+    );
+  await auditService.log(
+    {
+      userId,
+      action: 'payment.done',
+      entity: 'payment',
+      entityId: payment.id,
+      details: { provider: provider.name, amount, source }
+    },
+    db
+  );
   return payment;
 }
 
@@ -72,8 +123,12 @@ export async function pay(userId, input) {
     const payment = await executePayment(db, { client, userId, ...input });
     if (input.templateName?.trim()) {
       await paymentModel.insertTemplate(db, {
-        clientId: client.id, providerId: payment.provider_id, fromAccountId: payment.from_account_id,
-        name: input.templateName.trim().slice(0, 60), requisite: payment.requisite, amount: input.saveAmount ? payment.amount : null
+        clientId: client.id,
+        providerId: payment.provider_id,
+        fromAccountId: payment.from_account_id,
+        name: input.templateName.trim().slice(0, 60),
+        requisite: payment.requisite,
+        amount: input.saveAmount ? payment.amount : null
       });
     }
     return payment;
@@ -83,7 +138,11 @@ export async function pay(userId, input) {
 export async function overview(userId) {
   const client = await clientModel.findByUserId(userId);
   if (!client) return { templates: [], autopayments: [], recent: [] };
-  return { templates: await paymentModel.templates(client.id), autopayments: await paymentModel.autopayments(client.id), recent: await paymentModel.recent(client.id) };
+  return {
+    templates: await paymentModel.templates(client.id),
+    autopayments: await paymentModel.autopayments(client.id),
+    recent: await paymentModel.recent(client.id)
+  };
 }
 
 export async function historyFor(userId, providerId) {
@@ -142,7 +201,7 @@ const MAX_FAILS = 3;
 
 /**
  * Плановая дата автоплатежа, к которому относится выполнение в день date: последнее число day_of_month не позже date.
- * Повтор после неудачи может перейти в следующий месяц (28.02 → 01.03), но следующий платёж считается
+ * Повтор после неудачи может перейти в следующий месяц (28.02 -> 01.03), но следующий платёж считается
  * от плановой даты (28.03), иначе мартовский платёж пропал бы.
  */
 function plannedDate(date, day) {
@@ -159,16 +218,42 @@ export async function processAutopayments(db, date) {
   const stats = { done: 0, failed: 0 };
   for (const a of await paymentModel.dueAutopayments(db, date)) {
     const client = { id: a.client_id };
-    const result = await withSavepoint(db, (tx) => executePayment(tx, { client, userId: a.user_id, providerId: a.provider_id, fromAccountId: a.from_account_id, amount: a.amount, requisite: a.requisite, source: 'autopay' }));
+    const result = await withSavepoint(db, (tx) =>
+      executePayment(tx, {
+        client,
+        userId: a.user_id,
+        providerId: a.provider_id,
+        fromAccountId: a.from_account_id,
+        amount: a.amount,
+        requisite: a.requisite,
+        source: 'autopay'
+      })
+    );
     if (result.ok) {
-      await paymentModel.saveAutopayment(db, a.id, { next_date: addMonths(plannedDate(date, a.day_of_month), 1), fail_count: 0, last_result: 'Выполнен' });
+      await paymentModel.saveAutopayment(db, a.id, {
+        next_date: addMonths(plannedDate(date, a.day_of_month), 1),
+        fail_count: 0,
+        last_result: 'Выполнен'
+      });
       stats.done += 1;
     } else {
       const fails = a.fail_count + 1;
       await paymentModel.saveAutopayment(db, a.id, {
-        fail_count: fails, last_result: result.error.message, next_date: addDays(date, 1), active: fails < MAX_FAILS
+        fail_count: fails,
+        last_result: result.error.message,
+        next_date: addDays(date, 1),
+        active: fails < MAX_FAILS
       });
-      await notify(a.user_id, { type: 'payment', title: 'Автоплатёж не выполнен', body: `${result.error.message}. Попробуем завтра, всего попыток: ${MAX_FAILS}.`, link: '/payments' }, db);
+      await notify(
+        a.user_id,
+        {
+          type: 'payment',
+          title: 'Автоплатёж не выполнен',
+          body: `${result.error.message}. Попробуем завтра, всего попыток: ${MAX_FAILS}.`,
+          link: '/payments'
+        },
+        db
+      );
       stats.failed += 1;
     }
   }

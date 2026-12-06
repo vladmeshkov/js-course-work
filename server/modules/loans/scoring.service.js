@@ -35,10 +35,11 @@ export async function ensureModel() {
 
 const pct = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 
-/** «1 год», «3 года», «31 год», «25 лет»; дробное число лет – «2,5 года». */
+/** «1 год», «3 года», «31 год», «25 лет»; дробное число лет - «2,5 года». */
 export function yearsWord(n) {
   if (!Number.isInteger(n)) return 'года';
-  const d = n % 10, h = n % 100;
+  const d = n % 10,
+    h = n % 100;
   if (d === 1 && h !== 11) return 'год';
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return 'года';
   return 'лет';
@@ -53,16 +54,33 @@ export function yearsWord(n) {
  */
 export async function assess(model, application, limits) {
   const features = featuresOf(application);
-  const { pd, contributions } = predict(model.coefficients, features);
+  const { pd } = predict(model.coefficients, features);
   const pdApprove = await settingsModel.getNumber('loan.pd_approve');
   const pdManual = await settingsModel.getNumber('loan.pd_manual');
   const pdPercent = pd * 100;
 
-  const notes = [{ factor: 'Вероятность дефолта', points: Math.round(pdPercent * 10) / 10, text: `${pct(pdPercent)} % (порог одобрения ${pdApprove} %, рассмотрения ${pdManual} %), модель версии ${model.version}` }];
-  const shown = (key, v) => ({ age: `${Math.round(v)} ${yearsWord(Math.round(v))}`, incomeLog: `${Math.round(Math.exp(v))} BYN в месяц`, dti: `${pct(v)} %`, experienceYears: `${pct(v)} ${yearsWord(v)}`, dependents: `${Math.round(v)}`, loanToIncome: `${pct(v * 100)} % годового дохода` })[key];
+  const notes = [
+    {
+      factor: 'Вероятность дефолта',
+      points: Math.round(pdPercent * 10) / 10,
+      text: `${pct(pdPercent)} % (порог одобрения ${pdApprove} %, рассмотрения ${pdManual} %), модель версии ${model.version}`
+    }
+  ];
+  const shown = (key, v) =>
+    ({
+      age: `${Math.round(v)} ${yearsWord(Math.round(v))}`,
+      incomeLog: `${Math.round(Math.exp(v))} BYN в месяц`,
+      dti: `${pct(v)} %`,
+      experienceYears: `${pct(v)} ${yearsWord(v)}`,
+      dependents: `${Math.round(v)}`,
+      loanToIncome: `${pct(v * 100)} % годового дохода`
+    })[key];
   FEATURES.forEach((f, j) => {
     // вклад признака в PD: разница между вероятностью с реальным значением и со средним значением признака
-    const without = predict(model.coefficients, features.map((v, k) => (k === j ? model.coefficients.mean[j] : v))).pd;
+    const without = predict(
+      model.coefficients,
+      features.map((v, k) => (k === j ? model.coefficients.mean[j] : v))
+    ).pd;
     const delta = (pd - without) * 100;
     notes.push({ factor: f.label, points: Math.round(delta * 10) / 10, text: shown(f.key, features[j]) });
   });
@@ -72,5 +90,12 @@ export async function assess(model, application, limits) {
   else if (pdPercent <= pdApprove && application.amount <= limits.autoLimit) decision = 'approve';
   else if (pdPercent <= pdManual) decision = 'manual';
   else decision = 'reject';
-  return { score: Math.max(0, Math.min(100, Math.round(100 - pdPercent))), dti: Math.round(application.dti * 100) / 100, decision, notes, pdPercent: Math.round(pdPercent * 100) / 100, modelVersion: model.version };
+  return {
+    score: Math.max(0, Math.min(100, Math.round(100 - pdPercent))),
+    dti: Math.round(application.dti * 100) / 100,
+    decision,
+    notes,
+    pdPercent: Math.round(pdPercent * 100) / 100,
+    modelVersion: model.version
+  };
 }

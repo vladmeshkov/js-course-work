@@ -41,7 +41,10 @@ async function postInTransaction(db, request) {
     if (existing) return { documentId: existing, duplicate: true };
   }
 
-  const accounts = await accountModel.lockAll(db, entries.flatMap((e) => [e.debit, e.credit]));
+  const accounts = await accountModel.lockAll(
+    db,
+    entries.flatMap((e) => [e.debit, e.credit])
+  );
 
   // изменение остатка по каждому счёту: Кт увеличивает, Дт уменьшает
   const delta = new Map();
@@ -69,10 +72,18 @@ async function postInTransaction(db, request) {
   const bankDate = await currentBankDate(db);
   let documentId;
   try {
-    documentId = await documentModel.insertDocument(db, { type, idempotencyKey, initiatedBy, bankDate, description, reversesId });
+    documentId = await documentModel.insertDocument(db, {
+      type,
+      idempotencyKey,
+      initiatedBy,
+      bankDate,
+      description,
+      reversesId
+    });
   } catch (error) {
     // параллельный повторный запрос с тем же ключом: возвращаем уже созданный документ
-    if (isDuplicate(error) && idempotencyKey) return { documentId: await documentModel.findIdByKey(db, idempotencyKey), duplicate: true };
+    if (isDuplicate(error) && idempotencyKey)
+      return { documentId: await documentModel.findIdByKey(db, idempotencyKey), duplicate: true };
     throw error;
   }
 
@@ -98,7 +109,12 @@ export function reverse(documentId, options = {}) {
       initiatedBy: options.userId,
       reversesId: documentId,
       skipFundsCheck: true,
-      entries: postings.map((p) => ({ debit: p.credit_account_id, credit: p.debit_account_id, amount: p.amount, currency: p.currency }))
+      entries: postings.map((p) => ({
+        debit: p.credit_account_id,
+        credit: p.debit_account_id,
+        amount: p.amount,
+        currency: p.currency
+      }))
     });
     await documentModel.markReversed(db, documentId);
     return result;

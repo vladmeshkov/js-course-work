@@ -254,7 +254,7 @@ def normalize(mk, els, moves=None):
             out.append(mk.par(None))
     for i, (k, e) in enumerate(items):
         if k == 'pic' and wide(e):
-            out.append(mk.sect_par(False))      # всё до рисунка – книжный раздел
+            out.append(mk.sect_par(False))      # всё до рисунка - книжный раздел
             pending_landscape = True
             used_landscape[0] = True
         elif k in ('h', 'pic', 'tcap'):
@@ -265,7 +265,7 @@ def normalize(mk, els, moves=None):
         if k == 'pic':
             out.append(mk.par(None))
         if k == 'figcap' and pending_landscape:
-            out.append(mk.sect_par(True))       # рисунок и подпись – альбомный раздел
+            out.append(mk.sect_par(True))       # рисунок и подпись - альбомный раздел
             pending_landscape = False
     return out
 

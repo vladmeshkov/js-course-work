@@ -11,9 +11,11 @@ export default async function page() {
       title: 'Главная',
       body: html`<h1>Здравствуйте, ${client.first_name}</h1>
   <div class="alert alert--info" role="status">
-    ${client.kyc_status === 'rejected'
-      ? `Заявка отклонена${client.kyc_comment ? ': ' + client.kyc_comment : ''}. Обратитесь в отделение банка.`
-      : 'Ваша заявка на проверке. Счёт откроется после подтверждения анкеты сотрудником банка.'}
+    ${
+      client.kyc_status === 'rejected'
+        ? `Заявка отклонена${client.kyc_comment ? ': ' + client.kyc_comment : ''}. Обратитесь в отделение банка.`
+        : 'Ваша заявка на проверке. Счёт откроется после подтверждения анкеты сотрудником банка.'
+    }
   </div>`
     };
   }
@@ -33,10 +35,12 @@ export default async function page() {
     ${nextPayment ? html`<a class="overview__note${nextPayment.overdue ? ' text-bad' : ''}" href="/loans">${nextPayment.overdue ? 'Просроченный платёж по кредиту' : 'Платёж по кредиту'} ${formatAmount(nextPayment.total)} BYN до ${dmy(nextPayment.dueDate)}</a>` : ''}
   </div>
   <div class="tile overview__accounts">
-    ${accounts.map((a) => html`<a class="account" href="/accounts/${a.id}">
+    ${accounts.map(
+      (a) => html`<a class="account" href="/accounts/${a.id}">
         <div><div class="account__title">${a.title}</div><div class="account__iban">${formatIban(a.iban)}</div></div>
         <div class="amount">${formatAmount(a.balance)} <small>${a.currency}</small></div>
-      </a>`)}
+      </a>`
+    )}
     ${accounts.length ? '' : html`<p class="muted m0">Счетов пока нет.</p>`}
   </div>
 </section>
@@ -68,10 +72,12 @@ export default async function page() {
   <div>
     <div class="between"><h2>Последние операции</h2><a class="link" href="${accounts[0] ? `/accounts/${accounts[0].id}/statement` : '/accounts'}">Выписка</a></div>
     ${operations.length ? '' : html`<p class="muted">Операций пока нет. Пополните счёт в отделении или переведите деньги.</p>`}
-    ${operations.map((o) => html`<div class="op">
+    ${operations.map(
+      (o) => html`<div class="op">
         <div><div class="op__title">${o.description || documentLabel(o.type)}</div><div class="op__meta">${dmy(o.bank_date)}</div></div>
         <div class="op__sum${o.signed > 0 ? ' text-good' : ''}">${o.signed > 0 ? '+' : ''}${formatAmount(o.signed)} ${o.currency}</div>
-      </div>`)}
+      </div>`
+    )}
   </div>
   <div>
     <div class="between"><h2>Курсы Нацбанка</h2><a class="link" href="/rates">Конвертер</a></div>

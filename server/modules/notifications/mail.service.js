@@ -6,14 +6,11 @@ import * as mailModel from './mail.model.js';
  * Почта вместо SMS. Если в .env задан SMTP_HOST, коды подтверждения уходят письмом на адрес клиента,
  * а уведомления дублируются на почту через очередь mail_outbox: письмо ставится в очередь в той же транзакции,
  * что и событие, поэтому не уйдёт, если операция откатилась. Отправляет очередь функция processOutbox.
- * Без SMTP_HOST система работает как раньше: код показывается на странице (учебный режим), письма не отправляются.
+ * Без SMTP_HOST код показывается на странице (учебный режим), письма не отправляются.
  */
 
 const MAX_ATTEMPTS = 5;
 let transport = null;
-
-/** Подмена транспорта (тесты). */
-export function setTransport(t) { transport = t; }
 
 export const enabled = () => Boolean(transport || config.mail.host);
 
@@ -22,7 +19,9 @@ async function getTransport() {
   if (!transport) {
     const { default: nodemailer } = await import('nodemailer');
     transport = nodemailer.createTransport({
-      host: config.mail.host, port: config.mail.port, secure: config.mail.secure,
+      host: config.mail.host,
+      port: config.mail.port,
+      secure: config.mail.secure,
       auth: config.mail.user ? { user: config.mail.user, pass: config.mail.pass } : undefined
     });
   }
@@ -43,11 +42,16 @@ const wrap = (title, text) => `<!doctype html><html lang="ru"><body style="font-
 <p style="font-size:13px;color:#6D7581;margin-top:24px">Банк никогда не просит назвать код или пароль по телефону. Если это были не вы, смените пароль в разделе «Безопасность».<br>Письмо отправлено автоматически, отвечать на него не нужно.</p>
 </div></body></html>`;
 
-const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 async function deliver({ to, subject, body }) {
-  await (await getTransport()).sendMail({
-    from: config.mail.from, to, subject,
+  await (
+    await getTransport()
+  ).sendMail({
+    from: config.mail.from,
+    to,
+    subject,
     text: `${subject}\n\n${body}\n\nТалерБанк`,
     html: wrap(escapeHtml(subject), escapeHtml(body))
   });
@@ -65,7 +69,11 @@ export async function sendCode(userId, code, label) {
   const email = await emailOf(userId);
   if (!email) return null;
   try {
-    await deliver({ to: email, subject: `Код подтверждения ${code}`, body: `Код для ${label}: ${code}.\nОн действует 5 минут. Никому его не сообщайте.` });
+    await deliver({
+      to: email,
+      subject: `Код подтверждения ${code}`,
+      body: `Код для ${label}: ${code}.\nОн действует 5 минут. Никому его не сообщайте.`
+    });
     return maskEmail(email);
   } catch (error) {
     console.error('Не удалось отправить код на почту:', error.message);
@@ -116,7 +124,10 @@ async function sendBatch(limit) {
 /** Периодическая отправка очереди. Возвращает true, если почта настроена и рассылка запущена. */
 export function scheduleOutbox(intervalSeconds = 15) {
   if (!enabled()) return false;
-  const timer = setInterval(() => processOutbox().catch((e) => console.error('Очередь почты:', e.message)), intervalSeconds * 1000);
+  const timer = setInterval(
+    () => processOutbox().catch((e) => console.error('Очередь почты:', e.message)),
+    intervalSeconds * 1000
+  );
   timer.unref();
   return true;
 }

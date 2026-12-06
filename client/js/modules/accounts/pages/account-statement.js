@@ -44,7 +44,10 @@ export default async function page({ params, query, navigate }) {
   for (const o of shownOps) {
     const d = String(o.date).slice(0, 10);
     let g = groups[groups.length - 1];
-    if (!g || g.d !== d) { g = { d, rows: [] }; groups.push(g); }
+    if (!g || g.d !== d) {
+      g = { d, rows: [] };
+      groups.push(g);
+    }
     g.rows.push(o);
   }
   const period = `from=${statement.from}&to=${statement.to}`;
@@ -53,24 +56,28 @@ export default async function page({ params, query, navigate }) {
     body: html`${crumbs([['Главная', '/cabinet'], ['Счета и карты', '/accounts'], [acc.title, `/accounts/${acc.id}`], 'Выписка'])}
 <h1>Выписка по счёту</h1>
 <form class="panel stmt-filter" id="stmt-form" novalidate>
-  ${accounts.length > 1 ? html`<div class="stmt-filter__col">
+  ${
+    accounts.length > 1
+      ? html`<div class="stmt-filter__col">
     <div class="stmt-filter__label">Счёт</div>
     <div class="chips">
-      ${accounts.map((a) => html`<a class="chip" aria-current="${(a.id === acc.id) ? 'page' : 'false'}" href="/accounts/${a.id}/statement?${period}">${a.title}</a>`)}
+      ${accounts.map((a) => html`<a class="chip" aria-current="${a.id === acc.id ? 'page' : 'false'}" href="/accounts/${a.id}/statement?${period}">${a.title}</a>`)}
     </div>
-  </div>` : ''}
+  </div>`
+      : ''
+  }
   <div class="stmt-filter__col">
     <div class="stmt-filter__label">Период</div>
     <div class="chips">
-      ${presets(statement.today).map((p) => html`<a class="chip" aria-current="${(p[1] === statement.from && p[2] === statement.to) ? 'page' : 'false'}" href="${base}?from=${p[1]}&to=${p[2]}${kind ? '&kind=' + kind : ''}">${p[0]}</a>`)}
+      ${presets(statement.today).map((p) => html`<a class="chip" aria-current="${p[1] === statement.from && p[2] === statement.to ? 'page' : 'false'}" href="${base}?from=${p[1]}&to=${p[2]}${kind ? '&kind=' + kind : ''}">${p[0]}</a>`)}
     </div>
   </div>
   <div class="stmt-filter__col">
     <div class="stmt-filter__label">Операции</div>
     <div class="chips">
-      <a class="chip" aria-current="${(!kind) ? 'page' : 'false'}" href="${base}?${period}">Все</a>
-      <a class="chip" aria-current="${(kind === 'in') ? 'page' : 'false'}" href="${base}?${period}&kind=in">Поступления</a>
-      <a class="chip" aria-current="${(kind === 'out') ? 'page' : 'false'}" href="${base}?${period}&kind=out">Списания</a>
+      <a class="chip" aria-current="${!kind ? 'page' : 'false'}" href="${base}?${period}">Все</a>
+      <a class="chip" aria-current="${kind === 'in' ? 'page' : 'false'}" href="${base}?${period}&kind=in">Поступления</a>
+      <a class="chip" aria-current="${kind === 'out' ? 'page' : 'false'}" href="${base}?${period}&kind=out">Списания</a>
     </div>
   </div>
   <div class="stmt-filter__col">
@@ -93,14 +100,18 @@ export default async function page({ params, query, navigate }) {
   </div>
   <div class="talon-wide__cut"></div>
   <div class="stmt__days">
-    ${groups.map((g) => html`<div>
+    ${groups.map(
+      (g) => html`<div>
         <div class="stmt__day">${dmy(g.d)}</div>
-        ${g.rows.map((o) => html`<div class="stmt__row">
+        ${g.rows.map(
+          (o) => html`<div class="stmt__row">
             <span class="stmt__mark stmt__mark--${o.amount > 0 ? 'in' : 'out'}">${o.amount > 0 ? '+' : '−'}</span>
             <span class="stmt__what"><b>${o.description}</b><small>Остаток ${formatAmount(o.balance)}</small></span>
             <span class="stmt__amt${o.amount > 0 ? ' text-good' : ''}">${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}</span>
-          </div>`)}
-      </div>`)}
+          </div>`
+        )}
+      </div>`
+    )}
     ${groups.length ? '' : html`<div class="stmt__empty">За выбранный период операций нет. Выберите другой месяц.</div>`}
   </div>
   <div class="talon-wide__cut"></div>
@@ -118,7 +129,9 @@ export default async function page({ params, query, navigate }) {
       root.querySelector('#stmt-form').addEventListener('submit', (event) => {
         event.preventDefault();
         const f = event.currentTarget;
-        navigate(`${base}?from=${encodeURIComponent(f.from.value)}&to=${encodeURIComponent(f.to.value)}${kind ? '&kind=' + kind : ''}`);
+        navigate(
+          `${base}?from=${encodeURIComponent(f.from.value)}&to=${encodeURIComponent(f.to.value)}${kind ? '&kind=' + kind : ''}`
+        );
       });
     }
   };

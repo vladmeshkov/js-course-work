@@ -27,7 +27,8 @@ export function setup() {
   loader.className = 'loader';
   loader.setAttribute('role', 'status');
   loader.setAttribute('aria-live', 'polite');
-  loader.innerHTML = '<div class="loader__ring"><img src="/img/emblem.png" alt="" width="64" height="64"></div><span class="loader__text">Загрузка</span>';
+  loader.innerHTML =
+    '<div class="loader__ring"><img src="/img/emblem.png" alt="" width="64" height="64"></div><span class="loader__text">Загрузка</span>';
   document.body.appendChild(loader);
 }
 
@@ -51,14 +52,18 @@ export function done() {
   loader?.classList.remove('is-on');
 }
 
-/** Включает эффекты для вновь показанной страницы (root – контейнер страницы). */
+/** Включает эффекты для вновь показанной страницы (root - контейнер страницы). */
 export function init(root) {
   observer?.disconnect();
   const targets = [];
-  root.querySelectorAll(':scope > *:not(.crumbs):not(.alert), .tiles > *, .quad > *, .metrics > *, .card-row > *, .split > *').forEach((el) => {
-    if (el.matches(CONTAINERS) && el.children.length) return; // контейнер не прячем: появятся его дети
-    targets.push(el);
-  });
+  root
+    .querySelectorAll(
+      ':scope > *:not(.crumbs):not(.alert), .tiles > *, .quad > *, .metrics > *, .card-row > *, .split > *'
+    )
+    .forEach((el) => {
+      if (el.matches(CONTAINERS) && el.children.length) return; // контейнер не прячем: появятся его дети
+      targets.push(el);
+    });
   const reveal = (el) => el.classList.add('is-in');
   if (calm || !('IntersectionObserver' in window)) {
     targets.forEach(reveal);
@@ -68,11 +73,17 @@ export function init(root) {
       el.classList.add('reveal');
       el.style.setProperty('--d', `${Math.min(index * 0.06, 0.36)}s`);
     });
-    observer = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { reveal(e.target); observer.unobserve(e.target); }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+    observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            reveal(e.target);
+            observer.unobserve(e.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
+    );
     targets.forEach((el) => observer.observe(el));
   }
 
@@ -94,9 +105,16 @@ export function init(root) {
   // индикаторы прогресса: ширина растёт от нуля
   root.querySelectorAll('[data-progress]').forEach((el) => {
     const value = Math.max(0, Math.min(100, Number(el.dataset.progress)));
-    if (calm) { el.style.width = `${value}%`; return; }
+    if (calm) {
+      el.style.width = `${value}%`;
+      return;
+    }
     el.style.width = '0%';
-    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = `${value}%`; }));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        el.style.width = `${value}%`;
+      })
+    );
   });
 
   // лёгкий наклон банковской карты за указателем
@@ -112,7 +130,10 @@ export function init(root) {
           card.style.transform = `perspective(700px) rotateY(${(x * 9).toFixed(2)}deg) rotateX(${(-y * 9).toFixed(2)}deg)`;
         });
       });
-      card.addEventListener('pointerleave', () => { cancelAnimationFrame(frame); card.style.transform = ''; });
+      card.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(frame);
+        card.style.transform = '';
+      });
     });
   }
 }

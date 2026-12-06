@@ -31,7 +31,10 @@ export async function findByIban(iban) {
 }
 
 export async function findByPurpose(db, purpose, currency) {
-  const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE purpose = ? AND currency = ?`, [purpose, currency]);
+  const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE purpose = ? AND currency = ?`, [
+    purpose,
+    currency
+  ]);
   return rows[0];
 }
 
@@ -41,10 +44,7 @@ export async function findByPurpose(db, purpose, currency) {
  */
 export async function lockAll(db, ids) {
   const sorted = [...new Set(ids)].sort((a, b) => a - b);
-  const { rows } = await db.query(
-    `SELECT ${COLUMNS} FROM accounts WHERE id IN (?) ORDER BY id FOR UPDATE`,
-    [sorted]
-  );
+  const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE id IN (?) ORDER BY id FOR UPDATE`, [sorted]);
   return new Map(rows.map((r) => [r.id, r]));
 }
 
@@ -80,14 +80,18 @@ export async function operations(accountId, limit = 50) {
 
 /** Поиск клиентских счетов по IBAN (часть номера) или логину владельца. */
 export async function search(text, limit = 30) {
-  const clean = String(text ?? '').replace(/\s/g, '').toLowerCase();
+  const clean = String(text ?? '')
+    .replace(/\s/g, '')
+    .toLowerCase();
   if (clean.length < 2) return [];
   const like = likePattern(clean);
   const { rows } = await query(
     `SELECT a.id, a.iban, a.kind, a.title, a.currency, a.status, a.balance, u.login, c.last_name, c.first_name
      FROM accounts a JOIN clients c ON c.id = a.owner_client_id JOIN users u ON u.id = c.user_id
      WHERE a.kind <> 'internal' AND a.status <> 'closed' AND (lower(a.iban) LIKE ? OR lower(u.login) LIKE ?)
-     ORDER BY a.id LIMIT ?`, [like, like, limit]);
+     ORDER BY a.id LIMIT ?`,
+    [like, like, limit]
+  );
   return rows;
 }
 
@@ -110,7 +114,10 @@ const CLOSE_BLOCKERS = [
   ["SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'", 'К счёту привязана карта: сначала закройте её'],
   ["SELECT 1 FROM deposits WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим вкладом'],
   ["SELECT 1 FROM loans WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим кредитом'],
-  ["SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active", 'К счёту привязан автоплатёж']
+  [
+    'SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active',
+    'К счёту привязан автоплатёж'
+  ]
 ];
 
 /** Причина, по которой счёт нельзя закрыть, или null. */
@@ -119,8 +126,11 @@ export async function closeBlocker(db, id) {
   return null;
 }
 
-/** Пользователь — владелец счёта клиента (null для внутренних счетов банка). */
+/** Пользователь - владелец счёта клиента (null для внутренних счетов банка). */
 export async function ownerUserId(accountId, db = { query }) {
-  const { rows } = await db.query('SELECT c.user_id FROM accounts a JOIN clients c ON c.id = a.owner_client_id WHERE a.id = ?', [accountId]);
+  const { rows } = await db.query(
+    'SELECT c.user_id FROM accounts a JOIN clients c ON c.id = a.owner_client_id WHERE a.id = ?',
+    [accountId]
+  );
   return rows[0]?.user_id ?? null;
 }

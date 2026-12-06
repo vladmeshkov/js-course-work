@@ -37,14 +37,23 @@ async function assess(ctx, history, db) {
 
   const minutes = await s('fraud.velocity_minutes');
   // текущий перевод в базе ещё не создан, поэтому учитываем его отдельно
-  if ((await history.recentCount(minutes)) + 1 >= (await s('fraud.velocity_count'))) add('velocity', 30, `Много переводов за ${minutes} минут`);
+  if ((await history.recentCount(minutes)) + 1 >= (await s('fraud.velocity_count')))
+    add('velocity', 30, `Много переводов за ${minutes} минут`);
 
-  if (ctx.amountByn >= (await s('fraud.new_client_amount')) && (await clientModel.isRegisteredWithin(ctx.clientId, 3, db))) {
+  if (
+    ctx.amountByn >= (await s('fraud.new_client_amount')) &&
+    (await clientModel.isRegisteredWithin(ctx.clientId, 3, db))
+  ) {
     add('new_client', 20, 'Крупный перевод в первые дни после регистрации');
   }
 
   const score = reasons.reduce((t, r) => t + r.points, 0);
-  const decision = score >= (await s('fraud.score_review')) ? 'review' : score >= (await s('fraud.score_confirm')) ? 'confirm' : 'allow';
+  const decision =
+    score >= (await s('fraud.score_review'))
+      ? 'review'
+      : score >= (await s('fraud.score_confirm'))
+        ? 'confirm'
+        : 'allow';
   return { score, reasons, decision, special: ctx.amountByn >= (await s('fraud.special_control')) };
 }
 
@@ -53,10 +62,14 @@ async function assess(ctx, history, db) {
  * @param {{userId:number, clientId:number, toAccountId:number, amountByn:number}} ctx
  */
 export function evaluate(ctx, db = { query }) {
-  return assess(ctx, {
-    isKnownRecipient: () => transferModel.hasConfirmedTo(ctx.userId, ctx.toAccountId, db),
-    recentCount: (minutes) => transferModel.countRecent(ctx.userId, minutes, db)
-  }, db);
+  return assess(
+    ctx,
+    {
+      isKnownRecipient: () => transferModel.hasConfirmedTo(ctx.userId, ctx.toAccountId, db),
+      recentCount: (minutes) => transferModel.countRecent(ctx.userId, minutes, db)
+    },
+    db
+  );
 }
 
 /**
@@ -65,10 +78,16 @@ export function evaluate(ctx, db = { query }) {
  * @param {{userId:number, clientId:number, counterpartyIban:string, amountByn:number}} ctx
  */
 export function evaluateInterbank(ctx, db = { query }) {
-  return assess(ctx, {
-    isKnownRecipient: () => interbankModel.hasSentTo(ctx.userId, ctx.counterpartyIban, db),
-    recentCount: async (minutes) => (await transferModel.countRecent(ctx.userId, minutes, db)) + (await interbankModel.countRecent(ctx.userId, minutes, db))
-  }, db);
+  return assess(
+    ctx,
+    {
+      isKnownRecipient: () => interbankModel.hasSentTo(ctx.userId, ctx.counterpartyIban, db),
+      recentCount: async (minutes) =>
+        (await transferModel.countRecent(ctx.userId, minutes, db)) +
+        (await interbankModel.countRecent(ctx.userId, minutes, db))
+    },
+    db
+  );
 }
 
 /** Записывает случай по переводу клиенту банка. */
@@ -102,14 +121,32 @@ export async function review(officerId, caseId, { approve, comment }, executeIn)
     if (fraudCase.interbank_id) {
       await reviewInterbank(db, fraudCase, approve, text);
     } else {
-      if (!(await transferModel.transitionFromReview(db, fraudCase.intent_id, approve ? 'new' : 'rejected'))) throw new BusinessError('Перевод уже обработан');
+      if (!(await transferModel.transitionFromReview(db, fraudCase.intent_id, approve ? 'new' : 'rejected')))
+        throw new BusinessError('Перевод уже обработан');
       // холд закрывается до проведения, иначе он заблокирует собственный перевод: при одобрении он исполнен, при отказе снят
       await holdModel.closeForIntent(db, fraudCase.intent_id, approve ? 'captured' : 'released');
       if (approve) await executeIn(db, fraudCase.user_id, fraudCase.intent_id);
-      else await notify(fraudCase.user_id, { type: 'transfer', title: 'Перевод отклонён', body: `Банк не провёл перевод. Причина: ${text}. Деньги разблокированы.`, link: '/accounts' }, db);
+      else
+        await notify(
+          fraudCase.user_id,
+          {
+            type: 'transfer',
+            title: 'Перевод отклонён',
+            body: `Банк не провёл перевод. Причина: ${text}. Деньги разблокированы.`,
+            link: '/accounts'
+          },
+          db
+        );
     }
-    await fraudModel.closeCase(db, caseId, { status: approve ? 'approved' : 'rejected', officerId, comment: text.slice(0, 300) || null });
-    await auditService.log({ userId: officerId, action: approve ? 'fraud.approve' : 'fraud.reject', entity: 'fraud_case', entityId: caseId }, db);
+    await fraudModel.closeCase(db, caseId, {
+      status: approve ? 'approved' : 'rejected',
+      officerId,
+      comment: text.slice(0, 300) || null
+    });
+    await auditService.log(
+      { userId: officerId, action: approve ? 'fraud.approve' : 'fraud.reject', entity: 'fraud_case', entityId: caseId },
+      db
+    );
   });
 }
 
@@ -119,10 +156,28 @@ async function reviewInterbank(db, fraudCase, approve, comment) {
   if (!t || t.status !== 'review') throw new BusinessError('Перевод уже обработан');
   if (approve) {
     await interbankModel.setStatus(db, t.id, 'queued');
-    await notify(t.user_id, { type: 'transfer', title: 'Перевод в другой банк одобрен', body: 'Проверка пройдена. Платёж отправится при закрытии операционного дня.', link: '/transfers/interbank' }, db);
+    await notify(
+      t.user_id,
+      {
+        type: 'transfer',
+        title: 'Перевод в другой банк одобрен',
+        body: 'Проверка пройдена. Платёж отправится при закрытии операционного дня.',
+        link: '/transfers/interbank'
+      },
+      db
+    );
   } else {
     if (t.hold_id) await holdModel.close(db, t.hold_id, 'released');
     await interbankModel.markRejected(db, t.id, comment);
-    await notify(t.user_id, { type: 'transfer', title: 'Перевод отклонён', body: `Банк не провёл перевод. Причина: ${comment}. Деньги разблокированы.`, link: '/transfers/interbank' }, db);
+    await notify(
+      t.user_id,
+      {
+        type: 'transfer',
+        title: 'Перевод отклонён',
+        body: `Банк не провёл перевод. Причина: ${comment}. Деньги разблокированы.`,
+        link: '/transfers/interbank'
+      },
+      db
+    );
   }
 }

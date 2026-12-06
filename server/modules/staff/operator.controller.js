@@ -15,8 +15,16 @@ export async function kycShow(req, res) {
   const c = await kycService.getForReview(Number(req.params.id), req.user.id);
   res.json({
     client: {
-      id: c.id, login: c.login, lastName: c.last_name, firstName: c.first_name, patronymic: c.patronymic,
-      birthDate: c.birth_date, phone: c.phone, email: c.email, idNumber: c.idNumber, passport: c.passport,
+      id: c.id,
+      login: c.login,
+      lastName: c.last_name,
+      firstName: c.first_name,
+      patronymic: c.patronymic,
+      birthDate: c.birth_date,
+      phone: c.phone,
+      email: c.email,
+      idNumber: c.idNumber,
+      passport: c.passport,
       kycStatus: c.kyc_status
     }
   });
@@ -39,9 +47,17 @@ export async function kycDecide(req, res) {
 export async function cash(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
-  const { documentId, account } = await cashService.cashOperation(req.user.id, { iban: req.body.iban, amount, direction: req.body.direction });
+  const { documentId, account } = await cashService.cashOperation(req.user.id, {
+    iban: req.body.iban,
+    amount,
+    direction: req.body.direction
+  });
   res.json({
-    status: 'ok', documentId, direction: req.body.direction, amount, currency: account.currency,
+    status: 'ok',
+    documentId,
+    direction: req.body.direction,
+    amount,
+    currency: account.currency,
     message: req.body.direction === 'in' ? 'Наличные внесены на счёт' : 'Наличные выданы'
   });
 }
@@ -69,7 +85,11 @@ export async function incoming(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
   const { id } = await interbankService.registerIncoming(req.user.id, {
-    iban: req.body.iban, bankCode: req.body.bankCode, name: req.body.name, amount, purpose: req.body.purpose
+    iban: req.body.iban,
+    bankCode: req.body.bankCode,
+    name: req.body.name,
+    amount,
+    purpose: req.body.purpose
   });
   res.status(201).json({ status: 'ok', id, message: 'Платёж зачислен на счёт клиента' });
 }

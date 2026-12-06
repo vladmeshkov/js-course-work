@@ -11,29 +11,74 @@ import * as settingsModel from './settings.model.js';
  * Здесь описано, как показывать каждую настройку и как проверять новое значение.
  */
 const META = {
-  'security.require_2fa_staff': { group: 'Безопасность', label: 'Обязательная 2FA для сотрудников (1 да, 0 нет)', unit: '', max: 1 },
+  'security.require_2fa_staff': {
+    group: 'Безопасность',
+    label: 'Обязательная 2FA для сотрудников (1 да, 0 нет)',
+    unit: '',
+    max: 1
+  },
   'transfer.daily_limit': { group: 'Переводы', label: 'Суточный лимит переводов клиентам', unit: 'BYN', money: true },
-  'transfer.otp_threshold': { group: 'Переводы', label: 'Сумма перевода, с которой нужен код', unit: 'BYN', money: true },
+  'transfer.otp_threshold': {
+    group: 'Переводы',
+    label: 'Сумма перевода, с которой нужен код',
+    unit: 'BYN',
+    money: true
+  },
   'transfer.fee_percent': { group: 'Переводы', label: 'Комиссия за перевод клиенту банка', unit: '%', max: 20 },
-  'interbank.fee_percent': { group: 'Межбанковские переводы', label: 'Комиссия за перевод в другой банк', unit: '%', max: 20 },
+  'interbank.fee_percent': {
+    group: 'Межбанковские переводы',
+    label: 'Комиссия за перевод в другой банк',
+    unit: '%',
+    max: 20
+  },
   'interbank.min_fee': { group: 'Межбанковские переводы', label: 'Минимальная комиссия', unit: 'BYN', money: true },
-  'interbank.max_amount': { group: 'Межбанковские переводы', label: 'Максимальная сумма перевода', unit: 'BYN', money: true },
+  'interbank.max_amount': {
+    group: 'Межбанковские переводы',
+    label: 'Максимальная сумма перевода',
+    unit: 'BYN',
+    money: true
+  },
   'loan.max_dti_percent': { group: 'Кредиты', label: 'Максимальная долговая нагрузка', unit: '%', max: 100 },
   'loan.penalty_percent_day': { group: 'Кредиты', label: 'Пеня за день просрочки', unit: '%', max: 5 },
   'loan.auto_limit': { group: 'Кредиты', label: 'Автоодобрение возможно до суммы', unit: 'BYN', money: true },
   'loan.score_approve': { group: 'Кредиты', label: 'Балл для автоодобрения', unit: 'баллов', max: 100 },
-  'loan.scoring_regression': { group: 'Кредиты', label: 'Скоринг регрессионной моделью (1 да, 0 балльная карта)', unit: '', max: 1 },
+  'loan.scoring_regression': {
+    group: 'Кредиты',
+    label: 'Скоринг регрессионной моделью (1 да, 0 балльная карта)',
+    unit: '',
+    max: 1
+  },
   'loan.pd_approve': { group: 'Кредиты', label: 'Автоодобрение при вероятности дефолта не выше', unit: '%', max: 100 },
-  'loan.pd_manual': { group: 'Кредиты', label: 'Ручное рассмотрение при вероятности дефолта не выше', unit: '%', max: 100 },
+  'loan.pd_manual': {
+    group: 'Кредиты',
+    label: 'Ручное рассмотрение при вероятности дефолта не выше',
+    unit: '%',
+    max: 100
+  },
   'loan.score_manual': { group: 'Кредиты', label: 'Балл для ручного рассмотрения', unit: 'баллов', max: 100 },
   'fraud.large_amount': { group: 'Антифрод', label: 'Крупная сумма перевода', unit: 'BYN', money: true },
-  'fraud.new_recipient_amount': { group: 'Антифрод', label: 'Сумма перевода новому получателю', unit: 'BYN', money: true },
-  'fraud.new_client_amount': { group: 'Антифрод', label: 'Сумма перевода новичка (первые 3 дня)', unit: 'BYN', money: true },
+  'fraud.new_recipient_amount': {
+    group: 'Антифрод',
+    label: 'Сумма перевода новому получателю',
+    unit: 'BYN',
+    money: true
+  },
+  'fraud.new_client_amount': {
+    group: 'Антифрод',
+    label: 'Сумма перевода новичка (первые 3 дня)',
+    unit: 'BYN',
+    money: true
+  },
   'fraud.velocity_count': { group: 'Антифрод', label: 'Число переводов за период', unit: 'шт', max: 100 },
   'fraud.velocity_minutes': { group: 'Антифрод', label: 'Период проверки частоты', unit: 'мин', max: 1440 },
   'fraud.score_confirm': { group: 'Антифрод', label: 'Балл риска для кода подтверждения', unit: 'баллов', max: 200 },
   'fraud.score_review': { group: 'Антифрод', label: 'Балл риска для задержки перевода', unit: 'баллов', max: 200 },
-  'fraud.special_control': { group: 'Антифрод', label: 'Порог особого контроля (Закон № 165-З)', unit: 'BYN', money: true }
+  'fraud.special_control': {
+    group: 'Антифрод',
+    label: 'Порог особого контроля (Закон № 165-З)',
+    unit: 'BYN',
+    money: true
+  }
 };
 
 /** Настройки для экрана: значение переведено в рубли, где нужно. */
@@ -81,7 +126,10 @@ export async function update(userId, values) {
       const old = await settingsModel.lockValue(db, key);
       if (old !== undefined && old !== stored) {
         await settingsModel.set(key, stored, db);
-        await auditService.log({ userId, action: 'settings.update', entity: 'setting', entityId: key, details: { from: old, to: stored } }, db);
+        await auditService.log(
+          { userId, action: 'settings.update', entity: 'setting', entityId: key, details: { from: old, to: stored } },
+          db
+        );
         changed += 1;
       }
     }
@@ -91,7 +139,12 @@ export async function update(userId, values) {
 
 export async function spreads() {
   const rows = await ratesModel.spreadsWithLatestRate();
-  return rows.map((r) => ({ ...r, buy_percent: Number(r.buy_percent), sell_percent: Number(r.sell_percent), rate: r.rate === null ? null : Number(r.rate) }));
+  return rows.map((r) => ({
+    ...r,
+    buy_percent: Number(r.buy_percent),
+    sell_percent: Number(r.sell_percent),
+    rate: r.rate === null ? null : Number(r.rate)
+  }));
 }
 
 /** @param {Record<string,{buy:string, sell:string}>} values по валютам */
@@ -108,7 +161,17 @@ export async function updateSpreads(userId, values) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
   await withTransaction(async (db) => {
     for (const p of parsed) {
-      if (await ratesModel.updateSpread(db, p)) await auditService.log({ userId, action: 'rates.spread', entity: 'currency', entityId: p.currency, details: { buy: p.buy, sell: p.sell } }, db);
+      if (await ratesModel.updateSpread(db, p))
+        await auditService.log(
+          {
+            userId,
+            action: 'rates.spread',
+            entity: 'currency',
+            entityId: p.currency,
+            details: { buy: p.buy, sell: p.sell }
+          },
+          db
+        );
     }
   });
 }

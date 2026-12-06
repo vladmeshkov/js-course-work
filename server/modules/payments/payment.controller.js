@@ -27,7 +27,9 @@ export async function catalog(req, res) {
   const q = String(req.query.q ?? '').trim();
   const city = String(req.query.city ?? '');
   const categories = (await paymentService.catalog.categories()).map((c) => ({ ...c, icon: iconFor(c.name) }));
-  const found = q ? (await paymentService.catalog.providers({ q, city })).map((p) => ({ ...p, icon: iconFor(p.category_name) })) : [];
+  const found = q
+    ? (await paymentService.catalog.providers({ q, city })).map((p) => ({ ...p, icon: iconFor(p.category_name) }))
+    : [];
   const all = await paymentService.catalog.providers({});
   const POPULAR = ['Энергосбыт', 'Мобильный оператор «Синий»', 'Интернет-провайдер «Сеть»', 'Налоговая инспекция'];
   const popular = POPULAR.map((name) => all.find((p) => p.name === name)).filter(Boolean);
@@ -40,7 +42,9 @@ export async function category(req, res) {
   if (!category) throw new NotFoundError();
   const city = String(req.query.city ?? '');
   res.json({
-    category: { ...category, icon: iconFor(category.name) }, city, cities: await paymentService.catalog.cities(),
+    category: { ...category, icon: iconFor(category.name) },
+    city,
+    cities: await paymentService.catalog.cities(),
     providers: await paymentService.catalog.providers({ categoryId: category.id, city })
   });
 }
@@ -52,12 +56,24 @@ export async function showPay(req, res) {
   let form = {};
   if (req.query.template) {
     const t = await paymentService.getTemplate(req.user.id, idOf(req.query.template, 'Шаблон не найден'));
-    form = { requisite: t.requisite, fromAccountId: t.from_account_id, amount: t.amount ? String(t.amount / 100).replace('.', ',') : '' };
+    form = {
+      requisite: t.requisite,
+      fromAccountId: t.from_account_id,
+      amount: t.amount ? String(t.amount / 100).replace('.', ',') : ''
+    };
   }
   const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
-    provider, icon: iconFor(provider.category_name), form,
-    accounts: accounts.map((a) => ({ id: a.id, title: a.title, iban: a.iban, currency: a.currency, balance: a.balance })),
+    provider,
+    icon: iconFor(provider.category_name),
+    form,
+    accounts: accounts.map((a) => ({
+      id: a.id,
+      title: a.title,
+      iban: a.iban,
+      currency: a.currency,
+      balance: a.balance
+    })),
     history: await paymentService.historyFor(req.user.id, provider.id)
   });
 }
@@ -68,8 +84,12 @@ export async function pay(req, res) {
   const amount = parseAmount(b.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 25,40' });
   const payment = await paymentService.pay(req.user.id, {
-    providerId: Number(b.providerId), fromAccountId: Number(b.fromAccountId), amount, requisite: b.requisite,
-    templateName: b.saveTemplate === 'on' ? b.templateName || 'Мой платёж' : '', saveAmount: b.saveAmount === 'on'
+    providerId: Number(b.providerId),
+    fromAccountId: Number(b.fromAccountId),
+    amount,
+    requisite: b.requisite,
+    templateName: b.saveTemplate === 'on' ? b.templateName || 'Мой платёж' : '',
+    saveAmount: b.saveAmount === 'on'
   });
   res.status(201).json({ id: payment.id });
 }
@@ -87,7 +107,11 @@ export async function deleteTemplate(req, res) {
 export async function createAutopay(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму' });
-  await paymentService.createAutopayment(req.user.id, { templateId: idOf(req.params.id, 'Шаблон не найден'), amount, day: Number(req.body.day) });
+  await paymentService.createAutopayment(req.user.id, {
+    templateId: idOf(req.params.id, 'Шаблон не найден'),
+    amount,
+    day: Number(req.body.day)
+  });
   res.status(201).json({ status: 'ok', message: 'Автоплатёж включён' });
 }
 

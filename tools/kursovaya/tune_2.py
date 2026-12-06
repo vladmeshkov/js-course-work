@@ -51,7 +51,7 @@ def main():
         for mode, scale in opts:
             trial = dict(layout, **{key: {'mode': mode, 'scale': scale}})
             sc = score(trial)
-            # меньшая пустота; при равенстве – крупнее рисунок
+            # меньшая пустота; при равенстве - крупнее рисунок
             if sc[0] < best[0] - 0.05:
                 best, cur = sc, {'mode': mode, 'scale': scale}
         layout[key] = cur

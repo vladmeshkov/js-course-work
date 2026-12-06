@@ -1,4 +1,4 @@
--- Категории каталога платежей по макету: связь и интернет вместе, добавлена благотворительность
+-- Категории каталога платежей: связь и интернет вместе, добавлена благотворительность
 UPDATE payment_categories SET name = 'Жилищно-коммунальные услуги' WHERE name = 'Жильё и коммунальные услуги';
 UPDATE payment_categories SET name = 'Связь и интернет', hint = 'Мобильная связь, интернет, телевидение' WHERE name = 'Связь';
 UPDATE payment_providers SET category_id = (SELECT id FROM payment_categories WHERE name = 'Связь и интернет')

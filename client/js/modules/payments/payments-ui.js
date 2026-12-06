@@ -12,7 +12,10 @@ export function servicesWord(count) {
 
 /** Варианты выпадающего списка счетов: «Название, 1 234,56 BYN». */
 export function accountOptions(accounts, selected, { withCurrency = false } = {}) {
-  return accounts.map((a) => html`<option value="${a.id}"${withCurrency ? html` data-currency="${a.currency}"` : ''}${String(selected) === String(a.id) ? ' selected' : ''}>${a.title}, ${formatAmount(a.balance)} ${a.currency}</option>`);
+  return accounts.map(
+    (a) =>
+      html`<option value="${a.id}"${withCurrency ? html` data-currency="${a.currency}"` : ''}${String(selected) === String(a.id) ? ' selected' : ''}>${a.title}, ${formatAmount(a.balance)} ${a.currency}</option>`
+  );
 }
 
 /** Строка про комиссию поставщика: «, комиссия 1,5%». */
@@ -22,5 +25,7 @@ export function feeNote(feePercent) {
 
 /** Плашка с учебным кодом подтверждения (когда почта не настроена). */
 export function demoCodeNote(demoCode) {
-  return demoCode ? html`<div class="alert alert--info">Учебная версия: код вместо письма показан здесь: <b>${demoCode}</b></div>` : '';
+  return demoCode
+    ? html`<div class="alert alert--info">Учебная версия: код вместо письма показан здесь: <b>${demoCode}</b></div>`
+    : '';
 }

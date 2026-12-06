@@ -34,7 +34,11 @@ function tool(name) {
 function connection() {
   const url = new URL(config.databaseUrl);
   const args = ['--host', url.hostname, '--port', url.port || '3306', '--user', decodeURIComponent(url.username)];
-  return { args, database: url.pathname.slice(1), env: { ...process.env, MYSQL_PWD: decodeURIComponent(url.password) } };
+  return {
+    args,
+    database: url.pathname.slice(1),
+    env: { ...process.env, MYSQL_PWD: decodeURIComponent(url.password) }
+  };
 }
 
 async function runTool(name, args, env) {
@@ -42,9 +46,15 @@ async function runTool(name, args, env) {
     await run(tool(name), args, { env, maxBuffer: 1024 * 1024 * 20 });
   } catch (error) {
     if (error.code === 'ENOENT') {
-      throw new BusinessError(`Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`);
+      throw new BusinessError(
+        `Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`
+      );
     }
-    throw new BusinessError(`Ошибка ${name}: ${String(error.stderr || error.message).trim().slice(0, 300)}`);
+    throw new BusinessError(
+      `Ошибка ${name}: ${String(error.stderr || error.message)
+        .trim()
+        .slice(0, 300)}`
+    );
   }
 }
 
@@ -53,11 +63,21 @@ function runSqlFile(args, env, file) {
   return new Promise((resolve, reject) => {
     const child = spawn(tool('mysql'), args, { env, stdio: ['pipe', 'ignore', 'pipe'] });
     let stderr = '';
-    child.stderr.on('data', (chunk) => { stderr += chunk; });
-    child.on('error', (error) => reject(error.code === 'ENOENT'
-      ? new BusinessError('Не найдена программа mysql. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env')
-      : error));
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`))));
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('error', (error) =>
+      reject(
+        error.code === 'ENOENT'
+          ? new BusinessError(
+              'Не найдена программа mysql. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env'
+            )
+          : error
+      )
+    );
+    child.on('close', (code) =>
+      code === 0 ? resolve() : reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`))
+    );
     fs.createReadStream(file).pipe(child.stdin);
   });
 }
@@ -107,7 +127,23 @@ export async function createBackup(userId = null) {
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
   try {
-    await runTool('mysqldump', [...args, `--ignore-table=${database}.sessions`, '--single-transaction', '--routines', '--triggers', '--no-tablespaces', '--set-gtid-purged=OFF', '--default-character-set=utf8mb4', '--result-file', tmp, database], env);
+    await runTool(
+      'mysqldump',
+      [
+        ...args,
+        `--ignore-table=${database}.sessions`,
+        '--single-transaction',
+        '--routines',
+        '--triggers',
+        '--no-tablespaces',
+        '--set-gtid-purged=OFF',
+        '--default-character-set=utf8mb4',
+        '--result-file',
+        tmp,
+        database
+      ],
+      env
+    );
     await encryptFile(tmp, path.join(dir(), name));
   } finally {
     await rm(tmp, { force: true });
@@ -119,16 +155,18 @@ export async function createBackup(userId = null) {
 
 /** Список копий, новые сверху. */
 export async function listBackups() {
-  let names = [];
+  let names;
   try {
     names = (await readdir(dir())).filter((n) => n.endsWith(EXT));
   } catch {
     return [];
   }
-  const items = await Promise.all(names.map(async (name) => {
-    const s = await stat(path.join(dir(), name));
-    return { name, size: s.size, createdAt: s.mtime };
-  }));
+  const items = await Promise.all(
+    names.map(async (name) => {
+      const s = await stat(path.join(dir(), name));
+      return { name, size: s.size, createdAt: s.mtime };
+    })
+  );
   return items.sort((a, b) => b.name.localeCompare(a.name));
 }
 
@@ -168,9 +206,14 @@ export async function restoreBackup(userId, name) {
 export function scheduleBackups(log = console) {
   const hours = config.backup.intervalHours;
   if (!hours || hours <= 0) return null;
-  const timer = setInterval(() => {
-    createBackup().then((b) => log.log(`Резервная копия создана: ${b.name}`)).catch((e) => log.error(`Резервное копирование не удалось: ${e.message}`));
-  }, hours * 3600 * 1000);
+  const timer = setInterval(
+    () => {
+      createBackup()
+        .then((b) => log.log(`Резервная копия создана: ${b.name}`))
+        .catch((e) => log.error(`Резервное копирование не удалось: ${e.message}`));
+    },
+    hours * 3600 * 1000
+  );
   timer.unref();
   return timer;
 }

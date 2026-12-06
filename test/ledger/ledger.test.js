@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { pool, withTransaction } from '../../server/db/pool.js';
-import { post, reverse, balanceFromPostings, trialBalance } from '../../server/modules/ledger/ledger.service.js';
+import { pool } from '../../server/db/pool.js';
+import { post, reverse, balanceFromPostings } from '../../server/modules/ledger/ledger.service.js';
 import { createClientWithAccount, accountBalance, closePool } from '../helpers.js';
 
 afterAll(closePool);
@@ -21,8 +21,9 @@ describe('ledgerService', () => {
   it('не даёт уйти в минус и не оставляет следов', async () => {
     const a = await createClientWithAccount(1000);
     const b = await createClientWithAccount(0);
-    await expect(post({ type: 'transfer', entries: [entry(a.accountId, b.accountId, 1001)] }))
-      .rejects.toMatchObject({ code: 'insufficient_funds' });
+    await expect(post({ type: 'transfer', entries: [entry(a.accountId, b.accountId, 1001)] })).rejects.toMatchObject({
+      code: 'insufficient_funds'
+    });
     expect(await accountBalance(a.accountId)).toBe(1000);
     const { rows } = await pool.query('SELECT count(*) AS n FROM postings WHERE debit_account_id = ?', [a.accountId]);
     expect(rows[0].n).toBe(0);
@@ -31,7 +32,11 @@ describe('ledgerService', () => {
   it('повторный запрос с тем же ключом не создаёт второй перевод', async () => {
     const a = await createClientWithAccount(5000);
     const b = await createClientWithAccount(0);
-    const request = { type: 'transfer', idempotencyKey: `key-${a.accountId}`, entries: [entry(a.accountId, b.accountId, 1000)] };
+    const request = {
+      type: 'transfer',
+      idempotencyKey: `key-${a.accountId}`,
+      entries: [entry(a.accountId, b.accountId, 1000)]
+    };
     const first = await post(request);
     const second = await post(request);
     expect(second.duplicate).toBe(true);
@@ -53,9 +58,15 @@ describe('ledgerService', () => {
 
   it('проводки нельзя изменять и удалять', async () => {
     const a = await createClientWithAccount(1000);
-    await expect(pool.query('UPDATE postings SET amount = 1 WHERE debit_account_id = ? OR credit_account_id = ?', [a.accountId, a.accountId]))
-      .rejects.toThrow(/только добавление/);
-    await expect(pool.query('DELETE FROM postings WHERE credit_account_id = ?', [a.accountId, a.accountId])).rejects.toThrow(/только добавление/);
+    await expect(
+      pool.query('UPDATE postings SET amount = 1 WHERE debit_account_id = ? OR credit_account_id = ?', [
+        a.accountId,
+        a.accountId
+      ])
+    ).rejects.toThrow(/только добавление/);
+    await expect(
+      pool.query('DELETE FROM postings WHERE credit_account_id = ?', [a.accountId, a.accountId])
+    ).rejects.toThrow(/только добавление/);
   });
 
   it('параллельные переводы не уводят счёт в минус', async () => {
@@ -68,5 +79,4 @@ describe('ledgerService', () => {
     expect(await accountBalance(a.accountId)).toBe(100);
     expect(await accountBalance(b.accountId)).toBe(900);
   });
-
 });

@@ -16,7 +16,9 @@ export async function showNew(req, res) {
 /** Выпуск карты. Номер и CVV запоминаются в сессии и показываются один раз на странице карты. */
 export async function create(req, res) {
   const card = await cardService.issueCard(req.user.id, {
-    accountId: Number(req.body.accountId), system: req.body.system, pin: req.body.pin
+    accountId: Number(req.body.accountId),
+    system: req.body.system,
+    pin: req.body.pin
   });
   req.session.cardSecret = { id: card.id, number: card.number, cvv: card.cvv };
   res.status(201).json({ id: card.id });
@@ -44,13 +46,22 @@ export async function close(req, res) {
 
 export async function limits(req, res) {
   const b = req.body;
-  const parsed = { perOp: parseAmount(b.perOp), daily: parseAmount(b.daily), monthly: parseAmount(b.monthly), online: b.online === 'on' || b.online === true };
+  const parsed = {
+    perOp: parseAmount(b.perOp),
+    daily: parseAmount(b.daily),
+    monthly: parseAmount(b.monthly),
+    online: b.online === 'on' || b.online === true
+  };
   await cardService.updateLimits(req.user.id, Number(req.params.id), parsed);
   res.json({ message: 'Лимиты сохранены' });
 }
 
 export async function purchase(req, res) {
   const amount = parseAmount(req.body.amount);
-  await cardService.purchase(req.user.id, Number(req.params.id), { amount, online: req.body.online === 'on' || req.body.online === true, place: req.body.place });
+  await cardService.purchase(req.user.id, Number(req.params.id), {
+    amount,
+    online: req.body.online === 'on' || req.body.online === true,
+    place: req.body.place
+  });
   res.json({ message: 'Операция выполнена' });
 }

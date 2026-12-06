@@ -14,7 +14,11 @@ export async function loadUser(req, res, next) {
   req.user = null;
   const now = Date.now();
   const s = req.session;
-  if (s.userId && s.loginAt && (now - s.loginAt > SESSION_ABSOLUTE_MS || now - (s.seenAt ?? s.loginAt) > SESSION_IDLE_MS)) {
+  if (
+    s.userId &&
+    s.loginAt &&
+    (now - s.loginAt > SESSION_ABSOLUTE_MS || now - (s.seenAt ?? s.loginAt) > SESSION_IDLE_MS)
+  ) {
     delete s.userId;
     delete s.loginAt;
     delete s.seenAt;
@@ -39,7 +43,11 @@ export async function enforceStaff2fa(req, res, next) {
   const u = req.user;
   if (!u || u.role_code === 'client' || u.totp_enabled || OPEN_FOR_SETUP.test(req.path)) return next();
   if (!(await staff2faRequired())) return next();
-  throw new AppError('Для сотрудников банка двухфакторная защита обязательна. Настройте её, чтобы продолжить работу.', 403, 'staff_2fa_required');
+  throw new AppError(
+    'Для сотрудников банка двухфакторная защита обязательна. Настройте её, чтобы продолжить работу.',
+    403,
+    'staff_2fa_required'
+  );
 }
 
 async function staff2faRequired() {

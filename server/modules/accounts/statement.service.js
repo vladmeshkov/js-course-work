@@ -22,7 +22,8 @@ export async function getStatement(userId, accountId, period = {}) {
   const to = period.to || today;
   const from = period.from || addDays(to, -30);
   const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRe.test(from) || !dateRe.test(to)) throw new ValidationError({ from: 'Укажите период в формате ГГГГ-ММ-ДД' });
+  if (!dateRe.test(from) || !dateRe.test(to))
+    throw new ValidationError({ from: 'Укажите период в формате ГГГГ-ММ-ДД' });
   if (from > to) throw new ValidationError({ from: 'Дата начала позже даты окончания' });
 
   const opening = await documentModel.balanceFromPostings(pool, accountId, from);
@@ -31,7 +32,12 @@ export async function getStatement(userId, accountId, period = {}) {
   let running = opening;
   const operations = rows.map((r) => {
     running += r.signed;
-    return { date: String(r.bank_date).slice(0, 10), description: r.description || r.type, amount: r.signed, balance: running };
+    return {
+      date: String(r.bank_date).slice(0, 10),
+      description: r.description || r.type,
+      amount: r.signed,
+      balance: running
+    };
   });
   const credit = operations.filter((o) => o.amount > 0).reduce((t, o) => t + o.amount, 0);
   const debit = operations.filter((o) => o.amount < 0).reduce((t, o) => t + o.amount, 0);
@@ -41,5 +47,11 @@ export async function getStatement(userId, accountId, period = {}) {
 /** Справка об остатке на счёте на текущую банковскую дату. */
 export async function getCertificate(userId, accountId) {
   const s = await getStatement(userId, accountId);
-  return { account: s.account, client: s.client, date: s.today, balance: s.closing, held: await accountModel.heldAmount(pool, accountId) };
+  return {
+    account: s.account,
+    client: s.client,
+    date: s.today,
+    balance: s.closing,
+    held: await accountModel.heldAmount(pool, accountId)
+  };
 }

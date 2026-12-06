@@ -25,9 +25,23 @@ export function verifyClient(clientId, operatorId) {
   return withTransaction(async (db) => {
     const client = await lockPending(db, clientId);
     await clientModel.setKycStatus(db, clientId, 'verified');
-    const account = await accountService.openClientAccount(db, { clientId, kind: 'current', currency: 'BYN', userId: operatorId });
+    const account = await accountService.openClientAccount(db, {
+      clientId,
+      kind: 'current',
+      currency: 'BYN',
+      userId: operatorId
+    });
     await auditService.log({ userId: operatorId, action: 'kyc.verify', entity: 'client', entityId: clientId }, db);
-    await notify(client.user_id, { type: 'account', title: 'Анкета подтверждена', body: 'Вам открыт текущий счёт в BYN. Можно пользоваться всеми услугами банка.', link: '/accounts' }, db);
+    await notify(
+      client.user_id,
+      {
+        type: 'account',
+        title: 'Анкета подтверждена',
+        body: 'Вам открыт текущий счёт в BYN. Можно пользоваться всеми услугами банка.',
+        link: '/accounts'
+      },
+      db
+    );
     return account;
   });
 }
@@ -40,8 +54,15 @@ export function rejectClient(clientId, operatorId, comment) {
     await clientModel.setKycStatus(db, clientId, 'rejected', reason);
     // номер документа освобождается: если анкету подал не его владелец, настоящий владелец сможет зарегистрироваться
     await clientModel.releaseIdNumber(db, clientId);
-    await auditService.log({ userId: operatorId, action: 'kyc.reject', entity: 'client', entityId: clientId, details: { comment: reason } }, db);
-    await notify(client.user_id, { type: 'account', title: 'Заявка отклонена', body: `Причина: ${reason}`, link: '/cabinet' }, db);
+    await auditService.log(
+      { userId: operatorId, action: 'kyc.reject', entity: 'client', entityId: clientId, details: { comment: reason } },
+      db
+    );
+    await notify(
+      client.user_id,
+      { type: 'account', title: 'Заявка отклонена', body: `Причина: ${reason}`, link: '/cabinet' },
+      db
+    );
   });
 }
 

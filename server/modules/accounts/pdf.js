@@ -50,23 +50,39 @@ export function table(doc, columns, rows) {
   const left = 50;
   const drawRow = (cells, header) => {
     const y = doc.y;
-    const heights = cells.map((text, i) => doc.heightOfString(String(text), { width: columns[i].width - 8, align: columns[i].align }));
+    const heights = cells.map((text, i) =>
+      doc.heightOfString(String(text), { width: columns[i].width - 8, align: columns[i].align })
+    );
     const h = Math.max(...heights) + 8;
     if (y + h > doc.page.height - 70) {
       doc.addPage();
       doc.y = 60;
-      return drawRow(columns.map((c) => c.title), true);
+      return drawRow(
+        columns.map((c) => c.title),
+        true
+      );
     }
     let x = left;
     cells.forEach((text, i) => {
-      doc.font(header ? 'bold' : 'regular').fontSize(header ? 9 : 9.5).fillColor(header ? MUTED : '#151A21')
+      doc
+        .font(header ? 'bold' : 'regular')
+        .fontSize(header ? 9 : 9.5)
+        .fillColor(header ? MUTED : '#151A21')
         .text(String(text), x, y + 4, { width: columns[i].width - 8, align: columns[i].align ?? 'left' });
       x += columns[i].width;
     });
-    doc.moveTo(left, y + h).lineTo(545, y + h).strokeColor('#E3E6EA').lineWidth(0.5).stroke();
+    doc
+      .moveTo(left, y + h)
+      .lineTo(545, y + h)
+      .strokeColor('#E3E6EA')
+      .lineWidth(0.5)
+      .stroke();
     doc.y = y + h;
   };
-  drawRow(columns.map((c) => c.title), true);
+  drawRow(
+    columns.map((c) => c.title),
+    true
+  );
   rows.forEach((r) => drawRow(r, false));
 }
 

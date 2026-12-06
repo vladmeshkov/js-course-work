@@ -14,11 +14,13 @@ export default async function page({ params, query }) {
 </section>
 <section class="panel pay-found">
   ${providers.length ? '' : html`<div class="pay-empty">В этой категории пока нет организаций.</div>`}
-  ${providers.map((p) => html`<a class="pay-row pay-row--icon" href="/payments/pay/${p.id}">
+  ${providers.map(
+    (p) => html`<a class="pay-row pay-row--icon" href="/payments/pay/${p.id}">
       <span class="pay-row__thumb"><img src="/img/3d/${category.icon}.webp" alt=""></span>
       <span class="pay-row__txt"><b>${p.name}</b><small>${p.requisite_label}${p.city ? ', ' + p.city : ''}${feeNote(p.fee_percent)}</small></span>
       <span class="pay-row__go">→</span>
-    </a>`)}
+    </a>`
+  )}
 </section>`
   };
 }

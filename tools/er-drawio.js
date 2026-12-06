@@ -11,15 +11,26 @@ const pool = await mysql.createPool({ uri: process.env.DATABASE_URL, decimalNumb
 
 // Модуль таблицы определяется по SQL-файлу, в котором она создана
 const MODULES = {
-  '001_auth': 'Пользователи, клиенты, аудит', '002_ledger': 'Счета и проводки', '003_reference': 'Справочники',
-  '004_transfers': 'Переводы', '005_deposits': 'Вклады', '006_loans': 'Кредиты', '007_cards': 'Карты', '008_payments': 'Платежи',
-  '009_fraud': 'Антифрод', '016_security': 'Безопасность', '018_interbank': 'Межбанковские переводы', '023_mail': 'Почта', '024_scoring_model': 'Скоринг'
+  '001_auth': 'Пользователи, клиенты, аудит',
+  '002_ledger': 'Счета и проводки',
+  '003_reference': 'Справочники',
+  '004_transfers': 'Переводы',
+  '005_deposits': 'Вклады',
+  '006_loans': 'Кредиты',
+  '007_cards': 'Карты',
+  '008_payments': 'Платежи',
+  '009_fraud': 'Антифрод',
+  '016_security': 'Безопасность',
+  '018_interbank': 'Межбанковские переводы',
+  '023_mail': 'Почта',
+  '024_scoring_model': 'Скоринг'
 };
 const moduleOf = new Map();
 for (const f of readdirSync(path.join(root, 'db/sql')).sort()) {
   const key = f.replace('.sql', '');
   if (!MODULES[key]) continue;
-  for (const m of readFileSync(path.join(root, 'db/sql', f), 'utf8').matchAll(/CREATE TABLE (\w+)/g)) moduleOf.set(m[1], MODULES[key]);
+  for (const m of readFileSync(path.join(root, 'db/sql', f), 'utf8').matchAll(/CREATE TABLE (\w+)/g))
+    moduleOf.set(m[1], MODULES[key]);
 }
 
 const [cols] = await pool.query(`
@@ -44,9 +55,16 @@ for (const c of cols) {
 }
 const pkSet = new Set(pks.map((p) => `${p.table_name}.${p.column_name}`));
 const fkMap = new Map(fks.map((f) => [`${f.table_name}.${f.column_name}`, f]));
-const unique = [...new Set(fks.filter((f) => !SKIP.has(f.table_name) && !SKIP.has(f.ref_table)).map((f) => `${f.table_name}>${f.ref_table}`))].map((s) => s.split('>'));
+const unique = [
+  ...new Set(
+    fks.filter((f) => !SKIP.has(f.table_name) && !SKIP.has(f.ref_table)).map((f) => `${f.table_name}>${f.ref_table}`)
+  )
+].map((s) => s.split('>'));
 // допустим ли пустой внешний ключ: тогда на стороне «многие» рисуется «ноль или много»
-const nullableLink = (from, to) => fks.filter((f) => f.table_name === from && f.ref_table === to).every((f) => tables.get(from)?.find((c) => c.name === f.column_name)?.nullable);
+const nullableLink = (from, to) =>
+  fks
+    .filter((f) => f.table_name === from && f.ref_table === to)
+    .every((f) => tables.get(from)?.find((c) => c.name === f.column_name)?.nullable);
 
 const ROW = 22;
 const WIDTH = 250;
@@ -66,7 +84,10 @@ function drawTable(page, name, x, y, muted, rowsOverride) {
   const id = page.shape({
     value: name,
     style: `swimlane;fontStyle=1;fontSize=13;childLayout=stackLayout;horizontal=1;startSize=${HEADER};horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=6;fillColor=#F4F8FC;swimlaneFillColor=#F4F8FC;gradientColor=${muted ? '#B5B5B5' : '#7FAEDB'};strokeColor=${stroke};fontColor=#FFFFFF;align=center;`,
-    x, y, w: WIDTH, h
+    x,
+    y,
+    w: WIDTH,
+    h
   });
   let cy = HEADER;
   for (const c of rows) {
@@ -75,17 +96,35 @@ function drawTable(page, name, x, y, muted, rowsOverride) {
     const fk = fkMap.has(key);
     const color = muted ? '#B0B0B0' : pk ? '#F2C12E' : fk ? '#C0504D' : '#5BA7D6';
     page.shape({
-      value: '', style: `rhombus;fillColor=${!pk && !fk && c.nullable ? '#FFFFFF' : color};strokeColor=${muted ? '#808080' : pk ? '#A07B00' : fk ? '#8E2E2B' : '#2F76A3'};`,
-      x: 8, y: cy + 6, w: 10, h: 10, parent: id
+      value: '',
+      style: `rhombus;fillColor=${!pk && !fk && c.nullable ? '#FFFFFF' : color};strokeColor=${muted ? '#808080' : pk ? '#A07B00' : fk ? '#8E2E2B' : '#2F76A3'};`,
+      x: 8,
+      y: cy + 6,
+      w: 10,
+      h: 10,
+      parent: id
     });
     page.shape({
       value: `${c.name} ${shortType(c.type)}`.slice(0, 40),
       style: `text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=24;overflow=hidden;rotatable=0;whiteSpace=nowrap;fontSize=11;${pk ? 'fontStyle=1;' : ''}${muted ? 'fontColor=#707070;' : ''}`,
-      x: 0, y: cy, w: WIDTH, h: ROW, parent: id
+      x: 0,
+      y: cy,
+      w: WIDTH,
+      h: ROW,
+      parent: id
     });
     cy += ROW;
   }
-  page.shape({ value: 'Indexes', style: 'text;strokeColor=none;fillColor=#BDBDBD;fontColor=#FFFFFF;fontStyle=1;fontSize=11;align=left;verticalAlign=middle;spacingLeft=10;rotatable=0;', x: 0, y: cy, w: WIDTH, h: 22, parent: id });
+  page.shape({
+    value: 'Indexes',
+    style:
+      'text;strokeColor=none;fillColor=#BDBDBD;fontColor=#FFFFFF;fontStyle=1;fontSize=11;align=left;verticalAlign=middle;spacingLeft=10;rotatable=0;',
+    x: 0,
+    y: cy,
+    w: WIDTH,
+    h: 22,
+    parent: id
+  });
   return { id, h };
 }
 
@@ -93,7 +132,8 @@ function drawTable(page, name, x, y, muted, rowsOverride) {
 function link(page, from, to, ids) {
   const optional = nullableLink(from, to);
   page.edge({
-    source: ids.get(from), target: ids.get(to),
+    source: ids.get(from),
+    target: ids.get(to),
     style: `edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=8 4;strokeColor=#333333;startArrow=${optional ? 'ERzeroToMany' : 'ERoneToMany'};endArrow=ERmandOne;startSize=10;endSize=10;startFill=0;endFill=0;`
   });
 }
@@ -130,7 +170,8 @@ function modulePage(title, names) {
   for (let i = 0; i < all.length; i += perRow) grid.push(all.slice(i, i + perRow));
   const page = new Page(title, { width: 1800, height: 1400 });
   const ids = place(page, grid, { muted: (n) => !own.has(n) });
-  for (const [from, to] of unique) if (ids.has(from) && ids.has(to) && (own.has(from) || own.has(to))) link(page, from, to, ids);
+  for (const [from, to] of unique)
+    if (ids.has(from) && ids.has(to) && (own.has(from) || own.has(to))) link(page, from, to, ids);
   return page;
 }
 
@@ -144,11 +185,17 @@ function corePage() {
     ['postings', 'payments', 'documents', null]
   ];
   const chosen = new Set(grid.flat().filter(Boolean));
-  const keyOf = (name) => (col) => pkSet.has(`${name}.${col.name}`) || (fkMap.has(`${name}.${col.name}`) && chosen.has(fkMap.get(`${name}.${col.name}`).ref_table) && fkMap.get(`${name}.${col.name}`).ref_table !== 'users');
+  const keyOf = (name) => (col) =>
+    pkSet.has(`${name}.${col.name}`) ||
+    (fkMap.has(`${name}.${col.name}`) &&
+      chosen.has(fkMap.get(`${name}.${col.name}`).ref_table) &&
+      fkMap.get(`${name}.${col.name}`).ref_table !== 'users');
   const rowsOf = (name) => {
     const all = tables.get(name);
     const keys = all.filter(keyOf(name));
-    const rest = all.filter((c) => !keyOf(name)(c) && !fkMap.has(`${name}.${c.name}`) && !/^(created_at|updated_at)$/.test(c.name)).slice(0, 3);
+    const rest = all
+      .filter((c) => !keyOf(name)(c) && !fkMap.has(`${name}.${c.name}`) && !/^(created_at|updated_at)$/.test(c.name))
+      .slice(0, 3);
     return [...keys, ...rest];
   };
   const page = new Page('Основные сущности (для записки)', { width: 1800, height: 1500 });
@@ -157,7 +204,14 @@ function corePage() {
   for (const [from, to] of unique) if (ids.has(from) && ids.has(to) && to !== 'users') link(page, from, to, ids);
   link(page, 'users', 'roles', ids);
   link(page, 'clients', 'users', ids);
-  page.shape({ value: 'Связи с таблицей users от остальных таблиц (кто выполнил операцию) не показаны', style: 'text;fontSize=11;fontStyle=2;fontColor=#666666;', x: 40, y: 0, w: 600, h: 24 });
+  page.shape({
+    value: 'Связи с таблицей users от остальных таблиц (кто выполнил операцию) не показаны',
+    style: 'text;fontSize=11;fontStyle=2;fontColor=#666666;',
+    x: 40,
+    y: 0,
+    w: 600,
+    h: 24
+  });
   return page;
 }
 
@@ -170,4 +224,6 @@ for (const name of tables.keys()) {
 const pages = [...byModule.entries()].map(([m, names]) => modulePage(m, names));
 mkdirSync(path.join(root, 'docs/diagrams'), { recursive: true });
 writeFileSync(path.join(root, 'docs/diagrams/er.drawio'), file([corePage(), ...pages]));
-console.log(`ER-диаграмма: ${tables.size} таблиц, ${unique.length} связей, страниц: ${pages.length + 1}. Файл docs/diagrams/er.drawio`);
+console.log(
+  `ER-диаграмма: ${tables.size} таблиц, ${unique.length} связей, страниц: ${pages.length + 1}. Файл docs/diagrams/er.drawio`
+);

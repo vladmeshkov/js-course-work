@@ -27,7 +27,9 @@ export default async function page({ params, navigate }) {
     ${dpd > 0 ? html`<div><dt>Просрочка</dt><dd class="text-bad">${dpd} дн.</dd></div>` : ''}
   </dl>
 </section>
-${active ? html`<section class="repay">
+${
+  active
+    ? html`<section class="repay">
   <div class="repay__main">
     <div class="chips" role="tablist" aria-label="Вид погашения">
       <button class="chip" type="button" role="tab" aria-selected="true" data-repay-tab="partial">Частично досрочно</button>
@@ -64,16 +66,20 @@ ${active ? html`<section class="repay">
     ${upcoming.map((r) => html`<div class="upcoming__row"><div><b>${dmy(r.due_date)}</b><small>долг ${formatAmount(r.principal)}, проценты ${formatAmount(r.interest)}</small></div><b>${formatAmount(payment(r))}</b></div>`)}
     <p class="muted2 small m0">Плановые платежи списываются автоматически при закрытии операционного дня.</p>
   </aside>
-</section>` : ''}
+</section>`
+    : ''
+}
 <section class="panel">
   <h2 class="mb14">График платежей</h2>
   <div class="scroll-x"><table class="table">
     <thead><tr><th>№</th><th>Дата</th><th>Долг</th><th>Проценты</th><th>Пеня</th><th>Платёж</th><th>Статус</th></tr></thead>
     <tbody>
-      ${schedule.map((r) => html`<tr class="${r.status === 'overdue' ? 'row--bad' : r.status === 'paid' ? 'row--done' : ''}">
+      ${schedule.map(
+        (r) => html`<tr class="${r.status === 'overdue' ? 'row--bad' : r.status === 'paid' ? 'row--done' : ''}">
           <td>${r.no}</td><td>${dmy(r.due_date)}</td><td>${formatAmount(r.principal)}</td><td>${formatAmount(r.interest)}</td>
           <td>${r.penalty ? formatAmount(r.penalty) : ''}</td><td><b>${formatAmount(payment(r))}</b></td><td>${STATUS_NAMES[r.status]}</td>
-        </tr>`)}
+        </tr>`
+      )}
     </tbody>
   </table></div>
 </section>`,
@@ -83,12 +89,14 @@ ${active ? html`<section class="repay">
       if (!partial || !full) return;
 
       const tabs = root.querySelectorAll('[data-repay-tab]');
-      tabs.forEach((tab) => tab.addEventListener('click', () => {
-        const isFull = tab.dataset.repayTab === 'full';
-        full.hidden = !isFull;
-        partial.hidden = isFull;
-        tabs.forEach((x) => x.setAttribute('aria-selected', String(x === tab)));
-      }));
+      tabs.forEach((tab) =>
+        tab.addEventListener('click', () => {
+          const isFull = tab.dataset.repayTab === 'full';
+          full.hidden = !isFull;
+          partial.hidden = isFull;
+          tabs.forEach((x) => x.setAttribute('aria-selected', String(x === tab)));
+        })
+      );
 
       const input = partial.querySelector('.repay__amount');
       const msg = root.querySelector('#repay-msg');
@@ -101,7 +109,10 @@ ${active ? html`<section class="repay">
         else if (minor >= balance) msg.textContent = 'Сумма не меньше остатка долга. Выберите «Полностью».';
         else msg.textContent = `Остаток долга после платежа: ${formatAmount(balance - minor)} BYN.`;
         const mode = partial.querySelector('input[name="mode"]:checked').value;
-        effect.textContent = mode === 'term' ? 'Платёж по графику останется прежним, срок сократится.' : 'Срок останется прежним, ежемесячный платёж станет меньше.';
+        effect.textContent =
+          mode === 'term'
+            ? 'Платёж по графику останется прежним, срок сократится.'
+            : 'Срок останется прежним, ежемесячный платёж станет меньше.';
       }
       input.addEventListener('input', update);
       partial.addEventListener('change', update);

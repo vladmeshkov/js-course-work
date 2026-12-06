@@ -20,13 +20,21 @@ const router = Router();
  */
 export function limiter(windowMs, limit, message, { skip = () => config.isTest } = {}) {
   return rateLimit({
-    windowMs, limit, skip, standardHeaders: true, legacyHeaders: false,
+    windowMs,
+    limit,
+    skip,
+    standardHeaders: true,
+    legacyHeaders: false,
     handler: (req, res, next) => next(new AppError(message, 429, 'rate_limited'))
   });
 }
 
 // ограничение частоты попыток входа с одного адреса
-const loginLimiter = limiter(15 * 60 * 1000, 30, 'Слишком много попыток входа с вашего адреса. Повторите через 15 минут');
+const loginLimiter = limiter(
+  15 * 60 * 1000,
+  30,
+  'Слишком много попыток входа с вашего адреса. Повторите через 15 минут'
+);
 
 // регистрация: не больше 10 анкет в час с одного адреса (перебор номеров и нагрузка bcrypt)
 const registerLimiter = limiter(60 * 60 * 1000, 10, 'Слишком много заявок с вашего адреса. Повторите через час');

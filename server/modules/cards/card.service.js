@@ -44,11 +44,17 @@ export async function issueCard(userId, { accountId, system, pin }) {
   if (!Object.hasOwn(SYSTEMS, String(system))) errors.system = 'Выберите платёжную систему';
   if (!/^\d{4}$/.test(String(pin ?? ''))) errors.pin = 'PIN-код: ровно четыре цифры';
   const account = await accountModel.findById(accountId);
-  if (!account || account.owner_client_id !== client.id || account.status !== 'open' || !['current', 'savings'].includes(account.kind)) {
+  if (
+    !account ||
+    account.owner_client_id !== client.id ||
+    account.status !== 'open' ||
+    !['current', 'savings'].includes(account.kind)
+  ) {
     errors.accountId = 'Выберите счёт для карты';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if ((await cardModel.listByClient(client.id)).length >= MAX_ACTIVE_CARDS) throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
+  if ((await cardModel.listByClient(client.id)).length >= MAX_ACTIVE_CARDS)
+    throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
 
   let number;
   do {
@@ -61,8 +67,16 @@ export async function issueCard(userId, { accountId, system, pin }) {
     const today = await bankDate(db);
     const expires = addMonths(today, 36).slice(5, 7) + '/' + addMonths(today, 36).slice(2, 4);
     const id = await cardModel.insert(db, {
-      clientId: client.id, accountId: account.id, system, numberEnc: encrypt(number), numberHash: lookupHash(number), last4: number.slice(-4),
-      holder: `${client.first_name} ${client.last_name}`.toUpperCase().replace(/[^A-ZА-Я ]/g, ''), expires, cvvHash, pinHash
+      clientId: client.id,
+      accountId: account.id,
+      system,
+      numberEnc: encrypt(number),
+      numberHash: lookupHash(number),
+      last4: number.slice(-4),
+      holder: `${client.first_name} ${client.last_name}`.toUpperCase().replace(/[^A-ZА-Я ]/g, ''),
+      expires,
+      cvvHash,
+      pinHash
     });
     await auditService.log({ userId, action: 'card.issue', entity: 'card', entityId: id, details: { system } }, db);
     return { id, number, cvv, expires };
@@ -94,8 +108,20 @@ export function setBlocked(userId, cardId, blocked) {
     const card = await lockOwned(db, userId, cardId);
     if (card.status === 'closed') throw new BusinessError('Карта закрыта');
     await cardModel.setStatus(db, card.id, blocked ? 'blocked' : 'active');
-    await auditService.log({ userId, action: blocked ? 'card.block' : 'card.unblock', entity: 'card', entityId: card.id }, db);
-    await notify(userId, { type: 'card', title: blocked ? 'Карта заблокирована' : 'Карта разблокирована', body: `Карта *${card.last4}`, link: `/cards/${card.id}` }, db);
+    await auditService.log(
+      { userId, action: blocked ? 'card.block' : 'card.unblock', entity: 'card', entityId: card.id },
+      db
+    );
+    await notify(
+      userId,
+      {
+        type: 'card',
+        title: blocked ? 'Карта заблокирована' : 'Карта разблокирована',
+        body: `Карта *${card.last4}`,
+        link: `/cards/${card.id}`
+      },
+      db
+    );
   });
 }
 
@@ -116,8 +142,10 @@ export async function updateLimits(userId, cardId, limits) {
   for (const key of ['perOp', 'daily', 'monthly']) {
     if (!Number.isSafeInteger(limits[key]) || limits[key] <= 0) errors[key] = 'Введите сумму больше нуля';
   }
-  if (!errors.perOp && !errors.daily && limits.perOp > limits.daily) errors.perOp = 'Лимит на операцию не может быть больше суточного';
-  if (!errors.daily && !errors.monthly && limits.daily > limits.monthly) errors.daily = 'Суточный лимит не может быть больше месячного';
+  if (!errors.perOp && !errors.daily && limits.perOp > limits.daily)
+    errors.perOp = 'Лимит на операцию не может быть больше суточного';
+  if (!errors.daily && !errors.monthly && limits.daily > limits.monthly)
+    errors.daily = 'Суточный лимит не может быть больше месячного';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
     const card = await lockOwned(db, userId, cardId);
@@ -134,25 +162,49 @@ export async function updateLimits(userId, cardId, limits) {
 export function purchase(userId, cardId, { amount, online, place }) {
   return withTransaction(async (db) => {
     const card = await lockOwned(db, userId, cardId);
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw new ValidationError({ amount: 'Введите сумму больше нуля' });
+    if (!Number.isSafeInteger(amount) || amount <= 0)
+      throw new ValidationError({ amount: 'Введите сумму больше нуля' });
     if (card.status === 'blocked') throw new BusinessError('Карта заблокирована', 'card_blocked');
     if (card.status !== 'active') throw new BusinessError('Карта закрыта');
-    if (online && !card.online_enabled) throw new BusinessError('Интернет-платежи по карте отключены', 'online_disabled');
+    if (online && !card.online_enabled)
+      throw new BusinessError('Интернет-платежи по карте отключены', 'online_disabled');
     if (amount > card.per_op_limit) throw new BusinessError('Превышен лимит на одну операцию', 'per_op_limit');
 
     const today = await bankDate(db);
     const monthStart = today.slice(0, 8) + '01';
-    if ((await cardModel.spent(db, card.id, today, addDays(today, 1))) + amount > card.daily_limit) throw new BusinessError('Превышен суточный лимит по карте', 'daily_limit');
-    if ((await cardModel.spent(db, card.id, monthStart, addMonths(monthStart, 1))) + amount > card.monthly_limit) throw new BusinessError('Превышен месячный лимит по карте', 'monthly_limit');
+    if ((await cardModel.spent(db, card.id, today, addDays(today, 1))) + amount > card.daily_limit)
+      throw new BusinessError('Превышен суточный лимит по карте', 'daily_limit');
+    if ((await cardModel.spent(db, card.id, monthStart, addMonths(monthStart, 1))) + amount > card.monthly_limit)
+      throw new BusinessError('Превышен месячный лимит по карте', 'monthly_limit');
 
     const account = await accountModel.findById(card.account_id, db);
     const merchants = await ensureInternalAccount(db, 'correspondent', account.currency);
-    const { documentId } = await ledgerService.post({
-      type: 'card_purchase', description: `Оплата картой *${card.last4}: ${String(place || 'магазин').slice(0, 60)}`, initiatedBy: userId,
-      entries: [{ debit: account.id, credit: merchants.id, amount, currency: account.currency }]
-    }, db);
-    await cardModel.insertOperation(db, { cardId: card.id, documentId, amount, online: Boolean(online), place: String(place ?? '').slice(0, 60) });
-    await notify(userId, { type: 'card', title: 'Оплата картой', body: `*${card.last4}: ${money(amount, account.currency)}, ${String(place || 'магазин').slice(0, 60)}`, link: `/cards/${card.id}` }, db);
+    const { documentId } = await ledgerService.post(
+      {
+        type: 'card_purchase',
+        description: `Оплата картой *${card.last4}: ${String(place || 'магазин').slice(0, 60)}`,
+        initiatedBy: userId,
+        entries: [{ debit: account.id, credit: merchants.id, amount, currency: account.currency }]
+      },
+      db
+    );
+    await cardModel.insertOperation(db, {
+      cardId: card.id,
+      documentId,
+      amount,
+      online: Boolean(online),
+      place: String(place ?? '').slice(0, 60)
+    });
+    await notify(
+      userId,
+      {
+        type: 'card',
+        title: 'Оплата картой',
+        body: `*${card.last4}: ${money(amount, account.currency)}, ${String(place || 'магазин').slice(0, 60)}`,
+        link: `/cards/${card.id}`
+      },
+      db
+    );
     return { documentId };
   });
 }

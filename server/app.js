@@ -22,26 +22,31 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', config.trustProxy);
 
-  app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'"],
-        // форма выхода и т. п. отправляются только на свой адрес
-        formAction: ["'self'"]
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          // форма выхода и т. п. отправляются только на свой адрес
+          formAction: ["'self'"]
+        }
       }
-    }
-  }));
+    })
+  );
   app.use(express.static(publicDir, { index: false }));
 
   const api = express.Router();
   api.use(express.json({ limit: '100kb' }));
   // в Express 5 тела без JSON нет вовсе (undefined): контроллеры всегда получают объект
-  api.use((req, res, next) => { req.body ??= {}; next(); });
+  api.use((req, res, next) => {
+    req.body ??= {};
+    next();
+  });
   api.use(sessionMiddleware());
   api.use(csrf);
   api.use(loadUser);

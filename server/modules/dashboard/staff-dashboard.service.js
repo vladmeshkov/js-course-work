@@ -17,29 +17,65 @@ export async function forUser(user) {
     const rows = await staffModel.submittedKyc();
     const n = await staffModel.count('kycSubmitted');
     metrics.push({ label: 'Анкеты на проверке', value: n, href: '/staff/kyc', hot: n > 0 });
-    queues.push({ title: 'Анкеты на проверке', href: '/staff/kyc', empty: 'Новых анкет нет.',
-      items: rows.map((r) => ({ title: `${r.last_name} ${r.first_name}`, meta: `подана ${new Date(r.created_at).toISOString().slice(0, 10)}`, href: `/staff/kyc/${r.id}` })) });
+    queues.push({
+      title: 'Анкеты на проверке',
+      href: '/staff/kyc',
+      empty: 'Новых анкет нет.',
+      items: rows.map((r) => ({
+        title: `${r.last_name} ${r.first_name}`,
+        meta: `подана ${new Date(r.created_at).toISOString().slice(0, 10)}`,
+        href: `/staff/kyc/${r.id}`
+      }))
+    });
   }
   if (can('cash.operate')) {
-    metrics.push({ label: 'Кассовых операций сегодня', value: await staffModel.count('cashToday'), href: '/staff/cash' });
+    metrics.push({
+      label: 'Кассовых операций сегодня',
+      value: await staffModel.count('cashToday'),
+      href: '/staff/cash'
+    });
   }
   if (can('account.freeze')) {
-    metrics.push({ label: 'Заблокированных счетов', value: await staffModel.count('frozenAccounts'), href: '/staff/accounts' });
+    metrics.push({
+      label: 'Заблокированных счетов',
+      value: await staffModel.count('frozenAccounts'),
+      href: '/staff/accounts'
+    });
   }
   if (can('loan.review')) {
     const rows = await staffModel.loansToReview();
     const n = await staffModel.count('loansToReview');
     metrics.push({ label: 'Заявки на кредит', value: n, href: '/staff/loans', hot: n > 0 });
-    metrics.push({ label: 'Кредитов с просрочкой', value: await staffModel.count('overdueLoans'), href: '/admin/reports' });
-    queues.push({ title: 'Заявки на кредит', href: '/staff/loans', empty: 'Заявок на рассмотрении нет.',
-      items: rows.map((r) => ({ title: `${r.last_name} ${r.first_name}`, meta: `балл ${r.score}, сумма ${(r.amount / 100).toFixed(2).replace('.', ',')} BYN`, href: `/staff/loans/${r.id}` })) });
+    metrics.push({
+      label: 'Кредитов с просрочкой',
+      value: await staffModel.count('overdueLoans'),
+      href: '/admin/reports'
+    });
+    queues.push({
+      title: 'Заявки на кредит',
+      href: '/staff/loans',
+      empty: 'Заявок на рассмотрении нет.',
+      items: rows.map((r) => ({
+        title: `${r.last_name} ${r.first_name}`,
+        meta: `балл ${r.score}, сумма ${(r.amount / 100).toFixed(2).replace('.', ',')} BYN`,
+        href: `/staff/loans/${r.id}`
+      }))
+    });
   }
   if (can('fraud.review')) {
     const rows = await staffModel.openFraudCases();
     const n = await staffModel.count('openFraudCases');
     metrics.push({ label: 'Задержанные переводы', value: n, href: '/staff/fraud', hot: n > 0 });
-    queues.push({ title: 'Задержанные переводы', href: '/staff/fraud', empty: 'Очередь пуста.',
-      items: rows.map((r) => ({ title: r.login, meta: `риск ${r.score} баллов, ${(r.amount_byn / 100).toFixed(2).replace('.', ',')} BYN`, href: `/staff/fraud/${r.id}` })) });
+    queues.push({
+      title: 'Задержанные переводы',
+      href: '/staff/fraud',
+      empty: 'Очередь пуста.',
+      items: rows.map((r) => ({
+        title: r.login,
+        meta: `риск ${r.score} баллов, ${(r.amount_byn / 100).toFixed(2).replace('.', ',')} BYN`,
+        href: `/staff/fraud/${r.id}`
+      }))
+    });
   }
 
   let admin = null;
@@ -52,7 +88,11 @@ export async function forUser(user) {
       metrics.push({ label: 'Заблокировано', value: await staffModel.count('blockedUsers'), href: '/admin/users' });
     }
     if (can('audit.view')) {
-      metrics.push({ label: 'Неудачных входов за сутки', value: await staffModel.count('failedLoginsDay'), href: '/admin/audit' });
+      metrics.push({
+        label: 'Неудачных входов за сутки',
+        value: await staffModel.count('failedLoginsDay'),
+        href: '/admin/audit'
+      });
     }
     admin = {
       balanced: trial.every((t) => t.ok),

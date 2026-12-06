@@ -43,7 +43,10 @@ export async function registerFailedLogin(id, maxAttempts, lockMinutes) {
 }
 
 export async function registerSuccessfulLogin(id) {
-  await query('UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = UTC_TIMESTAMP(3) WHERE id = ?', [id]);
+  await query(
+    'UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = UTC_TIMESTAMP(3) WHERE id = ?',
+    [id]
+  );
 }
 
 export async function setStatus(id, status) {
@@ -58,14 +61,22 @@ export async function setNotifyEmail(id, value) {
 export async function search({ q = '', role = '' } = {}, limit = 300) {
   const params = [];
   const where = [];
-  if (q) { params.push(likePattern(q.toLowerCase()), likePattern(q.toLowerCase())); where.push('(lower(u.login) LIKE ? OR lower(c.last_name) LIKE ?)'); }
-  if (role) { params.push(role); where.push('r.code = ?'); }
+  if (q) {
+    params.push(likePattern(q.toLowerCase()), likePattern(q.toLowerCase()));
+    where.push('(lower(u.login) LIKE ? OR lower(c.last_name) LIKE ?)');
+  }
+  if (role) {
+    params.push(role);
+    where.push('r.code = ?');
+  }
   params.push(limit);
   const { rows } = await query(
     `SELECT u.id, u.login, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name,
             c.last_name, c.first_name
      FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN clients c ON c.user_id = u.id
-     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id LIMIT ?`, params);
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id LIMIT ?`,
+    params
+  );
   return rows;
 }
 

@@ -39,7 +39,12 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
     throw new ValidationError({ amount: `Минимальная сумма вклада: ${product.min_amount / 100} ${product.currency}` });
   }
   const source = await accountModel.findById(sourceAccountId);
-  if (!source || source.owner_client_id !== client.id || source.status !== 'open' || !['current', 'savings'].includes(source.kind)) {
+  if (
+    !source ||
+    source.owner_client_id !== client.id ||
+    source.status !== 'open' ||
+    !['current', 'savings'].includes(source.kind)
+  ) {
     throw new ValidationError({ sourceAccountId: 'Выберите счёт списания' });
   }
   if (source.currency !== product.currency) {
@@ -51,21 +56,55 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
     const number = await accountModel.nextNumber(db);
     const account = await accountModel.insert(db, {
       iban: buildIban(config.bankCode, BALANCE_CODES.deposit, number),
-      ownerClientId: client.id, balanceCode: BALANCE_CODES.deposit, kind: 'deposit',
-      title: `Вклад «${product.name}»`, currency: product.currency
+      ownerClientId: client.id,
+      balanceCode: BALANCE_CODES.deposit,
+      kind: 'deposit',
+      title: `Вклад «${product.name}»`,
+      currency: product.currency
     });
     const deposit = await depositModel.insert(db, {
-      clientId: client.id, productId: product.id, accountId: account.id, payoutAccountId: source.id,
-      currency: product.currency, amount, rate: product.rate_percent, demandRate: product.demand_rate_percent,
-      capitalization: product.capitalization, revocable: product.revocable,
-      openedDate: today, maturityDate: addMonths(today, product.term_months)
+      clientId: client.id,
+      productId: product.id,
+      accountId: account.id,
+      payoutAccountId: source.id,
+      currency: product.currency,
+      amount,
+      rate: product.rate_percent,
+      demandRate: product.demand_rate_percent,
+      capitalization: product.capitalization,
+      revocable: product.revocable,
+      openedDate: today,
+      maturityDate: addMonths(today, product.term_months)
     });
-    await ledgerService.post({
-      type: 'deposit_open', description: `Открытие вклада «${product.name}»`, initiatedBy: userId,
-      entries: [{ debit: source.id, credit: account.id, amount, currency: product.currency }]
-    }, db);
-    await notify(userId, { type: 'deposit', title: 'Вклад открыт', body: `«${product.name}», ${money(amount, product.currency)} до ${deposit.maturity_date}`, link: `/deposits/${deposit.id}` }, db);
-    await auditService.log({ userId, action: 'deposit.open', entity: 'deposit', entityId: deposit.id, details: { amount, product: product.name } }, db);
+    await ledgerService.post(
+      {
+        type: 'deposit_open',
+        description: `Открытие вклада «${product.name}»`,
+        initiatedBy: userId,
+        entries: [{ debit: source.id, credit: account.id, amount, currency: product.currency }]
+      },
+      db
+    );
+    await notify(
+      userId,
+      {
+        type: 'deposit',
+        title: 'Вклад открыт',
+        body: `«${product.name}», ${money(amount, product.currency)} до ${deposit.maturity_date}`,
+        link: `/deposits/${deposit.id}`
+      },
+      db
+    );
+    await auditService.log(
+      {
+        userId,
+        action: 'deposit.open',
+        entity: 'deposit',
+        entityId: deposit.id,
+        details: { amount, product: product.name }
+      },
+      db
+    );
     return deposit;
   });
 }
@@ -101,25 +140,58 @@ export async function processDeposits(db, date) {
         if (interest > 0) {
           const expense = await ensureInternalAccount(db, 'expense', deposit.currency);
           const target = deposit.capitalization ? deposit.account_id : deposit.payout_account_id;
-          await ledgerService.post({
-            type: 'deposit_interest', description: `Проценты по вкладу № ${deposit.id}`,
-            entries: [{ debit: expense.id, credit: target, amount: interest, currency: deposit.currency }]
-          }, db);
+          await ledgerService.post(
+            {
+              type: 'deposit_interest',
+              description: `Проценты по вкладу № ${deposit.id}`,
+              entries: [{ debit: expense.id, credit: target, amount: interest, currency: deposit.currency }]
+            },
+            db
+          );
           total += interest;
           counts.payouts += 1;
-          await notify(deposit.user_id, { type: 'deposit', title: 'Начислены проценты по вкладу', body: money(interest, deposit.currency), link: `/deposits/${deposit.id}` }, db);
+          await notify(
+            deposit.user_id,
+            {
+              type: 'deposit',
+              title: 'Начислены проценты по вкладу',
+              body: money(interest, deposit.currency),
+              link: `/deposits/${deposit.id}`
+            },
+            db
+          );
         }
         paidUntil = eventDate;
         periods += 1;
         if (eventDate >= deposit.maturity_date) {
           const body = (await accountModel.findById(deposit.account_id, db)).balance;
-          await ledgerService.post({
-            type: 'deposit_return', description: `Возврат вклада № ${deposit.id}`,
-            entries: [{ debit: deposit.account_id, credit: deposit.payout_account_id, amount: body, currency: deposit.currency }]
-          }, db);
+          await ledgerService.post(
+            {
+              type: 'deposit_return',
+              description: `Возврат вклада № ${deposit.id}`,
+              entries: [
+                {
+                  debit: deposit.account_id,
+                  credit: deposit.payout_account_id,
+                  amount: body,
+                  currency: deposit.currency
+                }
+              ]
+            },
+            db
+          );
           await depositModel.closeAccount(db, deposit.account_id);
           await depositModel.close(db, deposit.id, 'closed', eventDate, total);
-          await notify(deposit.user_id, { type: 'deposit', title: 'Вклад закрыт по окончании срока', body: `Возвращено ${money(body, deposit.currency)} на текущий счёт`, link: `/deposits/${deposit.id}` }, db);
+          await notify(
+            deposit.user_id,
+            {
+              type: 'deposit',
+              title: 'Вклад закрыт по окончании срока',
+              body: `Возвращено ${money(body, deposit.currency)} на текущий счёт`,
+              link: `/deposits/${deposit.id}`
+            },
+            db
+          );
           counts.matured += 1;
           break;
         }
@@ -143,7 +215,12 @@ export async function processDeposits(db, date) {
  *   adjustment: доплата процентов (больше нуля) или удержание излишне выплаченных (меньше нуля)
  */
 export function quoteEarlyClose(deposit, accountBalance, today) {
-  const demandInterest = interestForPeriod(deposit.amount, Number(deposit.demand_rate_percent), deposit.opened_date, today);
+  const demandInterest = interestForPeriod(
+    deposit.amount,
+    Number(deposit.demand_rate_percent),
+    deposit.opened_date,
+    today
+  );
   const paidInterest = deposit.interest_total;
   const adjustment = demandInterest - paidInterest;
   // выплаченные проценты у клиента уже есть, поэтому перерасход удерживается из суммы вклада
@@ -175,28 +252,59 @@ export async function closeEarly(userId, depositId) {
 
     const expense = await ensureInternalAccount(db, 'expense', locked.currency);
     if (quote.adjustment > 0) {
-      await ledgerService.post({
-        type: 'deposit_interest', description: `Проценты по ставке до востребования, вклад № ${locked.id}`,
-        entries: [{ debit: expense.id, credit: locked.account_id, amount: quote.adjustment, currency: locked.currency }]
-      }, db);
+      await ledgerService.post(
+        {
+          type: 'deposit_interest',
+          description: `Проценты по ставке до востребования, вклад № ${locked.id}`,
+          entries: [
+            { debit: expense.id, credit: locked.account_id, amount: quote.adjustment, currency: locked.currency }
+          ]
+        },
+        db
+      );
     } else if (quote.adjustment < 0) {
       // удержание излишне начисленных процентов обратной проводкой
-      await ledgerService.post({
-        type: 'deposit_clawback', description: `Удержание излишних процентов, вклад № ${locked.id}`, skipFundsCheck: true,
-        entries: [{ debit: locked.account_id, credit: expense.id, amount: -quote.adjustment, currency: locked.currency }]
-      }, db);
+      await ledgerService.post(
+        {
+          type: 'deposit_clawback',
+          description: `Удержание излишних процентов, вклад № ${locked.id}`,
+          skipFundsCheck: true,
+          entries: [
+            { debit: locked.account_id, credit: expense.id, amount: -quote.adjustment, currency: locked.currency }
+          ]
+        },
+        db
+      );
     }
     const final = (await accountModel.findById(locked.account_id, db)).balance;
     if (final > 0) {
-      await ledgerService.post({
-        type: 'deposit_return', description: `Возврат вклада № ${locked.id} (досрочно)`,
-        entries: [{ debit: locked.account_id, credit: locked.payout_account_id, amount: final, currency: locked.currency }]
-      }, db);
+      await ledgerService.post(
+        {
+          type: 'deposit_return',
+          description: `Возврат вклада № ${locked.id} (досрочно)`,
+          entries: [
+            { debit: locked.account_id, credit: locked.payout_account_id, amount: final, currency: locked.currency }
+          ]
+        },
+        db
+      );
     }
     await depositModel.closeAccount(db, locked.account_id);
     await depositModel.close(db, locked.id, 'early_closed', today, quote.demandInterest);
-    await notify(userId, { type: 'deposit', title: 'Вклад закрыт досрочно', body: `Возвращено ${money(final, locked.currency)}`, link: '/deposits' }, db);
-    await auditService.log({ userId, action: 'deposit.close_early', entity: 'deposit', entityId: locked.id, details: { payout: final } }, db);
+    await notify(
+      userId,
+      {
+        type: 'deposit',
+        title: 'Вклад закрыт досрочно',
+        body: `Возвращено ${money(final, locked.currency)}`,
+        link: '/deposits'
+      },
+      db
+    );
+    await auditService.log(
+      { userId, action: 'deposit.close_early', entity: 'deposit', entityId: locked.id, details: { payout: final } },
+      db
+    );
     return { ...quote, payout: final };
   });
 }
@@ -238,7 +346,13 @@ export const findProduct = (id) => depositModel.findProduct(id);
 export async function quoteProduct(productId, amount) {
   const product = await depositModel.findProduct(productId);
   if (!product) return null;
-  const r = projectIncome({ amount, ratePercent: Number(product.rate_percent), termMonths: product.term_months, capitalization: product.capitalization, openedDate: await bankDate() });
+  const r = projectIncome({
+    amount,
+    ratePercent: Number(product.rate_percent),
+    termMonths: product.term_months,
+    capitalization: product.capitalization,
+    openedDate: await bankDate()
+  });
   return { income: r.total, total: r.maturityAmount, currency: product.currency };
 }
 
@@ -248,5 +362,9 @@ export async function getWithProgress(userId, id) {
   const opened = String(deposit.opened_date).slice(0, 10);
   const total = daysBetween(opened, String(deposit.maturity_date).slice(0, 10));
   const passed = deposit.status === 'active' ? daysBetween(opened, await bankDate()) : total;
-  return { deposit, progress: Math.max(0, Math.min(100, Math.round((passed / total) * 100))), daysLeft: Math.max(0, total - passed) };
+  return {
+    deposit,
+    progress: Math.max(0, Math.min(100, Math.round((passed / total) * 100))),
+    daysLeft: Math.max(0, total - passed)
+  };
 }

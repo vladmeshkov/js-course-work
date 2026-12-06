@@ -6,7 +6,12 @@ import * as ratesModel from './rates.model.js';
 const FOREIGN = ['USD', 'EUR', 'RUB', 'CNY'];
 
 // Курсы по умолчанию, если API Нацбанка недоступен (учебные значения)
-const FALLBACK = { USD: { rate: 3.275, scale: 1 }, EUR: { rate: 3.812, scale: 1 }, RUB: { rate: 3.59, scale: 100 }, CNY: { rate: 4.6, scale: 10 } };
+const FALLBACK = {
+  USD: { rate: 3.275, scale: 1 },
+  EUR: { rate: 3.812, scale: 1 },
+  RUB: { rate: 3.59, scale: 100 },
+  CNY: { rate: 4.6, scale: 10 }
+};
 
 /**
  * Загружает официальные курсы с api.nbrb.by. Если API недоступен, записывает запасные значения.
@@ -17,7 +22,9 @@ export async function refreshRates(fetchFn = fetch) {
   let rates = null;
   let source = 'fallback';
   try {
-    const response = await fetchFn('https://api.nbrb.by/exrates/rates?periodicity=0', { signal: AbortSignal.timeout(5000) });
+    const response = await fetchFn('https://api.nbrb.by/exrates/rates?periodicity=0', {
+      signal: AbortSignal.timeout(5000)
+    });
     if (response.ok) {
       const list = await response.json();
       const found = {};
@@ -49,7 +56,11 @@ async function currentRates(db = pool) {
   const rows = await ratesModel.latestWithSpreads(db);
   const map = new Map([['BYN', { perUnit: 1, buyPercent: 0, sellPercent: 0 }]]);
   for (const r of rows) {
-    map.set(r.currency, { perUnit: Number(r.rate) / r.scale, buyPercent: Number(r.buy_percent), sellPercent: Number(r.sell_percent) });
+    map.set(r.currency, {
+      perUnit: Number(r.rate) / r.scale,
+      buyPercent: Number(r.buy_percent),
+      sellPercent: Number(r.sell_percent)
+    });
   }
   return map;
 }

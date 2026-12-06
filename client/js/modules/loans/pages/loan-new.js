@@ -139,7 +139,8 @@ export default async function page({ query, navigate }) {
           for (const id of ['loan-pmt', 'loan-over', 'loan-total']) byId(id).textContent = EMPTY;
           byId('loan-count').textContent = '';
           byId('loan-ratio').textContent = '';
-          hint.textContent = Object.values(data.errors ?? {}).join('. ') || 'Введите сумму и срок, график появится здесь.';
+          hint.textContent =
+            Object.values(data.errors ?? {}).join('. ') || 'Введите сумму и срок, график появится здесь.';
           hint.hidden = false;
           return;
         }
@@ -159,16 +160,19 @@ export default async function page({ query, navigate }) {
         });
         more.hidden = data.rows.length <= PREVIEW_ROWS;
         more.textContent = showAll ? 'Свернуть' : 'Показать весь график';
-        byId('loan-count').textContent = showAll ? `все ${data.rows.length}` : `первые ${Math.min(PREVIEW_ROWS, data.rows.length)} из ${data.rows.length}`;
+        byId('loan-count').textContent = showAll
+          ? `все ${data.rows.length}`
+          : `первые ${Math.min(PREVIEW_ROWS, data.rows.length)} из ${data.rows.length}`;
         const first = data.rows[0].total;
         byId('loan-pmt').textContent = formatAmount(first);
-        byId('loan-pmt-label').textContent = f.scheduleType.value === 'annuity' ? 'Платёж в месяц' : 'Первый платёж, дальше меньше';
+        byId('loan-pmt-label').textContent =
+          f.scheduleType.value === 'annuity' ? 'Платёж в месяц' : 'Первый платёж, дальше меньше';
         byId('loan-over').textContent = `${formatAmount(data.overpay)} BYN`;
         byId('loan-total').textContent = `${formatAmount(data.total)} BYN`;
         const income = num(f.income.value);
         const ratio = byId('loan-ratio');
         if (income > 0) {
-          const share = Math.round(first / 100 / income * 100);
+          const share = Math.round((first / 100 / income) * 100);
           ratio.textContent = `${share}% дохода уйдёт на платёж. ${share <= 40 ? 'Это в пределах нормы банка.' : 'Банк одобряет, если не больше 40%.'}`;
           ratio.className = `talon__ratio ${share <= 40 ? 'is-ok' : 'is-bad'}`;
         } else {
@@ -188,16 +192,26 @@ export default async function page({ query, navigate }) {
         table.classList.add('is-pending');
         summary.classList.add('is-pending');
         try {
-          const data = await api.get('/loans/calc', { product: product.id, amount: f.amount.value, term: f.termMonths.value, type: f.scheduleType.value });
+          const data = await api.get('/loans/calc', {
+            product: product.id,
+            amount: f.amount.value,
+            term: f.termMonths.value,
+            type: f.scheduleType.value
+          });
           if (mine === requestNo) render(data);
-        } catch { /* расчёт необязателен: заявку можно отправить и без него */ }
+        } catch {
+          /* расчёт необязателен: заявку можно отправить и без него */
+        }
         if (mine === requestNo) {
           table.classList.remove('is-pending');
           summary.classList.remove('is-pending');
         }
       }
 
-      const schedule = (delay) => { clearTimeout(timer); timer = setTimeout(update, delay); };
+      const schedule = (delay) => {
+        clearTimeout(timer);
+        timer = setTimeout(update, delay);
+      };
 
       function sync() {
         const a = num(f.amount.value);
@@ -205,13 +219,32 @@ export default async function page({ query, navigate }) {
         if (isFinite(num(f.termMonths.value))) termRange.value = num(f.termMonths.value);
       }
 
-      amountRange.addEventListener('input', () => { f.amount.value = `${amountRange.value},00`; schedule(150); });
-      termRange.addEventListener('input', () => { f.termMonths.value = termRange.value; schedule(150); });
-      more.addEventListener('click', () => { showAll = !showAll; if (last) render(last); });
-      f.income.addEventListener('input', () => { if (last) render(last); });
-      form.addEventListener('change', (e) => { if (e.target.name === 'scheduleType') { clearTimeout(timer); update(); } });
+      amountRange.addEventListener('input', () => {
+        f.amount.value = `${amountRange.value},00`;
+        schedule(150);
+      });
+      termRange.addEventListener('input', () => {
+        f.termMonths.value = termRange.value;
+        schedule(150);
+      });
+      more.addEventListener('click', () => {
+        showAll = !showAll;
+        if (last) render(last);
+      });
+      f.income.addEventListener('input', () => {
+        if (last) render(last);
+      });
+      form.addEventListener('change', (e) => {
+        if (e.target.name === 'scheduleType') {
+          clearTimeout(timer);
+          update();
+        }
+      });
       ['amount', 'termMonths'].forEach((name) => {
-        f[name].addEventListener('input', () => { sync(); schedule(250); });
+        f[name].addEventListener('input', () => {
+          sync();
+          schedule(250);
+        });
       });
       sync();
       update();
@@ -221,6 +254,9 @@ export default async function page({ query, navigate }) {
         await navigate(`/loans/applications/${result.id}`);
       });
     },
-    cleanup() { clearTimeout(timer); requestNo += 1; }
+    cleanup() {
+      clearTimeout(timer);
+      requestNo += 1;
+    }
   };
 }

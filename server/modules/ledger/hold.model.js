@@ -10,7 +10,11 @@
  * @returns {Promise<number>} id холда
  */
 export async function create(db, { accountId, amount, intentId = null }) {
-  const { insertId } = await db.query('INSERT INTO holds (account_id, amount, intent_id) VALUES (?, ?, ?)', [accountId, amount, intentId]);
+  const { insertId } = await db.query('INSERT INTO holds (account_id, amount, intent_id) VALUES (?, ?, ?)', [
+    accountId,
+    amount,
+    intentId
+  ]);
   return insertId;
 }
 
@@ -21,7 +25,10 @@ export async function close(db, id, status) {
 
 /** Закрывает активный холд заявки на перевод клиенту банка. */
 export async function closeForIntent(db, intentId, status) {
-  await db.query("UPDATE holds SET status = ?, closed_at = UTC_TIMESTAMP(3) WHERE intent_id = ? AND status = 'active'", [status, intentId]);
+  await db.query(
+    "UPDATE holds SET status = ?, closed_at = UTC_TIMESTAMP(3) WHERE intent_id = ? AND status = 'active'",
+    [status, intentId]
+  );
 }
 
 /** Привязывает холд к документу, которым проведено списание. */

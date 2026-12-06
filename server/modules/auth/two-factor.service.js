@@ -41,7 +41,10 @@ function newRecoveryCodes() {
   });
 }
 
-const normalizeCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normalizeCode = (code) =>
+  String(code ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
 
 /**
  * Подтверждает настройку кодом из приложения и включает 2FA.
@@ -53,19 +56,34 @@ const normalizeCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0
  */
 export async function checkPassword(user, password) {
   const fresh = await userModel.findById(user.id);
-  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash))) throw new ValidationError({ password: 'Неверный пароль' });
+  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash)))
+    throw new ValidationError({ password: 'Неверный пароль' });
 }
 
 export async function confirmSetup(user, secret, code) {
   if (user.totp_enabled) throw new BusinessError('Двухфакторная защита уже включена');
   const step = verify(secret, code);
-  if (step === null) throw new ValidationError({ code: 'Неверный код. Проверьте время на телефоне и попробуйте ещё раз' });
+  if (step === null)
+    throw new ValidationError({ code: 'Неверный код. Проверьте время на телефоне и попробуйте ещё раз' });
   const codes = newRecoveryCodes();
   await withTransaction(async (db) => {
     await twoFactorModel.enable(db, user.id, encrypt(secret), step);
-    await twoFactorModel.replaceRecoveryCodes(db, user.id, codes.map((c) => lookupHash(normalizeCode(c))));
+    await twoFactorModel.replaceRecoveryCodes(
+      db,
+      user.id,
+      codes.map((c) => lookupHash(normalizeCode(c)))
+    );
     await auditService.log({ userId: user.id, action: '2fa.enable', entity: 'user', entityId: user.id }, db);
-    await notificationService.notify(user.id, { type: 'security', title: 'Включена двухфакторная защита', body: 'Вход в кабинет теперь требует код из приложения-аутентификатора.', link: '/security' }, db);
+    await notificationService.notify(
+      user.id,
+      {
+        type: 'security',
+        title: 'Включена двухфакторная защита',
+        body: 'Вход в кабинет теперь требует код из приложения-аутентификатора.',
+        link: '/security'
+      },
+      db
+    );
   });
   return codes;
 }
@@ -77,7 +95,9 @@ export async function confirmSetup(user, secret, code) {
 export async function verifyLogin(userId, code) {
   const user = await userModel.findById(userId);
   if (!user || !user.totp_enabled) return false;
-  const step = verify(decrypt(user.totp_secret_enc), code, { lastStep: user.totp_last_step === null ? null : Number(user.totp_last_step) });
+  const step = verify(decrypt(user.totp_secret_enc), code, {
+    lastStep: user.totp_last_step === null ? null : Number(user.totp_last_step)
+  });
   if (step !== null) {
     // условие step > last защищает от гонки двух одновременных входов с одним кодом
     return twoFactorModel.acceptStep(userId, step);
@@ -86,7 +106,12 @@ export async function verifyLogin(userId, code) {
   if (!hash || normalizeCode(code).length < 8) return false;
   if (await twoFactorModel.useRecoveryCode(userId, hash)) {
     await auditService.log({ userId, action: '2fa.recovery_used', entity: 'user', entityId: userId });
-    await notificationService.notify(userId, { type: 'security', title: 'Вход по резервному коду', body: 'Использован один из резервных кодов. Проверьте, что это были вы.', link: '/security' });
+    await notificationService.notify(userId, {
+      type: 'security',
+      title: 'Вход по резервному коду',
+      body: 'Использован один из резервных кодов. Проверьте, что это были вы.',
+      link: '/security'
+    });
     return true;
   }
   return false;
@@ -101,16 +126,25 @@ export async function disable(user, password, code) {
   if (await isMandatoryFor(fresh)) {
     throw new BusinessError('Для сотрудников банка двухфакторная защита обязательна, отключить её нельзя');
   }
-  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash))) throw new ValidationError({ password: 'Неверный пароль' });
+  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash)))
+    throw new ValidationError({ password: 'Неверный пароль' });
   if (!(await verifyLogin(user.id, code))) throw new ValidationError({ code: 'Неверный код' });
   await withTransaction(async (db) => {
     await twoFactorModel.disable(db, user.id);
     await twoFactorModel.replaceRecoveryCodes(db, user.id, []);
     await auditService.log({ userId: user.id, action: '2fa.disable', entity: 'user', entityId: user.id }, db);
-    await notificationService.notify(user.id, { type: 'security', title: 'Двухфакторная защита отключена', body: 'Если это были не вы, срочно смените пароль и обратитесь в банк.', link: '/security' }, db);
+    await notificationService.notify(
+      user.id,
+      {
+        type: 'security',
+        title: 'Двухфакторная защита отключена',
+        body: 'Если это были не вы, срочно смените пароль и обратитесь в банк.',
+        link: '/security'
+      },
+      db
+    );
   });
 }
-
 
 /** Обязательна ли двухфакторная защита пользователю: для сотрудников, если это включено в настройках. */
 export async function isMandatoryFor(user) {

@@ -24,13 +24,26 @@ export async function submit(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,50' });
   const result = await transferService.createTransfer(req.user.id, {
-    kind, amount, comment: req.body.comment,
-    fromAccountId: Number(req.body.fromAccountId), toAccountId: Number(req.body.toAccountId), toIban: req.body.toIban
+    kind,
+    amount,
+    comment: req.body.comment,
+    fromAccountId: Number(req.body.fromAccountId),
+    toAccountId: Number(req.body.toAccountId),
+    toIban: req.body.toIban
   });
-  const base = { id: result.intent.id, fromAccountId: result.intent.from_account_id, review: Boolean(result.review), executed: Boolean(result.executed) };
+  const base = {
+    id: result.intent.id,
+    fromAccountId: result.intent.from_account_id,
+    review: Boolean(result.review),
+    executed: Boolean(result.executed)
+  };
   if (result.review || result.executed) return res.status(201).json({ ...base, sentTo: null, demoCode: null });
   // код уходит письмом на почту клиента; без настроенной почты в учебной версии он показывается на экране
-  const { sentTo, demoCode } = await deliverCode(req, { intentId: result.intent.id, code: result.otpCode, label: 'подтверждения перевода' });
+  const { sentTo, demoCode } = await deliverCode(req, {
+    intentId: result.intent.id,
+    code: result.otpCode,
+    label: 'подтверждения перевода'
+  });
   res.status(201).json({ ...base, sentTo, demoCode });
 }
 
@@ -40,7 +53,14 @@ const loadIntent = (req) => transferService.getIntent(req.user.id, req.params.id
 export async function showConfirm(req, res) {
   const { intent, from, to } = await loadIntent(req);
   res.json({
-    intent: { id: intent.id, status: intent.status, amount: intent.amount, fee: intent.fee, comment: intent.comment, fromAccountId: intent.from_account_id },
+    intent: {
+      id: intent.id,
+      status: intent.status,
+      amount: intent.amount,
+      fee: intent.fee,
+      comment: intent.comment,
+      fromAccountId: intent.from_account_id
+    },
     from: { id: from.id, iban: from.iban, currency: from.currency },
     to: { id: to.id, iban: to.iban, currency: to.currency },
     demoCode: demoCodeFor(req, intent.id)

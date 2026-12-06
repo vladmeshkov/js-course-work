@@ -5,7 +5,9 @@ import { formatAmount, dmy } from '../../../lib/format.js';
 import { accountOptions, feeNote } from '../payments-ui.js';
 
 export default async function page({ params, query, navigate, refreshSession }) {
-  const { provider, icon, form, accounts, history } = await api.get(`/payments/pay/${params.providerId}`, { template: query.template });
+  const { provider, icon, form, accounts, history } = await api.get(`/payments/pay/${params.providerId}`, {
+    template: query.template
+  });
   return {
     title: provider.name,
     body: html`${crumbs([['Главная', '/cabinet'], ['Платежи', '/payments/catalog'], [provider.category_name, `/payments/catalog/${provider.category_id}`], provider.name])}

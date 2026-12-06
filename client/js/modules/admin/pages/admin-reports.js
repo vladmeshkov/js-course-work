@@ -7,7 +7,8 @@ import { documentLabel } from '../../../lib/labels.js';
 
 const CURRENCIES = ['BYN', 'USD', 'EUR', 'RUB', 'CNY'];
 
-const csvHref = (trial, currency) => `/api/admin/reports/trial.csv${query({ from: trial.from, to: trial.to, currency })}`;
+const csvHref = (trial, currency) =>
+  `/api/admin/reports/trial.csv${query({ from: trial.from, to: trial.to, currency })}`;
 
 /** Ведомость, показатели портфеля и операции: всё, что обновляется при смене периода. */
 function report({ trial, portfolio, currency }) {
@@ -82,7 +83,10 @@ export default async function page({ query: params }) {
         form.elements.from.value = result.trial.from;
         form.elements.to.value = result.trial.to;
         root.querySelector('#csv-link').setAttribute('href', csvHref(result.trial, result.currency));
-        replaceUrl('/admin/reports', query({ from: result.trial.from, to: result.trial.to, currency: result.currency }));
+        replaceUrl(
+          '/admin/reports',
+          query({ from: result.trial.from, to: result.trial.to, currency: result.currency })
+        );
       });
     }
   };

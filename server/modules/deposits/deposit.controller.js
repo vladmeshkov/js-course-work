@@ -17,8 +17,13 @@ export async function index(req, res) {
 export async function showNew(req, res) {
   const product = await depositService.findProduct(Number(req.query.product));
   if (!product) throw new AppError('Вклад не найден', 404);
-  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: product.currency }))
-    .map((a) => ({ id: a.id, title: a.title, iban: a.iban, balance: a.balance, currency: a.currency }));
+  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: product.currency })).map((a) => ({
+    id: a.id,
+    title: a.title,
+    iban: a.iban,
+    balance: a.balance,
+    currency: a.currency
+  }));
   const products = (await depositService.listProducts()).filter((p) => p.currency === product.currency);
   res.json({ product, products, accounts });
 }
@@ -36,7 +41,9 @@ export async function create(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 1000,00' });
   const deposit = await depositService.openDeposit(req.user.id, {
-    productId: Number(req.body.productId), sourceAccountId: Number(req.body.sourceAccountId), amount
+    productId: Number(req.body.productId),
+    sourceAccountId: Number(req.body.sourceAccountId),
+    amount
   });
   res.status(201).json({ id: deposit.id });
 }

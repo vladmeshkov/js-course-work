@@ -10,6 +10,10 @@ export function bindChoiceForm(form, handler) {
   if (!form) return;
   const buttons = [...form.querySelectorAll('button[data-choice]')];
   let choice = buttons[0]?.dataset.choice;
-  buttons.forEach((button) => button.addEventListener('click', () => { choice = button.dataset.choice; }));
+  buttons.forEach((button) =>
+    button.addEventListener('click', () => {
+      choice = button.dataset.choice;
+    })
+  );
   bindForm(form, (data) => handler(data, choice, form));
 }

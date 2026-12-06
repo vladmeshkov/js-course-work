@@ -55,7 +55,7 @@ def move(d, num):
     while nxt < len(els) and els[nxt].tag == qn('w:p') and not text_of(els[nxt]).strip():
         nxt += 1
     if nxt >= len(els) or not (is_plain(els[nxt]) or els[nxt].find('.//' + qn('w:drawing')) is not None):
-        return False                     # описание – последний абзац подраздела: после переноса подраздел кончался бы рисунком
+        return False                     # описание - последний абзац подраздела: после переноса подраздел кончался бы рисунком
     lead = pic - 1
     while lead > 0 and els[lead].tag == qn('w:p') and not text_of(els[lead]).strip():
         lead -= 1
@@ -103,7 +103,7 @@ def add_text(d, num, texts):
             kn.getparent().remove(kn)
         ppr = p.find(qn('w:pPr'))
         if ppr is not None and ppr.find(qn('w:numPr')) is not None:
-            # после элемента списка дописанный абзац – обычный текст: без маркера и с отступом первой строки 1,25 см
+            # после элемента списка дописанный абзац - обычный текст: без маркера и с отступом первой строки 1,25 см
             for el in ppr.findall(qn('w:numPr')) + ppr.findall(qn('w:ind')) + ppr.findall(qn('w:pStyle')):
                 ppr.remove(el)
             ind = docx.oxml.OxmlElement('w:ind'); ind.set(qn('w:firstLine'), '709'); ppr.append(ind)
@@ -292,7 +292,7 @@ def fix_refs(d):
         src = els[k]
         if not ref.search(text_of(src)):
             continue
-        if num in INTRO:                 # вводный абзац остаётся без ссылки, ссылка – в конце абзаца перед рисунком
+        if num in INTRO:                 # вводный абзац остаётся без ссылки, ссылка - в конце абзаца перед рисунком
             set_text(src, INTRO[num][0])
             set_text(els[last], text_of(els[last]).rstrip() + ' ' + INTRO[num][1])
             continue

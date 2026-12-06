@@ -40,7 +40,7 @@ REF = {
 }
 
 
-# ---------- формулы (OMML) ----------
+# формулы (OMML)
 def r(t):
     t = t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
     return f'<m:r><m:t xml:space="preserve">{t}</m:t></m:r>'

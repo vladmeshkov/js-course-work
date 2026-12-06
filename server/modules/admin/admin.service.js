@@ -15,12 +15,23 @@ export async function setBlocked(adminId, userId, blocked) {
   const user = await userModel.findById(userId);
   if (!user) throw new AppError('Пользователь не найден', 404);
   await userModel.setStatus(userId, blocked ? 'blocked' : 'active');
-  await auditService.log({ userId: adminId, action: blocked ? 'user.block' : 'user.unblock', entity: 'user', entityId: userId, details: { login: user.login } });
+  await auditService.log({
+    userId: adminId,
+    action: blocked ? 'user.block' : 'user.unblock',
+    entity: 'user',
+    entityId: userId,
+    details: { login: user.login }
+  });
 }
 
 /** Создание учётной записи сотрудника. Клиенты регистрируются сами. */
 export async function createStaff(adminId, { login, password, roleCode }) {
-  const values = { login: String(login ?? '').trim().toLowerCase(), password };
+  const values = {
+    login: String(login ?? '')
+      .trim()
+      .toLowerCase(),
+    password
+  };
   const errors = check(values, { login: [rules.login], password: [rules.password] });
   const role = (await listRoles()).find((r) => r.code === roleCode);
   if (!role || role.code === 'client') errors.roleCode = 'Выберите роль сотрудника';
@@ -29,7 +40,16 @@ export async function createStaff(adminId, { login, password, roleCode }) {
   const passwordHash = await hashPassword(password);
   return withTransaction(async (db) => {
     const id = await userModel.create(db, { login: values.login, passwordHash, roleCode });
-    await auditService.log({ userId: adminId, action: 'user.create', entity: 'user', entityId: id, details: { login: values.login, role: roleCode } }, db);
+    await auditService.log(
+      {
+        userId: adminId,
+        action: 'user.create',
+        entity: 'user',
+        entityId: id,
+        details: { login: values.login, role: roleCode }
+      },
+      db
+    );
     return id;
   });
 }
@@ -40,9 +60,16 @@ export async function changeRole(adminId, userId, roleCode) {
   if (!role) throw new ValidationError({ roleCode: 'Выберите роль' });
   const user = await userModel.findById(userId);
   if (!user) throw new AppError('Пользователь не найден', 404);
-  if ((user.role_code === 'client') !== (roleCode === 'client')) throw new BusinessError('Клиента нельзя сделать сотрудником и наоборот');
+  if ((user.role_code === 'client') !== (roleCode === 'client'))
+    throw new BusinessError('Клиента нельзя сделать сотрудником и наоборот');
   await userModel.setRole(userId, roleCode);
-  await auditService.log({ userId: adminId, action: 'user.role', entity: 'user', entityId: userId, details: { from: user.role_code, to: roleCode } });
+  await auditService.log({
+    userId: adminId,
+    action: 'user.role',
+    entity: 'user',
+    entityId: userId,
+    details: { from: user.role_code, to: roleCode }
+  });
 }
 
 /** Журнал аудита с фильтрами. */

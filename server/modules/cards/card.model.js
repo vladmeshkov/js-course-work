@@ -44,8 +44,10 @@ export async function setStatus(db, id, status) {
 }
 
 export async function setLimits(db, id, l) {
-  await db.query('UPDATE cards SET per_op_limit = ?, daily_limit = ?, monthly_limit = ?, online_enabled = ? WHERE id = ?',
-    [l.perOp, l.daily, l.monthly, l.online, id]);
+  await db.query(
+    'UPDATE cards SET per_op_limit = ?, daily_limit = ?, monthly_limit = ?, online_enabled = ? WHERE id = ?',
+    [l.perOp, l.daily, l.monthly, l.online, id]
+  );
 }
 
 export async function spent(db, cardId, fromDate, toDate) {
@@ -65,6 +67,8 @@ export async function insertOperation(db, o) {
 
 export async function recentOperations(cardId, limit = 20, db = { query }) {
   const { rows } = await db.query(
-    'SELECT amount, online, place, bank_date FROM card_operations WHERE card_id = ? ORDER BY id DESC LIMIT ?', [cardId, limit]);
+    'SELECT amount, online, place, bank_date FROM card_operations WHERE card_id = ? ORDER BY id DESC LIMIT ?',
+    [cardId, limit]
+  );
   return rows;
 }

@@ -36,7 +36,7 @@ class Sheet:
     def line(self, pts, w=1.1, arrow=False, dash=False):
         d = ' '.join(f'{"M" if i == 0 else "L"}{x:.2f},{y:.2f}' for i, (x, y) in enumerate(pts))
         self.add(f'<path d="{d}" fill="none" stroke="#000" stroke-width="{w}"{" stroke-dasharray=\"3 2\"" if dash else ""}/>')
-        if arrow:  # линия доводится до основания стрелки, сама стрелка – залитый треугольник
+        if arrow:  # линия доводится до основания стрелки, сама стрелка - залитый треугольник
             (x1, y1), (x2, y2) = pts[-2], pts[-1]
             L = math.hypot(x2 - x1, y2 - y1) or 1
             self.v.poly(pts[:-1] + [(x2 - (x2 - x1) / L * self.arrow[0] * 0.9, y2 - (y2 - y1) / L * self.arrow[0] * 0.9)], sw=w)
@@ -101,7 +101,7 @@ class Sheet:
         print(name)
 
 
-# ------------------------------------------------------------------ рамка, линейка и штамп из образцов пользователя
+# рамка, линейка и штамп из PDF-образцов
 PT = 25.4 / 72
 
 
@@ -155,15 +155,15 @@ def stamp_text(s, x, top, t, size, font='Arial', bold=False, italic=False, ancho
     s.text(x, top + size * 0.55, t, size=size, bold=bold, italic=italic, font=font, anchor=anchor)
 
 
-# ------------------------------------------------------------------ чертёж 1: IDEF0, декомпозиция A0
-REF_IDEF = os.path.join(KURS, 'src', 'ref-idef0.pdf')       # образец пользователя (экспорт из Visio)
+# чертёж 1: IDEF0, декомпозиция A0
+REF_IDEF = os.path.join(KURS, 'src', 'ref-idef0.pdf')       # образец (экспорт из Visio)
 REF_ALG = os.path.join(KURS, 'src', 'ref-algoritm.pdf')
 
 
 def idef0():
     s = Sheet(840, 597)
     s.arrow = (4.2, 2.1)
-    # рамка 20..836 x 8..592, графа 26, линейки 01–13 и A–L, основная надпись 651..836 x 537..592 – из образца
+    # рамка 20..836 x 8..592, графа 26, линейки 01-13 и A-L, основная надпись 651..836 x 537..592 - из образца
     keep = lambda x0, t, x1, b: b <= 52 or x1 <= 34 or (x0 >= 645 and t >= 530)
     var = lambda w: (715 <= w['x0'] <= 790 and 555 <= w['top'] <= 571) or (665 <= w['x0'] <= 700 and 560 <= w['top'] <= 571)
     template(s, REF_IDEF, keep, var)
@@ -227,7 +227,7 @@ def idef0():
     for k, t in enumerate(['Зачисленные кредитные средства', 'Сведения для кредитного регистра']):
         yy = T(4) + 12 + k * 16
         s.line([(R(4), yy), (820, yy)], arrow=True); lab(818, yy - 4.5, t, 'end')
-    # механизмы снизу: программное средство и кредитный специалист – ко всем блокам, кредитный регистр – к A2
+    # механизмы снизу: программное средство и кредитный специалист - ко всем блокам, кредитный регистр - к A2
     ylab, y1, y2 = 559, 507, 522
     xs_ps, xs_sp = [125, 245, 365, 485, 605], [145, 260, 385, 505, 625]
     lab(125, ylab, 'Программное\nсредство ДБО', 'middle')
@@ -245,8 +245,8 @@ def idef0():
     s.save('chertezh-1-idef0')
 
 
-# ------------------------------------------------------------------ чертёж 2: схема алгоритма на сетке
-CW, RH, GX, GY = 45, 30, 45, 44       # сетка образца: колонки 01–17 по 45 мм, строки A–R по 30 мм
+# чертёж 2: схема алгоритма на сетке
+CW, RH, GX, GY = 45, 30, 45, 44       # сетка образца: колонки 01-17 по 45 мм, строки A-R по 30 мм
 cx = lambda c: GX + (c - 0.5) * CW
 cy = lambda r: GY + (r - 0.5) * RH
 LW, BW = 0.76, 0.79                   # линии связи и контуры блоков, как в образце
@@ -272,7 +272,7 @@ def algorithm():
         x0, y0 = GX + (c - 1) * CW, GY + (r - 1) * RH      # клетка
         w, h = (CW, 17.5) if kind == 'term' else (CW, RH)
         if kind == 'term':
-            y0 = y0 + RH - h if r == 1 else y0             # «Начало» прижато к низу клетки, «Конец» – к верху
+            y0 = y0 + RH - h if r == 1 else y0             # «Начало» прижато к низу клетки, «Конец» - к верху
         if kind == 'con':
             R_ = 7.8; xc = x0 + CW / 2; yc = y0 + RH - R_ - 0.4 if r == 1 else y0 + RH / 2
             N[key] = (xc, yc, 2 * R_, 2 * R_, kind)
@@ -297,7 +297,7 @@ def algorithm():
         code = f'{"ABCDEFGHIJKLMNOPQR"[r - 1]}{c:02d}'
         if kind == 'dec':                                   # у ромба код в углу клетки
             s.rect(x0, y0, 12.2, 4.5, sw=0, fill='#fff'); s.text(x0 + 2.3, y0 + 2.25, code, size=4.23, bold=True)
-        else:                                               # у остальных – на верхней границе блока
+        else:                                               # у остальных - на верхней границе блока
             s.rect(x0 - 0.5, y0 - 2.3, 12.2, 4.5, sw=0, fill='#fff'); s.text(x0 + 1.7, y0, code, size=4.23, bold=True)
 
     bottom = lambda k: (N[k][0], N[k][1] + N[k][3] / 2)
@@ -356,7 +356,7 @@ def algorithm():
     for i in range(6):
         node(f'y{i + 1}', 'con', 12 + i, 1, str(i + 1))
     node('end', 'term', 16, 7, 'Конец')
-    lvl = [cy(2), cy(3), cy(4), cy(5), cy(6)]          # уровни слияния в строках B–F
+    lvl = [cy(2), cy(3), cy(4), cy(5), cy(6)]          # уровни слияния в строках B-F
     drops = [GX + 11.5 * CW + CW / 2, GX + 13 * CW, GX + 14 * CW, GX + 15 * CW, cx(16)]
     s.line([bottom('y1'), (N['y1'][0], lvl[0]), (N['y2'][0], lvl[0]), bottom('y2')], w=LW)
     for k in range(1, 5):
@@ -367,7 +367,7 @@ def algorithm():
     s.save('chertezh-2-algoritm')
 
 
-# ------------------------------------------------------------------ плакаты 5.3 (по образцам пользователя)
+# плакаты 5.3 (по образцам)
 # Размеры и шрифты сняты с плакатов прошлого года (экспорт Visio): заголовок Calibri полужирный 21,87 мм
 # по центру x = 429,8, бордовая линия на y = 34, рамка с тенью, подписи Arial, синие рамки рисунков.
 FRAME_RED, BLUE = '#923932', '#3465A4'

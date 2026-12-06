@@ -22,7 +22,10 @@
     "test": "vitest run",
     "db:demo": "node --env-file=.env tools/demo-data.js",
     "staff2fa:off": "node --env-file=.env tools/staff-2fa.js off",
-    "staff2fa:on": "node --env-file=.env tools/staff-2fa.js on"
+    "staff2fa:on": "node --env-file=.env tools/staff-2fa.js on",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -36,6 +39,10 @@
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "vitest": "^5.0.3"
   }
 }

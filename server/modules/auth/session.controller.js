@@ -9,8 +9,13 @@ export async function get(req, res) {
   res.json({
     csrfToken: req.session.csrfToken,
     user: u && {
-      id: u.id, login: u.login, roleCode: u.role_code, roleName: u.role_name, permissions: u.permissions,
-      totpEnabled: u.totp_enabled, notifyEmail: u.notify_email
+      id: u.id,
+      login: u.login,
+      roleCode: u.role_code,
+      roleName: u.role_name,
+      permissions: u.permissions,
+      totpEnabled: u.totp_enabled,
+      notifyEmail: u.notify_email
     },
     nav: navFor(u),
     unread: u ? await notificationService.unreadCount(u.id) : 0

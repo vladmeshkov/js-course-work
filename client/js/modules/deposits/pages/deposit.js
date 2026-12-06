@@ -23,9 +23,13 @@ export default async function page({ params }) {
     <div><dt>Начислено процентов</dt><dd>${formatAmount(deposit.interest_total)} ${deposit.currency}</dd></div>
     <div><dt>Проценты</dt><dd>${deposit.capitalization ? 'прибавляются к вкладу' : 'выплачиваются на счёт'}</dd></div>
   </dl>
-  ${active ? (deposit.revocable
-    ? html`<a class="btn btn--ghost" href="/deposits/${deposit.id}/close">Закрыть досрочно</a>`
-    : html`<span class="muted2">Вклад безотзывный: досрочное закрытие невозможно.</span>`) : ''}
+  ${
+    active
+      ? deposit.revocable
+        ? html`<a class="btn btn--ghost" href="/deposits/${deposit.id}/close">Закрыть досрочно</a>`
+        : html`<span class="muted2">Вклад безотзывный: досрочное закрытие невозможно.</span>`
+      : ''
+  }
 </section>`
   };
 }

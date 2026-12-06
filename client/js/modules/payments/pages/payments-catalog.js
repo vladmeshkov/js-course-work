@@ -5,7 +5,10 @@ import { formatAmount } from '../../../lib/format.js';
 import { servicesWord } from '../payments-ui.js';
 
 export default async function page({ query, navigate }) {
-  const { categories, found, q, popular, templates, autopayments } = await api.get('/payments/catalog', { q: query.q, city: query.city });
+  const { categories, found, q, popular, templates, autopayments } = await api.get('/payments/catalog', {
+    q: query.q,
+    city: query.city
+  });
   return {
     title: 'Каталог платежей',
     body: html`${crumbs([['Главная', '/cabinet'], 'Платежи'])}
@@ -16,16 +19,21 @@ export default async function page({ query, navigate }) {
     <input id="find" name="q" value="${q}" placeholder="Квартплата, МТС, налог" autocomplete="off">
   </form>
 </div>
-${q ? html`<section class="panel pay-found">
+${
+  q
+    ? html`<section class="panel pay-found">
     ${found.map((p) => html`<a class="pay-row" href="/payments/pay/${p.id}"><span><b>${p.name}</b><small>${p.category_name}</small></span><span class="pay-row__go">→</span></a>`)}
     ${found.length ? '' : html`<div class="pay-empty">Такой услуги нет в каталоге. Попробуйте другое слово.</div>`}
-  </section>` : html`
+  </section>`
+    : html`
 <section class="cat-grid">
-  ${categories.map((c, i) => html`<a class="cat-tile cat-tile--${i + 1}" href="/payments/catalog/${c.id}">
+  ${categories.map(
+    (c, i) => html`<a class="cat-tile cat-tile--${i + 1}" href="/payments/catalog/${c.id}">
       <span class="cat-tile__name">${c.name}</span>
       <span class="cat-tile__hint">${c.count} ${servicesWord(c.count)}</span>
       <img src="/img/3d/${c.icon}.webp" alt="" loading="lazy">
-    </a>`)}
+    </a>`
+  )}
 </section>
 <section class="pay-two">
   <div class="panel pay-two__pop">
@@ -46,7 +54,8 @@ ${q ? html`<section class="panel pay-found">
     })}
     <a class="link" href="/payments">Управлять шаблонами</a>
   </div>
-</section>`}`,
+</section>`
+}`,
     mount(root) {
       root.querySelector('#search-form').addEventListener('submit', (event) => {
         event.preventDefault();

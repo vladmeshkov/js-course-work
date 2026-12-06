@@ -20,13 +20,19 @@ export async function forClient(userId) {
   }
 
   return {
-    client, accounts, totalByn,
+    client,
+    accounts,
+    totalByn,
     operations: await dashboardModel.recentOperations(accounts.map((a) => a.id)),
     cards: await dashboardModel.countCards(client.id),
     deposits: await dashboardModel.depositsSummary(client.id),
     loans: await dashboardModel.loansSummary(client.id),
     nextPayment: await dashboardModel.nextLoanPayment(client.id),
     ...(await dashboardModel.bestRates()),
-    rates: (await settingsService.spreads()).filter((r) => r.rate !== null).sort((a, b) => ['USD', 'EUR', 'RUB', 'CNY'].indexOf(a.currency) - ['USD', 'EUR', 'RUB', 'CNY'].indexOf(b.currency))
+    rates: (await settingsService.spreads())
+      .filter((r) => r.rate !== null)
+      .sort(
+        (a, b) => ['USD', 'EUR', 'RUB', 'CNY'].indexOf(a.currency) - ['USD', 'EUR', 'RUB', 'CNY'].indexOf(b.currency)
+      )
   };
 }

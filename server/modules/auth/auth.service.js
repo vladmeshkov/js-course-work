@@ -19,20 +19,42 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
  * @param {string} [ip]
  */
 export async function register(form, ip) {
-  const f = Object.fromEntries(['lastName', 'firstName', 'patronymic', 'birthDate', 'phone', 'email', 'idNumber', 'passport', 'login', 'password', 'passwordRepeat']
-    .map((k) => [k, text(form[k])]));
+  const f = Object.fromEntries(
+    [
+      'lastName',
+      'firstName',
+      'patronymic',
+      'birthDate',
+      'phone',
+      'email',
+      'idNumber',
+      'passport',
+      'login',
+      'password',
+      'passwordRepeat'
+    ].map((k) => [k, text(form[k])])
+  );
   const values = {
     ...f,
-    lastName: f.lastName.trim(), firstName: f.firstName.trim(), patronymic: f.patronymic.trim(), email: f.email.trim(),
+    lastName: f.lastName.trim(),
+    firstName: f.firstName.trim(),
+    patronymic: f.patronymic.trim(),
+    email: f.email.trim(),
     login: f.login.trim().toLowerCase(),
     idNumber: f.idNumber.trim().toUpperCase(),
     passport: f.passport.trim().toUpperCase(),
     phone: f.phone.replace(/[\s()-]/g, '')
   };
   const errors = check(values, {
-    lastName: [rules.required, rules.maxLength(100)], firstName: [rules.required, rules.maxLength(100)], patronymic: [rules.maxLength(100)],
-    birthDate: [rules.adult], phone: [rules.phone], email: [rules.email, rules.maxLength(254)], password: [rules.password, rules.maxLength(72)],
-    idNumber: [rules.idNumber], passport: [rules.passport],
+    lastName: [rules.required, rules.maxLength(100)],
+    firstName: [rules.required, rules.maxLength(100)],
+    patronymic: [rules.maxLength(100)],
+    birthDate: [rules.adult],
+    phone: [rules.phone],
+    email: [rules.email, rules.maxLength(254)],
+    password: [rules.password, rules.maxLength(72)],
+    idNumber: [rules.idNumber],
+    passport: [rules.passport],
     login: [rules.login]
   });
   if (values.password !== values.passwordRepeat) errors.passwordRepeat = 'Пароли не совпадают';
@@ -48,9 +70,16 @@ export async function register(form, ip) {
   return withTransaction(async (db) => {
     const userId = await userModel.create(db, { login: values.login, passwordHash, roleCode: 'client' });
     const clientId = await clientModel.create(db, {
-      userId, lastName: values.lastName, firstName: values.firstName, patronymic: values.patronymic || null,
-      birthDate: values.birthDate, phone: values.phone, email: values.email || null,
-      idNumberEnc: encrypt(values.idNumber), idNumberHash: idHash, passportEnc: encrypt(values.passport)
+      userId,
+      lastName: values.lastName,
+      firstName: values.firstName,
+      patronymic: values.patronymic || null,
+      birthDate: values.birthDate,
+      phone: values.phone,
+      email: values.email || null,
+      idNumberEnc: encrypt(values.idNumber),
+      idNumberHash: idHash,
+      passportEnc: encrypt(values.passport)
     });
     await auditService.log({ userId, action: 'client.register', entity: 'client', entityId: clientId, ip }, db);
     return { userId, clientId };
@@ -97,12 +126,14 @@ export function hashPassword(password) {
 export const recordSuccessfulLogin = (userId) => userModel.registerSuccessfulLogin(userId);
 
 /** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
-export const recordFailedLogin = (userId) => userModel.registerFailedLogin(userId, config.login.maxAttempts, config.login.lockMinutes);
+export const recordFailedLogin = (userId) =>
+  userModel.registerFailedLogin(userId, config.login.maxAttempts, config.login.lockMinutes);
 
 /** Пользователь, если он не заблокирован и не исчерпал попытки входа, иначе null. */
 export async function findActiveUser(userId) {
   const user = await userModel.findById(userId);
-  if (!user || user.status === 'blocked' || (user.locked_until && new Date(user.locked_until) > new Date())) return null;
+  if (!user || user.status === 'blocked' || (user.locked_until && new Date(user.locked_until) > new Date()))
+    return null;
   return user;
 }
 

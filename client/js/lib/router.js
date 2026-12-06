@@ -16,7 +16,10 @@ let renderId = 0;
 export function register(list) {
   for (const r of list) {
     const names = [];
-    const pattern = r.path.replace(/:(\w+)/g, (_, name) => { names.push(name); return '([^/]+)'; });
+    const pattern = r.path.replace(/:(\w+)/g, (_, name) => {
+      names.push(name);
+      return '([^/]+)';
+    });
     routes.push({ ...r, regex: new RegExp(`^${pattern}/?$`), names });
   }
 }
@@ -69,13 +72,18 @@ function renderHeader(path) {
 
 /** Открывает адрес без перезагрузки страницы. */
 export function navigate(url, { replace = false } = {}) {
-  if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
+  if (replace) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
   return render();
 }
 
 /** После входа возвращает на страницу, которую пользователь открывал до перехода на вход. */
 function rememberReturn(path) {
-  try { sessionStorage.setItem('returnTo', path); } catch { /* без возврата */ }
+  try {
+    sessionStorage.setItem('returnTo', path);
+  } catch {
+    /* без возврата */
+  }
 }
 
 export function takeReturn() {
@@ -127,7 +135,11 @@ async function render() {
     } else {
       const module = await found.route.load();
       page = await module.default({
-        params: found.params, query: Object.fromEntries(url.searchParams), session, navigate, refreshSession
+        params: found.params,
+        query: Object.fromEntries(url.searchParams),
+        session,
+        navigate,
+        refreshSession
       });
     }
   } catch (error) {
@@ -144,7 +156,10 @@ async function render() {
       return render();
     }
     if (error instanceof ApiError) page = errorPage(error.status || 500, error.message);
-    else { console.error(error); page = errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.'); }
+    else {
+      console.error(error);
+      page = errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.');
+    }
   } finally {
     // каждый вызов render делает ровно один busy() и один done(), даже если переход вытеснен другим
     // или перенаправлен (иначе экран загрузки остаётся навсегда)
@@ -171,12 +186,14 @@ async function render() {
     if (!first) main.focus({ preventScroll: true });
     first = false;
   };
-  if (document.startViewTransition && !motion.reducedMotion) await document.startViewTransition(show).updateCallbackDone;
+  if (document.startViewTransition && !motion.reducedMotion)
+    await document.startViewTransition(show).updateCallbackDone;
   else show();
 }
 
 function onClick(event) {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return;
   const a = event.target.closest?.('a[href]');
   if (!a || a.target || a.hasAttribute('download') || a.dataset.native !== undefined) return;
   const href = a.getAttribute('href');
@@ -194,7 +211,9 @@ export async function start() {
       // выход завершается и при ошибке запроса (сессия уже истекла, токен устарел): клиент всё равно сбрасывает состояние
       try {
         await api.post('/logout');
-      } catch { /* сервер уже забыл сессию */ }
+      } catch {
+        /* сервер уже забыл сессию */
+      }
       await refreshSession();
       navigate('/');
     }

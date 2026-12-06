@@ -13,12 +13,15 @@ export default async function page({ query, navigate, refreshSession }) {
 <section class="panel xfer">
 <h1 class="xfer__title">${own ? 'Перевод между своими счетами' : 'Перевод клиенту банка онлайн'}</h1>
 <div class="xfer__perks">
-  ${own ? html`<span>Мгновенно</span><span>Конвертация по курсу банка</span><span>Без комиссии</span>`
-    : html`<span>По номеру счёта в формате IBAN</span><span>Без комиссии внутри банка</span><span>Подтверждение кодом</span>`}
+  ${
+    own
+      ? html`<span>Мгновенно</span><span>Конвертация по курсу банка</span><span>Без комиссии</span>`
+      : html`<span>По номеру счёта в формате IBAN</span><span>Без комиссии внутри банка</span><span>Подтверждение кодом</span>`
+  }
 </div>
 <nav class="chips chips--center" aria-label="Вид перевода">
-  <a class="chip" aria-current="${(!own) ? 'page' : 'false'}" href="/transfers/new?kind=client">Клиенту банка</a>
-  <a class="chip" aria-current="${(own) ? 'page' : 'false'}" href="/transfers/new?kind=own">Между своими счетами</a>
+  <a class="chip" aria-current="${!own ? 'page' : 'false'}" href="/transfers/new?kind=client">Клиенту банка</a>
+  <a class="chip" aria-current="${own ? 'page' : 'false'}" href="/transfers/new?kind=own">Между своими счетами</a>
   <a class="chip" aria-current="false" href="/transfers/interbank">В другой банк</a>
 </nav>
 <form class="xfer__form" id="transfer-form" novalidate>
@@ -34,7 +37,9 @@ export default async function page({ query, navigate, refreshSession }) {
       ${errorSlot('fromAccountId')}
     </div>
     <div class="xfer__side">
-      ${own ? html`
+      ${
+        own
+          ? html`
         <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Свой счёт в ТалерБанке</div></div>
         <div class="xfer__box">
           <label for="toAccountId">Счёт зачисления</label>
@@ -42,13 +47,14 @@ export default async function page({ query, navigate, refreshSession }) {
         </div>
         ${errorSlot('toAccountId')}
         <div class="xfer__hint">Если валюты разные, сумма пересчитается по курсу банка.</div>`
-      : html`
+          : html`
         <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Клиента ТалерБанка</div></div>
         <div class="xfer__box">
           <label for="toIban">Номер счёта (IBAN)</label>
           <input id="toIban" name="toIban" autocomplete="off" placeholder="BY00 TLRB 2400 0000 0000 0000 0001">
         </div>
-        ${errorSlot('toIban')}`}
+        ${errorSlot('toIban')}`
+      }
     </div>
   </div>
   <div class="xfer__row">
@@ -84,7 +90,10 @@ export default async function page({ query, navigate, refreshSession }) {
         const result = await api.post('/transfers', data);
         await refreshSession();
         if (result.review) {
-          flash('info', 'Перевод принят и находится на проверке в банке. Мы сообщим о результате, деньги на счёте зарезервированы.');
+          flash(
+            'info',
+            'Перевод принят и находится на проверке в банке. Мы сообщим о результате, деньги на счёте зарезервированы.'
+          );
           return navigate(`/accounts/${result.fromAccountId}`);
         }
         if (result.executed) {

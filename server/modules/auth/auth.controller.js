@@ -16,9 +16,15 @@ async function completeLogin(req, res, user) {
   req.session.csrfToken = newCsrfToken();
   req.session.loginAt = Date.now();
   await authService.recordSuccessfulLogin(user.id);
-  await notificationService.notify(user.id, { type: 'security', title: 'Вход в кабинет', body: `Адрес ${req.ip}. Если это были не вы, смените пароль.`, link: '/security' });
+  await notificationService.notify(user.id, {
+    type: 'security',
+    title: 'Вход в кабинет',
+    body: `Адрес ${req.ip}. Если это были не вы, смените пароль.`,
+    link: '/security'
+  });
   const isClient = user.role_code === 'client';
-  if (isClient) req.session.welcome = { previous: user.last_login_at ? new Date(user.last_login_at).toISOString() : null };
+  if (isClient)
+    req.session.welcome = { previous: user.last_login_at ? new Date(user.last_login_at).toISOString() : null };
   res.json({ status: 'ok', welcome: isClient, home: isClient ? '/cabinet' : '/workplace' });
 }
 
@@ -34,7 +40,12 @@ export async function login(req, res) {
   const user = await authService.login(req.body.login, req.body.password, req.ip);
   if (user.totp_enabled) {
     // пароль верный, нужен второй фактор: пользователь пока не авторизован
-    req.session.pending2fa = { userId: user.id, previousLogin: user.last_login_at ? new Date(user.last_login_at).toISOString() : null, attempts: 0, at: Date.now() };
+    req.session.pending2fa = {
+      userId: user.id,
+      previousLogin: user.last_login_at ? new Date(user.last_login_at).toISOString() : null,
+      attempts: 0,
+      at: Date.now()
+    };
     return res.json({ status: '2fa' });
   }
   await completeLogin(req, res, user);
@@ -93,5 +104,9 @@ export async function logout(req, res) {
 
 export async function register(req, res) {
   await authService.register(req.body, req.ip);
-  res.status(201).json({ status: 'ok', message: 'Заявка принята. После проверки анкеты сотрудником банка вам откроют счёт. Войдите, чтобы следить за статусом.' });
+  res.status(201).json({
+    status: 'ok',
+    message:
+      'Заявка принята. После проверки анкеты сотрудником банка вам откроют счёт. Войдите, чтобы следить за статусом.'
+  });
 }

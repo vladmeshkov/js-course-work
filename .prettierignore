@@ -1,0 +1,13 @@
+node_modules/
+backups/
+coverage/
+docs/
+db/schema.sql
+client/img/
+client/fonts/
+assets/
+*.md
+package-lock.json
+skills-lock.json
+.agents/
+.claude/

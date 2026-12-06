@@ -56,7 +56,7 @@ def main(passes=8):
             if kind == 'shrink':
                 scales[what] = round(scales.get(what, 1.0) * 0.9, 3)
             else:
-                # подпись «1.4 Разработка…» в тексте без пробела после номера: ищется по началу без пробелов
+                # подпись «1.4 Разработка...» в тексте без пробела после номера: ищется по началу без пробелов
                 breaks.append(what.split(' –')[0] if what.startswith('Таблица') else what[:20])
         json.dump(scales, open(scales_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         json.dump(breaks, open(final_layout.BREAKS, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -7,9 +7,15 @@ export default async function setup() {
   const url = new URL(testEnv.TEST_DATABASE_URL);
   const dbName = url.pathname.slice(1);
   const connection = await mysql.createConnection({
-    host: url.hostname, port: Number(url.port || 3306), user: decodeURIComponent(url.username), password: decodeURIComponent(url.password), multipleStatements: true
+    host: url.hostname,
+    port: Number(url.port || 3306),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    multipleStatements: true
   });
-  await connection.query(`DROP DATABASE IF EXISTS \`${dbName}\`; CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+  await connection.query(
+    `DROP DATABASE IF EXISTS \`${dbName}\`; CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`
+  );
   await connection.end();
   const { migrate } = await import('../server/db/migrate.js');
   const { pool: appPool } = await import('../server/db/pool.js');

@@ -32,13 +32,24 @@ async function request(method, url, body) {
   if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
   let response;
   try {
-    response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
+    response = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin'
+    });
   } catch {
-    throw new ApiError(0, { error: { message: 'Нет связи с сервером. Проверьте подключение и повторите', code: 'network' } });
+    throw new ApiError(0, {
+      error: { message: 'Нет связи с сервером. Проверьте подключение и повторите', code: 'network' }
+    });
   }
   const text = await response.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { /* ответ не JSON */ }
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    /* ответ не JSON */
+  }
   if (!response.ok) throw new ApiError(response.status, data);
   if (method !== 'GET') changed = true;
   return data;
@@ -47,7 +58,8 @@ async function request(method, url, body) {
 /** Строка запроса из объекта параметров (пустые значения пропускаются). */
 export function query(params = {}) {
   const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== '') q.set(key, value);
+  for (const [key, value] of Object.entries(params))
+    if (value !== undefined && value !== null && value !== '') q.set(key, value);
   const s = q.toString();
   return s ? `?${s}` : '';
 }

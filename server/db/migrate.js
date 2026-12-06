@@ -21,7 +21,11 @@ export async function migrate() {
   const files = (await readdir(sqlDir)).filter((f) => f.endsWith('.sql')).sort();
   const applied = [];
   // файл содержит несколько команд (в том числе триггеры), поэтому отдельное соединение с multipleStatements
-  const connection = await mysql.createConnection({ uri: config.databaseUrl, multipleStatements: true, charset: 'utf8mb4' });
+  const connection = await mysql.createConnection({
+    uri: config.databaseUrl,
+    multipleStatements: true,
+    charset: 'utf8mb4'
+  });
   try {
     for (const file of files) {
       if (done.has(file)) continue;
@@ -31,7 +35,7 @@ export async function migrate() {
         await connection.query('INSERT INTO schema_migrations (file_name) VALUES (?)', [file]);
         applied.push(file);
       } catch (error) {
-        throw new Error(`Ошибка в ${file}: ${error.message}`);
+        throw new Error(`Ошибка в ${file}: ${error.message}`, { cause: error });
       }
     }
   } finally {

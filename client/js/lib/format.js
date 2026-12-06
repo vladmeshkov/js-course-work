@@ -5,7 +5,9 @@ export const EMPTY = '–';
 
 /** Разбирает «1 234,56» в копейки; null, если это не сумма. */
 export function parseAmount(text) {
-  const clean = String(text ?? '').replace(/[\s ]/g, '').replace(',', '.');
+  const clean = String(text ?? '')
+    .replace(/\s/g, '')
+    .replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
   const [whole, frac = ''] = clean.split('.');
   const minor = Number(whole) * 100 + Number(frac.padEnd(2, '0'));
@@ -16,18 +18,26 @@ export function parseAmount(text) {
 export function formatAmount(minor) {
   const sign = minor < 0 ? '−' : '';
   const abs = Math.abs(minor);
-  const whole = Math.trunc(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const whole = Math.trunc(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return `${sign}${whole},${String(abs % 100).padStart(2, '0')}`;
 }
 
 /** IBAN группами по четыре символа. */
 export function formatIban(iban) {
-  return String(iban ?? '').replace(/(.{4})/g, '$1 ').trim();
+  return String(iban ?? '')
+    .replace(/(.{4})/g, '$1 ')
+    .trim();
 }
 
 /** «ГГГГ-ММ-ДД» (или ISO-время) в «ДД.ММ.ГГГГ». */
 export function dmy(date) {
-  return String(date ?? '').slice(0, 10).split('-').reverse().join('.');
+  return String(date ?? '')
+    .slice(0, 10)
+    .split('-')
+    .reverse()
+    .join('.');
 }
 
 /**
@@ -36,10 +46,17 @@ export function dmy(date) {
  */
 export function dateTime(value, { seconds = false } = {}) {
   if (!value) return '';
-  return new Date(value).toLocaleString('ru-RU', {
-    timeZone: 'Europe/Minsk', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    ...(seconds ? { second: '2-digit' } : {})
-  }).replace(',', '');
+  return new Date(value)
+    .toLocaleString('ru-RU', {
+      timeZone: 'Europe/Minsk',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      ...(seconds ? { second: '2-digit' } : {})
+    })
+    .replace(',', '');
 }
 
 /** Только дата по Минску из момента времени: «18.10.2026». */

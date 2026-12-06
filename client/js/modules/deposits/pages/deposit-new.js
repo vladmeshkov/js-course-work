@@ -18,10 +18,14 @@ export default async function page({ query, navigate }) {
   <div class="dep__main">
     <div class="dep__block">
       <h2>Выберите вклад</h2>
-      ${products.map((p) => html`<a class="dep__prod" href="/deposits/new?product=${p.id}"${p.id === product.id ? html` aria-current="true"` : ''}>
+      ${products.map(
+        (
+          p
+        ) => html`<a class="dep__prod" href="/deposits/new?product=${p.id}"${p.id === product.id ? html` aria-current="true"` : ''}>
           <span><span class="dep__name">«${p.name}»</span><span class="dep__note">${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}. ${p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт'}</span></span>
           <span class="dep__rate">${percent(p.rate_percent)}%</span>
-        </a>`)}
+        </a>`
+      )}
     </div>
     <form class="dep__form" id="dep-form" novalidate>
       <input type="hidden" name="productId" value="${product.id}">
@@ -82,18 +86,25 @@ export default async function page({ query, navigate }) {
           income.textContent = data.ok ? money(data.income, data.currency) : '–';
           total.textContent = data.ok ? money(data.total, data.currency) : '–';
           if (data.ok) {
-            bar.style.setProperty('width', `${Math.max(60, Math.min(94, Math.round((data.total - data.income) / data.total * 100)))}%`);
+            bar.style.setProperty(
+              'width',
+              `${Math.max(60, Math.min(94, Math.round(((data.total - data.income) / data.total) * 100)))}%`
+            );
             sumEl.textContent = money(data.total - data.income, data.currency);
             cap.textContent = `Доход ${money(data.income, data.currency)}`;
           }
-        } catch { /* расчёт необязателен: форма работает и без него */ }
+        } catch {
+          /* расчёт необязателен: форма работает и без него */
+        }
         if (mine === requestNo) {
           income.classList.remove('skeleton');
           total.classList.remove('skeleton');
         }
       }
 
-      const syncRange = () => { range.value = toNumber(input.value) || range.min; };
+      const syncRange = () => {
+        range.value = toNumber(input.value) || range.min;
+      };
       range.addEventListener('input', () => {
         input.value = `${String(range.value).replace('.', ',')},00`;
         clearTimeout(timer);
@@ -113,6 +124,9 @@ export default async function page({ query, navigate }) {
         await navigate(`/deposits/${result.id}`);
       });
     },
-    cleanup() { clearTimeout(timer); requestNo += 1; }
+    cleanup() {
+      clearTimeout(timer);
+      requestNo += 1;
+    }
   };
 }

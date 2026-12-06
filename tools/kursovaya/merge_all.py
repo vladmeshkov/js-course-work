@@ -22,7 +22,7 @@ A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'
 DASH_SRC, DASH_DST = '22', '1'
-SCALES = os.path.join(KURS, 'src', 'merge-scales.json')   # {"номер рисунка": множитель} – подбирает fit_all.py
+SCALES = os.path.join(KURS, 'src', 'merge-scales.json')   # {"номер рисунка": множитель} - подбирает fit_all.py
 
 
 def apply_scales(body, scales):

@@ -12,15 +12,24 @@ export async function createClientWithAccount(startBalance = 0, currency = 'BYN'
   return withTransaction(async (db) => {
     const userId = await userModel.create(db, { login: `client${n}`, passwordHash, roleCode: 'client' });
     const clientId = await clientModel.create(db, {
-      userId, lastName: 'Тестов', firstName: 'Тест', birthDate: '1990-01-01', phone: '+375291234567',
-      idNumberEnc: encrypt(`ID${n}`), idNumberHash: lookupHash(`ID${n}`), passportEnc: encrypt('MC1234567')
+      userId,
+      lastName: 'Тестов',
+      firstName: 'Тест',
+      birthDate: '1990-01-01',
+      phone: '+375291234567',
+      idNumberEnc: encrypt(`ID${n}`),
+      idNumberHash: lookupHash(`ID${n}`),
+      passportEnc: encrypt('MC1234567')
     });
     await clientModel.setKycStatus(db, clientId, 'verified');
     const account = await openClientAccount(db, { clientId, kind: 'current', currency });
     if (startBalance > 0) {
       const { post } = await import('../server/modules/ledger/ledger.service.js');
       const cash = await ensureInternalAccount(db, 'cash', currency);
-      await post({ type: 'cash_in', entries: [{ debit: cash.id, credit: account.id, amount: startBalance, currency }] }, db);
+      await post(
+        { type: 'cash_in', entries: [{ debit: cash.id, credit: account.id, amount: startBalance, currency }] },
+        db
+      );
     }
     return { userId, clientId, accountId: account.id, login: `client${n}` };
   });
@@ -42,7 +51,10 @@ export async function addAccount(clientId, currency, startBalance = 0, kind = 'c
     if (startBalance > 0) {
       const { post } = await import('../server/modules/ledger/ledger.service.js');
       const cash = await ensureInternalAccount(db, 'cash', currency);
-      await post({ type: 'cash_in', entries: [{ debit: cash.id, credit: account.id, amount: startBalance, currency }] }, db);
+      await post(
+        { type: 'cash_in', entries: [{ debit: cash.id, credit: account.id, amount: startBalance, currency }] },
+        db
+      );
     }
     return account;
   });

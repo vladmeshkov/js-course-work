@@ -21,13 +21,15 @@ export default async function page({ params, navigate }) {
 <section class="tile">
   <h2 class="mb10">Операции</h2>
   ${operations.length ? '' : html`<p class="muted m0">Операций пока нет.</p>`}
-  ${operations.map((o) => html`<div class="account">
+  ${operations.map(
+    (o) => html`<div class="account">
       <div>
         <div class="account__title">${o.description || documentLabel(o.type)}</div>
         <div class="account__iban">${dmy(o.bank_date)}</div>
       </div>
       <div class="amount${o.signed > 0 ? ' text-good' : ''}">${o.signed > 0 ? '+' : ''}${formatAmount(o.signed)} <small>${o.currency}</small></div>
-    </div>`)}
+    </div>`
+  )}
 </section>`,
     mount(root) {
       bindForm(root.querySelector('#close-form'), async () => {

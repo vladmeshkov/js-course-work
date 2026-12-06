@@ -31,10 +31,18 @@ function formData(form) {
 }
 
 function clearErrors(form) {
-  form.querySelectorAll('[data-error]').forEach((el) => { el.hidden = true; el.textContent = ''; });
-  form.querySelectorAll('.field--error, .xfer__box--error').forEach((el) => el.classList.remove('field--error', 'xfer__box--error'));
+  form.querySelectorAll('[data-error]').forEach((el) => {
+    el.hidden = true;
+    el.textContent = '';
+  });
+  form
+    .querySelectorAll('.field--error, .xfer__box--error')
+    .forEach((el) => el.classList.remove('field--error', 'xfer__box--error'));
   const common = form.querySelector('[data-form-error]');
-  if (common) { common.hidden = true; common.textContent = ''; }
+  if (common) {
+    common.hidden = true;
+    common.textContent = '';
+  }
 }
 
 /** Показывает ошибки полей (fields) и общую ошибку (message) в форме. */
@@ -44,10 +52,14 @@ export function showErrors(form, error) {
   let rest = !Object.keys(fields).length;
   for (const [name, message] of Object.entries(fields)) {
     const slot = form.querySelector(`[data-error="${name}"]`);
-    if (!slot) { rest = true; continue; }
+    if (!slot) {
+      rest = true;
+      continue;
+    }
     slot.textContent = message;
     slot.hidden = false;
-    const box = slot.closest('.field, .xfer__box') ?? form.querySelector(`[name="${name}"]`)?.closest('.field, .xfer__box');
+    const box =
+      slot.closest('.field, .xfer__box') ?? form.querySelector(`[name="${name}"]`)?.closest('.field, .xfer__box');
     if (box) box.classList.add(box.classList.contains('xfer__box') ? 'xfer__box--error' : 'field--error');
   }
   const common = form.querySelector('[data-form-error]');
@@ -58,7 +70,11 @@ export function showErrors(form, error) {
   }
   if (!common && rest) showAlert(form.closest('main') ?? form.parentElement, 'error', error.message);
   // фокус на первое поле с ошибкой
-  form.querySelector('[data-error]:not([hidden])')?.closest('.field, .xfer__box')?.querySelector('input, select, textarea')?.focus();
+  form
+    .querySelector('[data-error]:not([hidden])')
+    ?.closest('.field, .xfer__box')
+    ?.querySelector('input, select, textarea')
+    ?.focus();
 }
 
 /**
@@ -115,19 +131,25 @@ function askConfirm(form, button) {
   yes.className = 'btn btn--small btn--danger';
   yes.dataset.confirmYes = '';
   // значение нажатой кнопки (например, decision) передаётся дальше вместе с подтверждением
-  if (button?.name) { yes.name = button.name; yes.value = button.value; }
+  if (button?.name) {
+    yes.name = button.name;
+    yes.value = button.value;
+  }
   yes.textContent = 'Да, подтверждаю';
   const no = document.createElement('button');
   no.type = 'button';
   no.className = 'btn btn--ghost btn--small';
   no.textContent = 'Отмена';
-  no.addEventListener('click', () => { bar.remove(); button?.focus(); });
+  no.addEventListener('click', () => {
+    bar.remove();
+    button?.focus();
+  });
   bar.append(text, yes, no);
   form.append(bar);
   yes.focus();
 }
 
-/** Сообщение в начале страницы (container – элемент страницы, по умолчанию #content). */
+/** Сообщение в начале страницы (container - элемент страницы, по умолчанию #content). */
 export function showAlert(container, type, message) {
   const root = container ?? document.getElementById('content');
   root.querySelector(':scope > .alert[data-flash]')?.remove();
@@ -144,7 +166,11 @@ const FLASH_KEY = 'flash';
 
 /** Сообщение, которое покажется на следующей открытой странице (после перехода). */
 export function flash(type, message) {
-  try { sessionStorage.setItem(FLASH_KEY, JSON.stringify({ type, message })); } catch { /* без хранилища сообщение не покажется */ }
+  try {
+    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ type, message }));
+  } catch {
+    /* без хранилища сообщение не покажется */
+  }
 }
 
 /** Забирает отложенное сообщение. */

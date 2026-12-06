@@ -1,5 +1,3 @@
-// Маршруты модуля: вход, регистрация, безопасность. access: 'public' (по умолчанию), 'auth', 'client', 'staff' или { permission }.
-// Статичные пути раньше путей с «:id».
 export default [
   { path: '/login', load: () => import('./pages/login.js') },
   { path: '/login/2fa', load: () => import('./pages/login-2fa.js') },

@@ -32,7 +32,11 @@ export async function lockDocument(db, id) {
 }
 
 export async function postingsOf(db, documentId) {
-  return (await db.query('SELECT debit_account_id, credit_account_id, amount, currency FROM postings WHERE document_id = ?', [documentId])).rows;
+  return (
+    await db.query('SELECT debit_account_id, credit_account_id, amount, currency FROM postings WHERE document_id = ?', [
+      documentId
+    ])
+  ).rows;
 }
 
 export async function markReversed(db, id) {
@@ -58,12 +62,15 @@ export async function postingsForPeriod(db, accountId, from, to) {
     `SELECT p.id, p.bank_date, d.type, d.description, CASE WHEN p.credit_account_id = ? THEN p.amount ELSE -p.amount END AS signed
      FROM postings p JOIN documents d ON d.id = p.document_id
      WHERE (p.credit_account_id = ? OR p.debit_account_id = ?) AND p.bank_date >= ? AND p.bank_date <= ? ORDER BY p.id`,
-    [accountId, accountId, accountId, from, to]);
+    [accountId, accountId, accountId, from, to]
+  );
   return rows;
 }
 
 /** Сумма остатков всех счетов по валютам. */
 export async function netByCurrency(db) {
-  const { rows } = await db.query('SELECT currency, SUM(balance) AS net FROM accounts GROUP BY currency ORDER BY currency');
+  const { rows } = await db.query(
+    'SELECT currency, SUM(balance) AS net FROM accounts GROUP BY currency ORDER BY currency'
+  );
   return rows.map((r) => ({ currency: r.currency, net: Number(r.net) }));
 }

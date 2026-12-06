@@ -15,8 +15,21 @@ export async function insert(db, d) {
     `INSERT INTO deposits (client_id, product_id, account_id, payout_account_id, currency, amount, rate_percent,
        demand_rate_percent, capitalization, revocable, opened_date, maturity_date, paid_until)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    [d.clientId, d.productId, d.accountId, d.payoutAccountId, d.currency, d.amount, d.rate, d.demandRate,
-      d.capitalization, d.revocable, d.openedDate, d.maturityDate, d.openedDate]
+    [
+      d.clientId,
+      d.productId,
+      d.accountId,
+      d.payoutAccountId,
+      d.currency,
+      d.amount,
+      d.rate,
+      d.demandRate,
+      d.capitalization,
+      d.revocable,
+      d.openedDate,
+      d.maturityDate,
+      d.openedDate
+    ]
   );
   return (await db.query('SELECT * FROM deposits WHERE id = ?', [insertId])).rows[0];
 }
@@ -55,11 +68,21 @@ export async function lock(db, id) {
 }
 
 export async function saveProgress(db, id, { paidUntil, periodsDone, interestTotal }) {
-  await db.query('UPDATE deposits SET paid_until = ?, periods_done = ?, interest_total = ? WHERE id = ?', [paidUntil, periodsDone, interestTotal, id]);
+  await db.query('UPDATE deposits SET paid_until = ?, periods_done = ?, interest_total = ? WHERE id = ?', [
+    paidUntil,
+    periodsDone,
+    interestTotal,
+    id
+  ]);
 }
 
 export async function close(db, id, status, closedDate, interestTotal) {
-  await db.query('UPDATE deposits SET status = ?, closed_date = ?, interest_total = ? WHERE id = ?', [status, closedDate, interestTotal, id]);
+  await db.query('UPDATE deposits SET status = ?, closed_date = ?, interest_total = ? WHERE id = ?', [
+    status,
+    closedDate,
+    interestTotal,
+    id
+  ]);
 }
 
 export async function closeAccount(db, accountId) {

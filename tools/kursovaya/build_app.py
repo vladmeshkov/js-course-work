@@ -21,7 +21,7 @@ LISTINGS = [
     ('Обслуживание кредитов при закрытии операционного дня', 'server/modules/loans/loan.service.js', ['canPay', 'chargeInstallment', 'processLoans']),
     ('Начисление процентов и возврат вкладов', 'server/modules/deposits/deposit.service.js', ['processDeposits']),
 ]
-# таблицы ER-диаграммы (рисунок 1.10) – в приложение В идут только они
+# таблицы ER-диаграммы (рисунок 1.10) - в приложение В идут только они
 ER_TABLES = ['roles', 'users', 'clients', 'accounts', 'documents', 'postings', 'transfer_intents', 'payments', 'cards',
              'deposit_products', 'deposits', 'loan_products', 'loan_applications', 'loans']
 

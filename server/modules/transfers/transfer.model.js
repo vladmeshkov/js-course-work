@@ -17,7 +17,10 @@ export async function findIntent(id, userId, db = { query }) {
 }
 
 export async function lockIntent(db, id, userId) {
-  const { rows } = await db.query('SELECT * FROM transfer_intents WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+  const { rows } = await db.query('SELECT * FROM transfer_intents WHERE id = ? AND user_id = ? FOR UPDATE', [
+    id,
+    userId
+  ]);
   return rows[0];
 }
 
@@ -33,7 +36,11 @@ export async function markConfirmed(db, id, documentId) {
  * так параллельные «подтвердить» и «отменить» не перезаписывают друг друга.
  */
 export async function transition(id, from, to, db = { query }) {
-  const { rowCount } = await db.query('UPDATE transfer_intents SET status = ? WHERE id = ? AND status = ?', [to, id, from]);
+  const { rowCount } = await db.query('UPDATE transfer_intents SET status = ? WHERE id = ? AND status = ?', [
+    to,
+    id,
+    from
+  ]);
   return rowCount > 0;
 }
 
@@ -66,16 +73,21 @@ export async function sentTodayByn(userId, db = { query }) {
 /** Подтверждён ли уже хотя бы один перевод этому получателю (антифрод: «новый получатель»). */
 export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
   const { rowCount } = await db.query(
-    "SELECT 1 FROM transfer_intents WHERE user_id = ? AND to_account_id = ? AND status = 'confirmed' LIMIT 1", [userId, toAccountId]);
+    "SELECT 1 FROM transfer_intents WHERE user_id = ? AND to_account_id = ? AND status = 'confirmed' LIMIT 1",
+    [userId, toAccountId]
+  );
   return rowCount > 0;
 }
 
 /** Число переводов клиентам банка за последние minutes минут (антифрод: «частые переводы»). */
 export async function countRecent(userId, minutes, db = { query }) {
-  const { rows: [r] } = await db.query(
+  const {
+    rows: [r]
+  } = await db.query(
     `SELECT count(*) AS n FROM transfer_intents
      WHERE user_id = ? AND kind = 'client' AND status <> 'cancelled' AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? MINUTE`,
-    [userId, minutes]);
+    [userId, minutes]
+  );
   return Number(r.n);
 }
 

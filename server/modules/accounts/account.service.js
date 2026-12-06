@@ -42,7 +42,10 @@ export async function openClientAccount(db, { clientId, kind, currency, userId }
     title: `${CLIENT_KINDS[kind]}, ${currency}`,
     currency
   });
-  await auditService.log({ userId, action: 'account.open', entity: 'account', entityId: account.id, details: { currency, kind } }, db);
+  await auditService.log(
+    { userId, action: 'account.open', entity: 'account', entityId: account.id, details: { currency, kind } },
+    db
+  );
   return account;
 }
 
@@ -84,7 +87,9 @@ export async function clientOf(userId) {
  */
 export async function operationalAccounts(userId, { currency } = {}) {
   const client = await clientOf(userId);
-  return (await listForClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind) && (!currency || a.currency === currency));
+  return (await listForClient(client.id)).filter(
+    (a) => ['current', 'savings'].includes(a.kind) && (!currency || a.currency === currency)
+  );
 }
 
 /** Счёт клиента с последними операциями. Чужой счёт выглядит как несуществующий. */
@@ -104,14 +109,34 @@ export async function getWithOperations(userId, accountId) {
  */
 export async function setFrozen(operatorId, accountId, frozen, reason) {
   if (frozen && !String(reason ?? '').trim()) throw new BusinessError('Укажите основание блокировки');
-  reason = String(reason ?? '').trim().slice(0, 300);
+  reason = String(reason ?? '')
+    .trim()
+    .slice(0, 300);
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
     if (!account || account.kind === 'internal') throw new BusinessError('Счёт не найден');
     if (account.status === 'closed') throw new BusinessError('Счёт закрыт');
     await accountModel.setStatus(db, accountId, frozen ? 'frozen' : 'open');
-    await auditService.log({ userId: operatorId, action: frozen ? 'account.freeze' : 'account.unfreeze', entity: 'account', entityId: accountId, details: { reason: String(reason ?? '').trim() } }, db);
-    await notifyAccountOwner(accountId, { type: 'account', title: frozen ? 'Счёт заблокирован' : 'Счёт разблокирован', body: frozen ? `Основание: ${String(reason).trim()}` : 'Операции по счёту снова доступны.', link: `/accounts/${accountId}` }, db);
+    await auditService.log(
+      {
+        userId: operatorId,
+        action: frozen ? 'account.freeze' : 'account.unfreeze',
+        entity: 'account',
+        entityId: accountId,
+        details: { reason: String(reason ?? '').trim() }
+      },
+      db
+    );
+    await notifyAccountOwner(
+      accountId,
+      {
+        type: 'account',
+        title: frozen ? 'Счёт заблокирован' : 'Счёт разблокирован',
+        body: frozen ? `Основание: ${String(reason).trim()}` : 'Операции по счёту снова доступны.',
+        link: `/accounts/${accountId}`
+      },
+      db
+    );
   });
 }
 
@@ -124,12 +149,15 @@ export const searchAccounts = (text) => accountModel.search(text);
  */
 export async function openForUser(userId, { kind, currency }) {
   const client = await clientModel.findByUserId(userId);
-  if (!client || client.kyc_status !== 'verified') throw new BusinessError('Счета открываются после проверки анкеты сотрудником банка');
+  if (!client || client.kyc_status !== 'verified')
+    throw new BusinessError('Счета открываются после проверки анкеты сотрудником банка');
   const errors = {};
   if (!Object.hasOwn(CLIENT_KINDS, String(kind))) errors.kind = 'Выберите вид счёта';
   if (!['BYN', 'USD', 'EUR', 'RUB', 'CNY'].includes(currency)) errors.currency = 'Выберите валюту';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if ((await accountModel.listByClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind)).length >= 10) {
+  if (
+    (await accountModel.listByClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind)).length >= 10
+  ) {
     throw new BusinessError('Достигнуто предельное число счетов');
   }
   return withTransaction((db) => openClientAccount(db, { clientId: client.id, kind, currency, userId }));
@@ -140,7 +168,8 @@ export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
-    if (!client || !account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind)) throw new BusinessError('Счёт не найден');
+    if (!client || !account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
+      throw new BusinessError('Счёт не найден');
     if (account.status !== 'open') throw new BusinessError('Закрыть можно только действующий счёт');
     if (account.balance !== 0) throw new BusinessError('Закрыть можно только счёт с нулевым остатком');
     const blocker = await accountModel.closeBlocker(db, accountId);

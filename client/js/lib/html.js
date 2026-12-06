@@ -3,8 +3,12 @@
 // Нужна «сырая» строка (например, SVG от сервера): raw(строка).
 
 class Markup {
-  constructor(text) { this.text = text; }
-  toString() { return this.text; }
+  constructor(text) {
+    this.text = text;
+  }
+  toString() {
+    return this.text;
+  }
 }
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -24,7 +28,9 @@ function render(value) {
 /** Теговый шаблон: html`<p>${text}</p>`. Массивы склеиваются, null, undefined и false дают пустую строку. */
 export function html(strings, ...values) {
   let out = strings[0];
-  values.forEach((v, i) => { out += render(v) + strings[i + 1]; });
+  values.forEach((v, i) => {
+    out += render(v) + strings[i + 1];
+  });
   return new Markup(out);
 }
 

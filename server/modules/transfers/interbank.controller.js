@@ -12,8 +12,14 @@ const accountView = (a) => ({ id: a.id, title: a.title, iban: a.iban, currency: 
 
 /** Перевод для списка клиента: без оценки риска, она внутренняя. */
 const transferView = (t) => ({
-  id: t.id, status: t.status, amount: t.amount, fee: t.fee, counterparty_name: t.counterparty_name, counterparty_iban: t.counterparty_iban,
-  bank_name: t.bank_name, reject_reason: t.reject_reason ?? null
+  id: t.id,
+  status: t.status,
+  amount: t.amount,
+  fee: t.fee,
+  counterparty_name: t.counterparty_name,
+  counterparty_iban: t.counterparty_iban,
+  bank_name: t.bank_name,
+  reject_reason: t.reject_reason ?? null
 });
 
 /** Данные формы: счета в BYN, банки клиринга и история переводов. */
@@ -30,8 +36,18 @@ export async function create(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
-  const r = await interbankService.createTransfer(req.user.id, { fromAccountId: Number(b.fromAccountId), iban: b.iban, name: b.name, amount, purpose: b.purpose });
-  const { sentTo, demoCode } = await deliverCode(req, { intentId: r.transfer.id, code: r.otpCode, label: 'подтверждения перевода в другой банк' });
+  const r = await interbankService.createTransfer(req.user.id, {
+    fromAccountId: Number(b.fromAccountId),
+    iban: b.iban,
+    name: b.name,
+    amount,
+    purpose: b.purpose
+  });
+  const { sentTo, demoCode } = await deliverCode(req, {
+    intentId: r.transfer.id,
+    code: r.otpCode,
+    label: 'подтверждения перевода в другой банк'
+  });
   res.status(201).json({ id: r.transfer.id, sentTo, demoCode });
 }
 
@@ -46,7 +62,10 @@ export async function confirm(req, res) {
   const id = idOf(req);
   await interbankService.confirm(req.user.id, id, req.body.code);
   clearDemoCode(req, id);
-  res.json({ status: 'ok', message: 'Перевод принят. Он будет отправлен в банк получателя при закрытии операционного дня.' });
+  res.json({
+    status: 'ok',
+    message: 'Перевод принят. Он будет отправлен в банк получателя при закрытии операционного дня.'
+  });
 }
 
 export async function cancel(req, res) {

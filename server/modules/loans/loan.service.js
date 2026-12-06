@@ -45,7 +45,12 @@ export async function previewSchedule({ productId, amount, termMonths, type }) {
   if (!product) throw new ValidationError({ productId: 'Выберите кредит' });
   checkTerms(product, amount, termMonths, type);
   const date = await bankDate();
-  const rows = buildSchedule({ principal: amount, annualPercent: Number(product.rate_percent), type, dueDates: dueDatesFrom(date, termMonths) });
+  const rows = buildSchedule({
+    principal: amount,
+    annualPercent: Number(product.rate_percent),
+    type,
+    dueDates: dueDatesFrom(date, termMonths)
+  });
   return { product, rows, startDate: date };
 }
 
@@ -83,42 +88,106 @@ export async function apply(userId, input) {
 
   const errors = {};
   if (!Number.isSafeInteger(input.income) || input.income <= 0) errors.income = 'Укажите ежемесячный доход';
-  if (!Number.isSafeInteger(input.obligations) || input.obligations < 0) errors.obligations = 'Укажите платежи по кредитам или 0';
-  if (!Number.isInteger(input.experienceMonths) || input.experienceMonths < 0) errors.experienceMonths = 'Укажите стаж в месяцах';
+  if (!Number.isSafeInteger(input.obligations) || input.obligations < 0)
+    errors.obligations = 'Укажите платежи по кредитам или 0';
+  if (!Number.isInteger(input.experienceMonths) || input.experienceMonths < 0)
+    errors.experienceMonths = 'Укажите стаж в месяцах';
   if (!Number.isInteger(input.dependents) || input.dependents < 0) errors.dependents = 'Укажите число иждивенцев';
   const target = await accountModel.findById(input.targetAccountId);
-  if (!target || target.owner_client_id !== client.id || target.status !== 'open' || target.currency !== 'BYN' || !['current', 'savings'].includes(target.kind)) {
+  if (
+    !target ||
+    target.owner_client_id !== client.id ||
+    target.status !== 'open' ||
+    target.currency !== 'BYN' ||
+    !['current', 'savings'].includes(target.kind)
+  ) {
     errors.targetAccountId = 'Выберите счёт в BYN для зачисления кредита';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
   const today = await bankDate();
   const rate = Number(product.rate_percent);
-  const first = buildSchedule({ principal: input.amount, annualPercent: rate, type: input.scheduleType, dueDates: dueDatesFrom(today, input.termMonths) })[0];
+  const first = buildSchedule({
+    principal: input.amount,
+    annualPercent: rate,
+    type: input.scheduleType,
+    dueDates: dueDatesFrom(today, input.termMonths)
+  })[0];
   const scoringInput = {
-    age: ageOn(client.birth_date, today), income: input.income, obligations: input.obligations, newPayment: first.total,
-    experienceMonths: input.experienceMonths, dependents: input.dependents, amount: input.amount, limits: await limits()
+    age: ageOn(client.birth_date, today),
+    income: input.income,
+    obligations: input.obligations,
+    newPayment: first.total,
+    experienceMonths: input.experienceMonths,
+    dependents: input.dependents,
+    amount: input.amount,
+    limits: await limits()
   };
   const card = scoreApplication(scoringInput);
   // регрессионная модель принимает решение, если она обучена и включена; иначе работает балльная карта
-  const model = (await settingsModel.getNumber('loan.scoring_regression')) === 1 ? await scoringService.activeModel() : null;
-  const result = model ? await scoringService.assess(model, { ...scoringInput, dti: card.dti }, scoringInput.limits) : card;
+  const model =
+    (await settingsModel.getNumber('loan.scoring_regression')) === 1 ? await scoringService.activeModel() : null;
+  const result = model
+    ? await scoringService.assess(model, { ...scoringInput, dti: card.dti }, scoringInput.limits)
+    : card;
   const status = { approve: 'approved', manual: 'manual_review', reject: 'rejected' }[result.decision];
-  const comment = result.decision === 'reject'
-    ? (result.dti > (await limits()).maxDti ? `Долговая нагрузка ${String(result.dti).replace('.', ',')} % выше допустимой (Инструкция Нацбанка № 149)` : (model ? `Высокая вероятность дефолта по модели: ${String(result.pdPercent).replace('.', ',')} %` : 'Низкий скоринговый балл'))
-    : null;
+  const comment =
+    result.decision === 'reject'
+      ? result.dti > (await limits()).maxDti
+        ? `Долговая нагрузка ${String(result.dti).replace('.', ',')} % выше допустимой (Инструкция Нацбанка № 149)`
+        : model
+          ? `Высокая вероятность дефолта по модели: ${String(result.pdPercent).replace('.', ',')} %`
+          : 'Низкий скоринговый балл'
+      : null;
 
   return withTransaction(async (db) => {
     const application = await loanModel.insertApplication(db, {
-      clientId: client.id, productId: product.id, targetAccountId: target.id, amount: input.amount, termMonths: input.termMonths,
-      scheduleType: input.scheduleType, rate, income: input.income, obligations: input.obligations,
-      experienceMonths: input.experienceMonths, dependents: input.dependents, firstPayment: first.total,
+      clientId: client.id,
+      productId: product.id,
+      targetAccountId: target.id,
+      amount: input.amount,
+      termMonths: input.termMonths,
+      scheduleType: input.scheduleType,
+      rate,
+      income: input.income,
+      obligations: input.obligations,
+      experienceMonths: input.experienceMonths,
+      dependents: input.dependents,
+      firstPayment: first.total,
       // при доходе в несколько рублей нагрузка уходит в тысячи процентов: столбец DECIMAL(6,2) ограничивает значение
-      dti: Math.min(result.dti, 9999.99), score: result.score, notes: result.notes, status, comment, pdPercent: result.pdPercent ?? null, modelVersion: result.modelVersion ?? null
+      dti: Math.min(result.dti, 9999.99),
+      score: result.score,
+      notes: result.notes,
+      status,
+      comment,
+      pdPercent: result.pdPercent ?? null,
+      modelVersion: result.modelVersion ?? null
     });
-    const texts = { approved: ['Кредит одобрен', 'Подпишите договор, чтобы получить деньги.'], manual_review: ['Заявка на рассмотрении', 'Её проверит кредитный специалист.'], rejected: ['Отказ по заявке на кредит', comment ?? ''] }[status];
-    await notify(userId, { type: 'loan', title: texts[0], body: `Заявка № ${application.id}, ${money(input.amount)}. ${texts[1]}`, link: `/loans/applications/${application.id}` }, db);
-    await auditService.log({ userId, action: 'loan.apply', entity: 'loan_application', entityId: application.id, details: { status, score: result.score } }, db);
+    const texts = {
+      approved: ['Кредит одобрен', 'Подпишите договор, чтобы получить деньги.'],
+      manual_review: ['Заявка на рассмотрении', 'Её проверит кредитный специалист.'],
+      rejected: ['Отказ по заявке на кредит', comment ?? '']
+    }[status];
+    await notify(
+      userId,
+      {
+        type: 'loan',
+        title: texts[0],
+        body: `Заявка № ${application.id}, ${money(input.amount)}. ${texts[1]}`,
+        link: `/loans/applications/${application.id}`
+      },
+      db
+    );
+    await auditService.log(
+      {
+        userId,
+        action: 'loan.apply',
+        entity: 'loan_application',
+        entityId: application.id,
+        details: { status, score: result.score }
+      },
+      db
+    );
     return application;
   });
 }
@@ -130,9 +199,32 @@ export function decide(officerId, applicationId, { approve, comment }) {
     if (!application) throw new AppError('Заявка не найдена', 404);
     if (application.status !== 'manual_review') throw new BusinessError('Заявка уже рассмотрена');
     if (!approve && !String(comment ?? '').trim()) throw new ValidationError({ comment: 'Укажите причину отказа' });
-    await loanModel.decideApplication(db, applicationId, { status: approve ? 'approved' : 'rejected', comment: String(comment ?? '').trim() || null, userId: officerId });
-    await notify(await clientModel.userIdOf(application.client_id, db), { type: 'loan', title: approve ? 'Кредит одобрен' : 'Отказ по заявке на кредит', body: approve ? `Заявка № ${applicationId}. Подпишите договор, чтобы получить деньги.` : `Заявка № ${applicationId}. Причина: ${String(comment).trim()}`, link: `/loans/applications/${applicationId}` }, db);
-    await auditService.log({ userId: officerId, action: approve ? 'loan.approve' : 'loan.reject', entity: 'loan_application', entityId: applicationId }, db);
+    await loanModel.decideApplication(db, applicationId, {
+      status: approve ? 'approved' : 'rejected',
+      comment: String(comment ?? '').trim() || null,
+      userId: officerId
+    });
+    await notify(
+      await clientModel.userIdOf(application.client_id, db),
+      {
+        type: 'loan',
+        title: approve ? 'Кредит одобрен' : 'Отказ по заявке на кредит',
+        body: approve
+          ? `Заявка № ${applicationId}. Подпишите договор, чтобы получить деньги.`
+          : `Заявка № ${applicationId}. Причина: ${String(comment).trim()}`,
+        link: `/loans/applications/${applicationId}`
+      },
+      db
+    );
+    await auditService.log(
+      {
+        userId: officerId,
+        action: approve ? 'loan.approve' : 'loan.reject',
+        entity: 'loan_application',
+        entityId: applicationId
+      },
+      db
+    );
   });
 }
 
@@ -166,22 +258,55 @@ export async function sign(userId, applicationId, code) {
     const today = await bankDate(db);
     const number = await accountModel.nextNumber(db);
     const account = await accountModel.insert(db, {
-      iban: buildIban(config.bankCode, BALANCE_CODES.loan, number), ownerClientId: locked.client_id, balanceCode: BALANCE_CODES.loan,
-      kind: 'loan', title: `Ссудный счёт, договор по заявке № ${locked.id}`, currency: 'BYN'
+      iban: buildIban(config.bankCode, BALANCE_CODES.loan, number),
+      ownerClientId: locked.client_id,
+      balanceCode: BALANCE_CODES.loan,
+      kind: 'loan',
+      title: `Ссудный счёт, договор по заявке № ${locked.id}`,
+      currency: 'BYN'
     });
     const loan = await loanModel.insertLoan(db, {
-      applicationId: locked.id, clientId: locked.client_id, accountId: account.id, payoutAccountId: locked.target_account_id,
-      amount: locked.amount, rate: locked.rate_percent, termMonths: locked.term_months, scheduleType: locked.schedule_type, openedDate: today
+      applicationId: locked.id,
+      clientId: locked.client_id,
+      accountId: account.id,
+      payoutAccountId: locked.target_account_id,
+      amount: locked.amount,
+      rate: locked.rate_percent,
+      termMonths: locked.term_months,
+      scheduleType: locked.schedule_type,
+      openedDate: today
     });
-    const rows = buildSchedule({ principal: locked.amount, annualPercent: Number(locked.rate_percent), type: locked.schedule_type, dueDates: dueDatesFrom(today, locked.term_months) });
+    const rows = buildSchedule({
+      principal: locked.amount,
+      annualPercent: Number(locked.rate_percent),
+      type: locked.schedule_type,
+      dueDates: dueDatesFrom(today, locked.term_months)
+    });
     await loanModel.insertInstallments(db, loan.id, rows);
-    await ledgerService.post({
-      type: 'loan_issue', description: `Выдача кредита, договор № ${loan.id}`, initiatedBy: userId,
-      entries: [{ debit: account.id, credit: locked.target_account_id, amount: locked.amount, currency: 'BYN' }]
-    }, db);
+    await ledgerService.post(
+      {
+        type: 'loan_issue',
+        description: `Выдача кредита, договор № ${loan.id}`,
+        initiatedBy: userId,
+        entries: [{ debit: account.id, credit: locked.target_account_id, amount: locked.amount, currency: 'BYN' }]
+      },
+      db
+    );
     await loanModel.setApplicationStatus(db, locked.id, 'signed');
-    await notify(userId, { type: 'loan', title: 'Кредит выдан', body: `${money(locked.amount)} зачислено на счёт. Первый платёж ${money(rows[0].total)} ${rows[0].dueDate}.`, link: `/loans/${loan.id}` }, db);
-    await auditService.log({ userId, action: 'loan.issue', entity: 'loan', entityId: loan.id, details: { amount: locked.amount } }, db);
+    await notify(
+      userId,
+      {
+        type: 'loan',
+        title: 'Кредит выдан',
+        body: `${money(locked.amount)} зачислено на счёт. Первый платёж ${money(rows[0].total)} ${rows[0].dueDate}.`,
+        link: `/loans/${loan.id}`
+      },
+      db
+    );
+    await auditService.log(
+      { userId, action: 'loan.issue', entity: 'loan', entityId: loan.id, details: { amount: locked.amount } },
+      db
+    );
     return loan;
   });
 }
@@ -189,7 +314,10 @@ export async function sign(userId, applicationId, code) {
 export async function listForClient(userId) {
   const client = await clientModel.findByUserId(userId);
   if (!client) return { loans: [], applications: [] };
-  return { loans: await loanModel.listLoansByClient(client.id), applications: await loanModel.listApplicationsByClient(client.id) };
+  return {
+    loans: await loanModel.listLoansByClient(client.id),
+    applications: await loanModel.listApplicationsByClient(client.id)
+  };
 }
 
 /** Кредит с графиком и числом дней просрочки. */
@@ -208,7 +336,12 @@ export async function getLoan(userId, id) {
 
 /** Сумма полного досрочного погашения: долг, проценты с даты последней оплаты и начисленная пеня. */
 function quoteFull(loan, schedule, today) {
-  const interest = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), String(loan.last_paid_date).slice(0, 10), today);
+  const interest = interestForPeriod(
+    loan.principal_balance,
+    Number(loan.rate_percent),
+    String(loan.last_paid_date).slice(0, 10),
+    today
+  );
   const penalty = schedule.filter((r) => r.status === 'overdue').reduce((t, r) => t + r.penalty, 0);
   return { principal: loan.principal_balance, interest, penalty, total: loan.principal_balance + interest + penalty };
 }
@@ -216,9 +349,14 @@ function quoteFull(loan, schedule, today) {
 async function chargeInstallment(db, loan, row, penalty) {
   const income = await ensureInternalAccount(db, 'income', 'BYN');
   const entries = [];
-  if (row.principal > 0) entries.push({ debit: loan.payout_account_id, credit: loan.account_id, amount: row.principal, currency: 'BYN' });
-  if (row.interest + penalty > 0) entries.push({ debit: loan.payout_account_id, credit: income.id, amount: row.interest + penalty, currency: 'BYN' });
-  await ledgerService.post({ type: 'loan_payment', description: `Платёж по кредиту, договор № ${loan.id}, № ${row.no}`, entries }, db);
+  if (row.principal > 0)
+    entries.push({ debit: loan.payout_account_id, credit: loan.account_id, amount: row.principal, currency: 'BYN' });
+  if (row.interest + penalty > 0)
+    entries.push({ debit: loan.payout_account_id, credit: income.id, amount: row.interest + penalty, currency: 'BYN' });
+  await ledgerService.post(
+    { type: 'loan_payment', description: `Платёж по кредиту, договор № ${loan.id}, № ${row.no}`, entries },
+    db
+  );
 }
 
 async function canPay(db, accountId, amount) {
@@ -252,25 +390,45 @@ export async function processLoans(db, date) {
         if (days > 0) penalty += percentOf((row.principal + row.interest) * days, penaltyPercent);
       }
       const total = row.principal + row.interest + penalty;
-      if (!blocked && await canPay(db, loan.payout_account_id, total)) {
+      if (!blocked && (await canPay(db, loan.payout_account_id, total))) {
         await chargeInstallment(db, loan, row, penalty);
         await loanModel.markInstallment(db, row.id, { status: 'paid', paid_date: date, penalty, penalty_from: null });
         loan.principal_balance -= row.principal;
         paidLast = due;
         stats.paid += 1;
-        await notify(loan.user_id, { type: 'loan', title: 'Списан платёж по кредиту', body: `Договор № ${loan.id}: ${money(total)}${penalty ? `, в том числе пеня ${money(penalty)}` : ''}`, link: `/loans/${loan.id}` }, db);
+        await notify(
+          loan.user_id,
+          {
+            type: 'loan',
+            title: 'Списан платёж по кредиту',
+            body: `Договор № ${loan.id}: ${money(total)}${penalty ? `, в том числе пеня ${money(penalty)}` : ''}`,
+            link: `/loans/${loan.id}`
+          },
+          db
+        );
       } else {
         blocked = true;
         await loanModel.markInstallment(db, row.id, { status: 'overdue', penalty, penalty_from: date });
         if (row.status === 'planned') {
-          await notify(loan.user_id, { type: 'loan', title: 'Просрочен платёж по кредиту', body: `Договор № ${loan.id}: на счёте не хватило ${money(total)}. Пополните счёт, начисляется пеня.`, link: `/loans/${loan.id}` }, db);
+          await notify(
+            loan.user_id,
+            {
+              type: 'loan',
+              title: 'Просрочен платёж по кредиту',
+              body: `Договор № ${loan.id}: на счёте не хватило ${money(total)}. Пополните счёт, начисляется пеня.`,
+              link: `/loans/${loan.id}`
+            },
+            db
+          );
         }
         stats.overdue += 1;
       }
     }
     if (paidLast) {
       const patch = { principal_balance: loan.principal_balance, last_paid_date: paidLast };
-      const left = (await loanModel.schedule(loan.id, db)).filter((r) => r.status === 'planned' || r.status === 'overdue');
+      const left = (await loanModel.schedule(loan.id, db)).filter(
+        (r) => r.status === 'planned' || r.status === 'overdue'
+      );
       if (!left.length && loan.principal_balance === 0) {
         patch.status = 'closed';
         patch.closed_date = date;
@@ -295,13 +453,44 @@ export async function repayFull(userId, loanId) {
     const q = quoteFull(loan, schedule, today);
     const income = await ensureInternalAccount(db, 'income', 'BYN');
     const entries = [{ debit: loan.payout_account_id, credit: loan.account_id, amount: q.principal, currency: 'BYN' }];
-    if (q.interest + q.penalty > 0) entries.push({ debit: loan.payout_account_id, credit: income.id, amount: q.interest + q.penalty, currency: 'BYN' });
-    await ledgerService.post({ type: 'loan_payoff', description: `Полное погашение кредита, договор № ${loan.id}`, initiatedBy: userId, entries }, db);
+    if (q.interest + q.penalty > 0)
+      entries.push({
+        debit: loan.payout_account_id,
+        credit: income.id,
+        amount: q.interest + q.penalty,
+        currency: 'BYN'
+      });
+    await ledgerService.post(
+      {
+        type: 'loan_payoff',
+        description: `Полное погашение кредита, договор № ${loan.id}`,
+        initiatedBy: userId,
+        entries
+      },
+      db
+    );
     await loanModel.cancelPlanned(db, loan.id);
-    await loanModel.updateLoan(db, loan.id, { principal_balance: 0, status: 'closed', closed_date: today, last_paid_date: today });
+    await loanModel.updateLoan(db, loan.id, {
+      principal_balance: 0,
+      status: 'closed',
+      closed_date: today,
+      last_paid_date: today
+    });
     await accountModel.close(db, loan.account_id);
-    await notify(userId, { type: 'loan', title: 'Кредит погашен', body: `Договор № ${loan.id}: списано ${money(q.total)}`, link: '/loans' }, db);
-    await auditService.log({ userId, action: 'loan.payoff', entity: 'loan', entityId: loan.id, details: { total: q.total } }, db);
+    await notify(
+      userId,
+      {
+        type: 'loan',
+        title: 'Кредит погашен',
+        body: `Договор № ${loan.id}: списано ${money(q.total)}`,
+        link: '/loans'
+      },
+      db
+    );
+    await auditService.log(
+      { userId, action: 'loan.payoff', entity: 'loan', entityId: loan.id, details: { total: q.total } },
+      db
+    );
     return q;
   });
 }
@@ -315,37 +504,74 @@ export async function repayFull(userId, loanId) {
  */
 export async function repayPartial(userId, loanId, { amount, mode }) {
   const client = await verifiedClient(userId);
-  if (!['term', 'payment'].includes(mode)) throw new ValidationError({ mode: 'Выберите, что уменьшить: срок или платёж' });
+  if (!['term', 'payment'].includes(mode))
+    throw new ValidationError({ mode: 'Выберите, что уменьшить: срок или платёж' });
   return withTransaction(async (db) => {
     const loan = await loanModel.lockLoan(db, loanId);
     if (!loan || loan.client_id !== client.id) throw new AppError('Кредит не найден', 404);
     if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
     const schedule = await loanModel.schedule(loan.id, db);
     if (schedule.some((r) => r.status === 'overdue')) throw new BusinessError('Сначала погасите просроченные платежи');
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw new ValidationError({ amount: 'Введите сумму больше нуля' });
-    if (amount >= loan.principal_balance) throw new ValidationError({ amount: 'Сумма не меньше остатка долга. Выберите полное погашение' });
+    if (!Number.isSafeInteger(amount) || amount <= 0)
+      throw new ValidationError({ amount: 'Введите сумму больше нуля' });
+    if (amount >= loan.principal_balance)
+      throw new ValidationError({ amount: 'Сумма не меньше остатка долга. Выберите полное погашение' });
 
     const today = await bankDate(db);
-    const accrued = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), String(loan.last_paid_date).slice(0, 10), today);
+    const accrued = interestForPeriod(
+      loan.principal_balance,
+      Number(loan.rate_percent),
+      String(loan.last_paid_date).slice(0, 10),
+      today
+    );
     const income = await ensureInternalAccount(db, 'income', 'BYN');
     const entries = [{ debit: loan.payout_account_id, credit: loan.account_id, amount, currency: 'BYN' }];
-    if (accrued > 0) entries.push({ debit: loan.payout_account_id, credit: income.id, amount: accrued, currency: 'BYN' });
-    await ledgerService.post({ type: 'loan_partial', description: `Частичное досрочное погашение, договор № ${loan.id}`, initiatedBy: userId, entries }, db);
+    if (accrued > 0)
+      entries.push({ debit: loan.payout_account_id, credit: income.id, amount: accrued, currency: 'BYN' });
+    await ledgerService.post(
+      {
+        type: 'loan_partial',
+        description: `Частичное досрочное погашение, договор № ${loan.id}`,
+        initiatedBy: userId,
+        entries
+      },
+      db
+    );
 
     const remaining = schedule.filter((r) => r.status === 'planned');
     const newBalance = loan.principal_balance - amount;
     const nextDue = String(remaining[0].due_date).slice(0, 10);
-    const currentPayment = loan.schedule_type === 'annuity' ? remaining[0].principal + remaining[0].interest : Math.floor(loan.principal_balance / remaining.length);
+    const currentPayment =
+      loan.schedule_type === 'annuity'
+        ? remaining[0].principal + remaining[0].interest
+        : Math.floor(loan.principal_balance / remaining.length);
     const rows = rebuildAfterPrepayment({
-      balance: newBalance, annualPercent: Number(loan.rate_percent), type: loan.schedule_type, mode,
-      dueDates: remaining.map((r) => String(r.due_date).slice(0, 10)), currentPayment, firstNo: remaining[0].no,
+      balance: newBalance,
+      annualPercent: Number(loan.rate_percent),
+      type: loan.schedule_type,
+      mode,
+      dueDates: remaining.map((r) => String(r.due_date).slice(0, 10)),
+      currentPayment,
+      firstNo: remaining[0].no,
       firstInterest: interestForPeriod(newBalance, Number(loan.rate_percent), today, nextDue)
     });
     await loanModel.deletePlanned(db, loan.id);
     await loanModel.insertInstallments(db, loan.id, rows);
     await loanModel.updateLoan(db, loan.id, { principal_balance: newBalance, last_paid_date: today });
-    await notify(userId, { type: 'loan', title: 'Досрочный платёж принят', body: `Договор № ${loan.id}: остаток долга ${money(newBalance)}, график пересчитан`, link: `/loans/${loan.id}` }, db);
-    await auditService.log({ userId, action: 'loan.partial', entity: 'loan', entityId: loan.id, details: { amount, mode } }, db);
+    await notify(
+      userId,
+      {
+        type: 'loan',
+        title: 'Досрочный платёж принят',
+        body: `Договор № ${loan.id}: остаток долга ${money(newBalance)}, график пересчитан`,
+        link: `/loans/${loan.id}`
+      },
+      db
+    );
+    await auditService.log(
+      { userId, action: 'loan.partial', entity: 'loan', entityId: loan.id, details: { amount, mode } },
+      db
+    );
     return { paid: amount + accrued, accrued, newBalance, installments: rows.length };
   });
 }
@@ -357,7 +583,16 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
 export async function sendReminders(db, date) {
   const rows = await loanModel.installmentsToRemind(db, date);
   for (const r of rows) {
-    await notify(r.user_id, { type: 'loan', title: 'Скоро платёж по кредиту', body: `Договор № ${r.loan_id}: ${money(r.principal + r.interest)} до ${String(r.due_date).slice(0, 10)}. Проверьте остаток на счёте.`, link: `/loans/${r.loan_id}` }, db);
+    await notify(
+      r.user_id,
+      {
+        type: 'loan',
+        title: 'Скоро платёж по кредиту',
+        body: `Договор № ${r.loan_id}: ${money(r.principal + r.interest)} до ${String(r.due_date).slice(0, 10)}. Проверьте остаток на счёте.`,
+        link: `/loans/${r.loan_id}`
+      },
+      db
+    );
     await loanModel.markReminded(db, r.id);
   }
   return rows.length;

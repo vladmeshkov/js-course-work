@@ -16,7 +16,11 @@ export async function review(req, res) {
 /** Решение по заявке: decision «approve» или «reject» (при отказе нужен комментарий). */
 export async function decide(req, res) {
   const decision = req.body.decision;
-  if (!['approve', 'reject'].includes(decision)) throw new ValidationError({ decision: 'Выберите решение: одобрить или отказать' });
-  await loanService.decide(req.user.id, Number(req.params.id), { approve: decision === 'approve', comment: req.body.comment });
+  if (!['approve', 'reject'].includes(decision))
+    throw new ValidationError({ decision: 'Выберите решение: одобрить или отказать' });
+  await loanService.decide(req.user.id, Number(req.params.id), {
+    approve: decision === 'approve',
+    comment: req.body.comment
+  });
   res.json({ status: decision === 'approve' ? 'approved' : 'rejected' });
 }
