@@ -8,19 +8,17 @@ export default async function page({ navigate, refreshSession, session }) {
   if (session.user) return { redirect: session.user.roleCode === 'client' ? '/cabinet' : '/workplace' };
   return {
     title: 'Вход',
-    body: html`<section class="auth">
+    body: html`<section class="auth auth--open">
   <div class="auth__side">
     <div class="auth__top">
-      <div>
-        <h1>Ваши финансы под <span class="auth__hl">надёжной защитой</span></h1>
-        <p class="auth__lead">Современный банк для ваших целей</p>
-      </div>
+      <h1>Ваши финансы под надёжной защитой</h1>
+      <p class="auth__lead">Современный банк для ваших целей</p>
     </div>
-    <img class="auth__coin" src="/img/3d/coin-orbit.webp" alt="" width="540" height="334">
     <div class="auth__links">
-      <a href="/loans"><span class="auth__ico"><img src="/img/3d/wallet.webp" alt="" width="40" height="40"></span><span><b>Кредиты</b><small>На любые цели</small></span></a>
+      <a href="/loans"><span class="auth__ico"><img src="/img/3d/card.webp" alt="" width="40" height="40"></span><span><b>Кредиты</b><small>На любые цели</small></span></a>
       <a href="/deposits"><span class="auth__ico"><img src="/img/3d/percent.webp" alt="" width="40" height="40"></span><span><b>Вклады</b><small>Стабильный доход</small></span></a>
     </div>
+    <img class="auth__coin" src="/img/3d/coin-orbit.webp" alt="" width="642" height="392">
   </div>
   <div class="auth__panel">
     <div class="auth__card">
@@ -29,22 +27,24 @@ export default async function page({ navigate, refreshSession, session }) {
       <form class="form" id="login-form">
         <div class="field">
           <label for="login">Логин</label>
-          <input id="login" name="login" autocomplete="username" required autofocus>
+          <span class="input-ico">${icon('user', 20)}<input id="login" name="login" autocomplete="username" placeholder="Ваш логин" required autofocus></span>
         </div>
         <div class="field">
           <div class="field__row"><label for="password">Пароль</label><button class="link-btn" type="button" id="pw-toggle" aria-controls="password">Показать</button></div>
-          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <span class="input-ico">${icon('lock', 20)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Пароль" required></span>
         </div>
         ${formError()}
         <button class="btn btn--lg" type="submit">Войти &nbsp;→</button>
         <div class="auth__row"><a class="link" href="/forgot">Забыли пароль?</a><a class="link" href="/register">Стать клиентом</a></div>
         <a class="auth__guest" href="/">Продолжить как гость &nbsp;→</a>
-        <div class="auth__safe"><span class="op-ico">${icon('check', 20)}</span><span><b>Ваши данные в безопасности</b><small>Шифрование соединения, пароль хранится в виде хеша, вход подтверждается кодом</small></span></div>
       </form>
     </div>
   </div>
 </section>
-<p class="auth__note">Банк никогда не просит назвать код из письма или пароль по телефону.</p>`,
+<div class="auth-foot">
+  <span class="auth-foot__safe">${icon('shield', 22)}Ваши данные в безопасности</span>
+  <nav class="auth-foot__links" aria-label="Справка"><a href="/info/tariffs">Тарифы</a><a href="/info/terms">Условия</a><a href="/info/privacy">Конфиденциальность</a></nav>
+</div>`,
     mount(root) {
       const input = root.querySelector('#password');
       const toggle = root.querySelector('#pw-toggle');

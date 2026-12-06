@@ -2276,33 +2276,6 @@ dl.talon__rows {
   font-size: 16px;
   font-weight: 600;
 }
-.auth__hl {
-  color: var(--accent-text);
-}
-.auth__safe {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(222, 91, 28, 0.06);
-}
-.auth__safe b {
-  display: block;
-  font-size: 15px;
-}
-.auth__safe small {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.35;
-}
-.auth__note {
-  margin: 18px 0 0;
-  font-size: 14px;
-  color: var(--text-subtle);
-  text-align: center;
-}
 .info {
   max-width: 760px;
 }
@@ -2341,6 +2314,142 @@ dl.talon__rows {
   bottom: 150px;
   width: 340px;
   max-width: 48%;
+}
+/* Вход: герой прямо на фоне страницы, монета между заголовком и формой */
+.auth--open {
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+  min-height: min(640px, calc(100vh - 230px));
+  align-items: center;
+}
+html.dark .auth--open {
+  box-shadow: none;
+}
+.auth--open .auth__side {
+  padding: 24px 0;
+  justify-content: center;
+  gap: 34px;
+  flex: 1.5 1 600px;
+}
+.auth--open .auth__side h1 {
+  font-size: clamp(38px, 4.2vw, 58px);
+  line-height: 1.06;
+  letter-spacing: -1.5px;
+  max-width: 12.5ch;
+}
+.auth--open .auth__lead {
+  font-size: 22px;
+}
+.auth--open .auth__coin {
+  right: -70px;
+  top: 50%;
+  bottom: auto;
+  width: 420px;
+  max-width: 56%;
+  transform: translateY(-60%) rotate(-6deg);
+  filter: drop-shadow(0 30px 40px rgba(222, 91, 28, 0.28));
+}
+.auth--open .auth__ico {
+  background: var(--glass-strong);
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-border);
+}
+.auth--open .auth__panel {
+  padding: 24px 0;
+  flex: 1 1 420px;
+  justify-content: flex-end;
+}
+.auth--open .auth__card {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 30px 60px -20px rgba(150, 80, 40, 0.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  max-width: 480px;
+}
+.input-ico {
+  position: relative;
+  display: block;
+}
+.input-ico .ico {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+.field .input-ico input {
+  width: 100%;
+  padding-left: 48px;
+}
+.input-ico:focus-within .ico {
+  color: var(--accent-text);
+}
+.auth-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 28px;
+  margin-top: 26px;
+  padding: 16px 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.auth-foot__safe {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--text);
+}
+.auth-foot__safe .ico {
+  color: var(--accent-text);
+}
+.auth-foot__links {
+  display: flex;
+  gap: 24px;
+  color: var(--text);
+  font-weight: 500;
+}
+.auth-foot__links a:hover {
+  color: var(--accent-text);
+}
+@media (max-width: 1100px) {
+  .auth--open .auth__coin {
+    width: 340px;
+    transform: translateY(-40%) rotate(-6deg);
+  }
+}
+@media (max-width: 640px) {
+  .auth--open .auth__side,
+  .auth--open .auth__panel {
+    padding: 12px 0;
+  }
+  .auth--open .auth__card {
+    padding: 26px 20px;
+  }
+  .auth--open .auth__card h2 {
+    font-size: 26px;
+  }
+  .auth--open .auth__panel {
+    order: -1;
+  }
+  .auth--open .auth__side {
+    gap: 18px;
+  }
+  .auth--open .auth__side h1 {
+    font-size: 32px;
+  }
+  .auth--open .auth__lead {
+    font-size: 18px;
+  }
+  .auth-foot {
+    justify-content: center;
+    text-align: center;
+  }
 }
 .why,
 .steps {
