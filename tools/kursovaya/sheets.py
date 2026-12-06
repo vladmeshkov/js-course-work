@@ -425,8 +425,8 @@ def posters():
          [[('Диаграмма состояний', k('view-st-loan.png'), None), ('Диаграмма развертывания системы', k('view-deployment.png'), None)],
           [('Схема базы данных', k('er-diagram.png'), None), ('Диаграмма последовательности', k('view-seq-loan.png'), None)]], 2),
         ('plakat-3-skrinshoty', 'Скриншоты рабочих окон программного средства',
-         [[('Главная страница банка', k('fig-guide-g-home.png'), 1385), ('Кабинет клиента', k('fig-guide-c-cabinet.png'), 1650)],
-          [('Каталог оплаты услуг', k('fig-guide-c-pay-catalog.png'), None), ('Оформление кредита', k('fig-guide-c-loan-new.png'), 1717)]], 6)]:
+         [[('Главная страница банка', k('fig-guide-g-home.png'), None), ('Кабинет клиента', k('fig-guide-c-cabinet.png'), None)],
+          [('Каталог оплаты услуг', k('fig-guide-c-pay-catalog.png'), None), ('Оформление кредита', k('fig-guide-c-loan-new.png'), None)]], 6)]:
         s = Sheet(841, 594)
         poster_base(s, title, 837.2)
         poster_rows(s, rows, [222, 629], 375, 14.11, start)
