@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { pool } from './db/pool.js';
 import { scheduleBackups } from './modules/admin/backup.service.js';
-import { scheduleOutbox } from './modules/notifications/mail.service.js';
+import { scheduleOutbox, verify as verifyMail } from './modules/notifications/mail.service.js';
 import { ensureFunded } from './modules/ledger/liquidity.service.js';
 
 /** Подсказки для частых ошибок подключения к MySQL. */
@@ -35,7 +35,11 @@ const funded = await ensureFunded().catch((error) => {
 if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
 createApp().listen(config.port, () => {
   console.log(`ТалерБанк запущен: http://localhost:${config.port}`);
-  if (scheduleOutbox()) console.log('Почта: уведомления и коды отправляются на email клиентов');
-  else console.log('Почта не настроена (SMTP_HOST): коды подтверждения показываются на странице');
+  if (scheduleOutbox()) {
+    const where = `${config.mail.host}:${config.mail.port}`;
+    verifyMail()
+      .then(() => console.log(`Почта: ${where}, вход выполнен, коды и уведомления уходят на email клиентов`))
+      .catch((e) => console.error(`Почта: ${where} недоступен (${e.message}). Проверьте SMTP_* в .env`));
+  } else console.log('Почта не настроена (SMTP_HOST): коды подтверждения показываются на странице');
   if (scheduleBackups()) console.log(`Резервное копирование каждые ${config.backup.intervalHours} ч`);
 });

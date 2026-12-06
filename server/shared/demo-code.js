@@ -2,15 +2,17 @@ import { config } from '../config/index.js';
 import * as mailService from '../modules/notifications/mail.service.js';
 
 /**
- * Отправляет код подтверждения письмом. Без настроенной почты в учебной версии (не production) код запоминается в сессии
+ * Отправляет код подтверждения письмом. Если почта настроена (SMTP_HOST), код никогда не попадает в ответ:
+ * не удалось отправить -> ошибка. Без почты в учебной версии (не production) код запоминается в сессии
  * и отдаётся клиенту в JSON (demoCode), экран подтверждения показывает его вместо письма.
  * @param {import('express').Request} req
  * @param {{ intentId: string | number, code: string, label: string }} input
  * @returns {Promise<{ sentTo: string | null, demoCode: string | null }>}
  */
 export async function deliverCode(req, { intentId, code, label }) {
-  const sentTo = await mailService.sendCode(req.user.id, code, label);
-  if (sentTo || config.isProd) return { sentTo, demoCode: null };
+  if (mailService.enabled() || config.isProd) {
+    return { sentTo: await mailService.sendCode(req.user.id, code, label, { required: true }), demoCode: null };
+  }
   req.session.demoOtp = { intentId: String(intentId), code };
   return { sentTo: null, demoCode: code };
 }

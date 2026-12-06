@@ -27,7 +27,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "user:unlock": "node --env-file=.env tools/unlock-user.js"
+    "user:unlock": "node --env-file=.env tools/unlock-user.js",
+    "mail:test": "node --env-file=.env tools/mail-test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

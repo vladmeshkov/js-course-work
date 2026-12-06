@@ -56,6 +56,8 @@ const demo = [
     passport: 'MC1234567',
     phone: '+375291112233',
     birth: '1995-04-12',
+    // DEMO_EMAIL в .env: коды и уведомления Анны придут на ваш настоящий ящик
+    email: process.env.DEMO_EMAIL || 'anna@example.by',
     cash: 520000
   },
   {
@@ -67,6 +69,7 @@ const demo = [
     passport: 'MC7654321',
     phone: '+375297778899',
     birth: '1988-11-03',
+    email: 'igor@example.by',
     cash: 150000
   }
 ];
@@ -83,6 +86,7 @@ for (const d of demo) {
     idNumber: d.idNumber,
     passport: d.passport,
     phone: d.phone,
+    email: d.email,
     birthDate: d.birth
   });
   const account = await verifyClient(clientId, operator.id);

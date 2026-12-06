@@ -35,7 +35,8 @@ export const config = {
     secure: env.SMTP_SECURE === 'true',
     user: env.SMTP_USER || '',
     pass: env.SMTP_PASS || '',
-    from: env.MAIL_FROM || 'ТалерБанк <no-reply@talerbank.local>'
+    // Gmail и Яндекс принимают письма только от имени своего ящика, поэтому по умолчанию отправитель = SMTP_USER
+    from: env.MAIL_FROM || (env.SMTP_USER ? `ТалерБанк <${env.SMTP_USER}>` : 'ТалерБанк <no-reply@talerbank.local>')
   },
   login: {
     maxAttempts: Number(env.LOGIN_MAX_ATTEMPTS || 5),

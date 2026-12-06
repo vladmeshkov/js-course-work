@@ -1,14 +1,8 @@
-import { config } from '../../config/index.js';
 import { AppError, ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
-import * as mailService from '../notifications/mail.service.js';
+import { deliverCode, demoCodeFor, clearDemoCode } from '../../shared/demo-code.js';
 import * as loanService from './loan.service.js';
-
-/** Учебный код подписания, если он был выдан для этой заявки (без почты и не в промышленном режиме). */
-function demoCodeFor(req, applicationId) {
-  return req.session.demoOtp?.loanId === applicationId ? req.session.demoOtp.code : null;
-}
 
 /**
  * Каталог кредитов: открыт гостю. У вошедшего клиента к каталогу добавляются его кредиты и заявки.
@@ -84,26 +78,20 @@ export async function create(req, res) {
 /** Заявка клиента со скоринговыми пояснениями; demoCode есть, только если код выдан в учебном режиме. */
 export async function showApplication(req, res) {
   const application = await loanService.applicationForClient(req.user.id, Number(req.params.id));
-  res.json({ application, demoCode: demoCodeFor(req, application.id) });
+  res.json({ application, demoCode: demoCodeFor(req, `loan-${application.id}`) });
 }
 
 /** Выдаёт код подписания договора: письмом на почту, а без почты (не в промышленном режиме) возвращает его в ответе. */
 export async function sendCode(req, res) {
   const id = Number(req.params.id);
   const code = await loanService.requestSignCode(req.user.id, id);
-  const sentTo = await mailService.sendCode(req.user.id, code, 'подписания кредитного договора');
-  let demoCode = null;
-  if (!sentTo && !config.isProd) {
-    req.session.demoOtp = { loanId: id, code };
-    demoCode = code;
-  }
-  res.json({ sentTo: sentTo || null, demoCode });
+  res.json(await deliverCode(req, { intentId: `loan-${id}`, code, label: 'подписания кредитного договора' }));
 }
 
 /** Подписание договора кодом: деньги зачисляются на счёт. Возвращает номер кредита. */
 export async function sign(req, res) {
   const loan = await loanService.sign(req.user.id, Number(req.params.id), req.body.code);
-  delete req.session.demoOtp;
+  clearDemoCode(req, `loan-${req.params.id}`);
   res.json({ id: loan.id });
 }
 
