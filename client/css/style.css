@@ -3788,12 +3788,6 @@ a.account:hover .account__title {
 .setting__input span {
   min-width: 48px;
 }
-.bankdate {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-size: 22px;
-}
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -3845,6 +3839,60 @@ a.account:hover .account__title {
   color: inherit;
   opacity: 0.9;
 }
+.metric--date {
+  background: linear-gradient(135deg, var(--dark-from), var(--dark-to));
+  color: #fff;
+}
+.metric--date .metric__label {
+  color: rgba(255, 255, 255, 0.75);
+}
+.metrics--n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics--n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metrics--n4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--field-bg);
+  transition: background-color 0.2s;
+}
+.shortcut:hover {
+  background: var(--accent-soft);
+}
+.shortcut__icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.shortcut__title {
+  display: block;
+  font-weight: 600;
+}
+.shortcut__hint {
+  display: block;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+@media (max-width: 900px) {
+  .metrics--n3,
+  .metrics--n4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 640px) {
   .metric {
     padding: 18px 16px;
@@ -3857,6 +3905,9 @@ a.account:hover .account__title {
   }
   .metric__label {
     hyphens: auto;
+  }
+  .metric__value {
+    font-size: 34px;
   }
 }
 .q-head {

@@ -5,17 +5,25 @@ import { actionLabel } from '../../../lib/labels.js';
 import { emptyState } from '../../../lib/ui.js';
 
 export default async function page({ session }) {
-  const { bankDate, metrics, queues, admin } = await api.get('/workplace');
+  const { bankDate, metrics, queues, admin, sections } = await api.get('/workplace');
+  const sectionsTile = sections.length
+    ? html`<div class="tile">
+      <h2 class="mb10">Разделы</h2>
+      <div class="shortcuts">
+        ${sections.map((x) => html`<a class="shortcut" href="${x.href}"><img class="shortcut__icon" src="/img/3d/${x.icon}.webp" alt="" width="48" height="48" loading="lazy"><span><b class="shortcut__title">${x.label}</b><span class="shortcut__hint">${x.hint}</span></span></a>`)}
+      </div>
+    </div>`
+    : '';
+  // одна очередь стоит рядом с разделами, иначе разделы идут отдельной строкой
+  const sideBySide = queues.length === 1;
   return {
     title: 'Рабочее место',
-    body: html`<div class="between">
-  <div><p class="overview__hello m0">${session.user.roleName}, ${session.user.login}</p><h1>Рабочее место</h1></div>
-  <div class="bankdate"><span class="muted2 small">Банковская дата</span><b>${dmy(bankDate)}</b></div>
-</div>
+    body: html`<p class="overview__hello m0">${session.user.roleName}, ${session.user.login}</p><h1>Рабочее место</h1>
 ${!metrics.length && !queues.length && !admin ? html`<div class="alert alert--info">Для вашей роли пока нет доступных разделов.</div>` : ''}
 ${
   metrics.length
-    ? html`<section class="metrics">
+    ? html`<section class="metrics metrics--n${Math.min(metrics.length + 1, 4)}">
+  <div class="metric metric--date"><img class="metric__icon" src="/img/3d/calendar.webp" alt="" width="56" height="56"><span class="metric__value">${dmy(bankDate).slice(0, 5)}</span><span class="metric__label">Банковская дата, ${dmy(bankDate).slice(6)} г.</span></div>
   ${metrics.map((m) => html`<a class="metric${m.hot ? ' metric--hot' : ''}" href="${m.href}">${m.icon ? html`<img class="metric__icon" src="/img/3d/${m.icon}.webp" alt="" width="56" height="56">` : ''}<span class="metric__value">${m.value}</span><span class="metric__label">${m.label}</span></a>`)}
 </section>`
     : ''
@@ -30,6 +38,7 @@ ${
       ${q.items.map((i) => html`<a class="op" href="${i.href}"><div><div class="op__title">${i.title}</div><div class="op__meta">${i.meta}</div></div><span class="link">Открыть</span></a>`)}
     </div>`
   )}
+  ${sideBySide ? sectionsTile : ''}
 </section>`
     : ''
 }
@@ -52,6 +61,7 @@ ${
   </div>
 </section>`
     : ''
-}`
+}
+${sideBySide ? '' : sectionsTile}`
   };
 }

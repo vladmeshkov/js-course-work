@@ -5,6 +5,24 @@ import * as staffModel from './staff-dashboard.model.js';
 import { currentBankDate } from '../../shared/bank-date.js';
 import { listBackups } from '../admin/backup.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
+import { navFor } from '../auth/navigation.js';
+
+/** Значок и подпись раздела на рабочем месте. */
+const SECTIONS = {
+  '/staff/kyc': ['check', 'Проверка анкет новых клиентов'],
+  '/staff/cash': ['cash', 'Взнос и выдача наличных'],
+  '/staff/incoming': ['envelope', 'Платежи из других банков'],
+  '/staff/accounts': ['lock', 'Блокировка счетов по основанию'],
+  '/staff/loans': ['percent', 'Решения по заявкам на кредит'],
+  '/staff/fraud': ['shield', 'Задержанные переводы'],
+  '/admin/reports': ['chart-doc', 'ОСВ и показатели портфеля'],
+  '/admin/rates': ['coins', 'Спреды, лимиты и комиссии'],
+  '/admin/users': ['key', 'Роли и блокировка входа'],
+  '/admin/audit': ['journal', 'Кто, что и когда сделал'],
+  '/admin/backups': ['database', 'Копии базы данных'],
+  '/admin/clearing': ['two-banks', 'Пакеты платежей в другие банки'],
+  '/admin/eod': ['calendar', 'Закрытие операционного дня']
+};
 
 /**
  * Главная сотрудника: показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
@@ -118,5 +136,9 @@ export async function forUser(user) {
       events
     };
   }
-  return { bankDate: await currentBankDate(), metrics, queues, admin };
+  // разделы роли из того же списка, что и верхнее меню, без самого рабочего места
+  const sections = navFor(user)
+    .filter((i) => SECTIONS[i.href])
+    .map((i) => ({ ...i, icon: SECTIONS[i.href][0], hint: SECTIONS[i.href][1] }));
+  return { bankDate: await currentBankDate(), metrics, queues, admin, sections };
 }
