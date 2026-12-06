@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { withTransaction } from '../../db/pool.js';
+import { withTransaction, isDuplicate } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import { check, rules, text } from '../../shared/validate.js';
 import * as userModel from './user.model.js';
@@ -94,4 +94,48 @@ export async function updateContacts(userId, form) {
     await clientModel.setContacts(db, client.id, { phone, email: email || null });
     await auditService.log({ userId, action: 'client.contacts', entity: 'client', entityId: client.id }, db);
   });
+}
+
+/**
+ * Смена логина (имени для входа): нужен пароль, новый логин проверяется по правилам и должен быть свободен.
+ * Сессия держится на id пользователя, поэтому вход не прерывается.
+ * @param {{id:number, login:string, password_hash:string}} user
+ * @param {{login?:string, password?:string}} form
+ * @param {string} [ip]
+ */
+export async function changeLogin(user, form, ip) {
+  const login = text(form.login).trim().toLowerCase();
+  const password = text(form.password);
+  const errors = check({ login, password }, { login: [rules.required, rules.login], password: [rules.required] });
+  if (!errors.login && login === user.login) errors.login = 'Это ваш текущий логин';
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  if (!(await bcrypt.compare(password, user.password_hash))) {
+    await auditService.log({ userId: user.id, action: 'user.login', result: 'failure', ip });
+    throw new ValidationError({ password: 'Неверный пароль' });
+  }
+  if (await userModel.findByLogin(login)) throw new ValidationError({ login: 'Этот логин уже занят' });
+  try {
+    await withTransaction(async (db) => {
+      await userModel.setLogin(db, user.id, login);
+      await auditService.log(
+        { userId: user.id, action: 'user.login', ip, details: { from: user.login, to: login } },
+        db
+      );
+      await notificationService.notify(
+        user.id,
+        {
+          type: 'security',
+          title: 'Логин изменён',
+          body: `Теперь для входа используйте логин ${login}. Если это были не вы, обратитесь в банк по номеру 147.`,
+          link: '/profile'
+        },
+        db
+      );
+    });
+  } catch (error) {
+    // логин могли занять между проверкой и записью: срабатывает уникальный индекс
+    if (isDuplicate(error)) throw new ValidationError({ login: 'Этот логин уже занят' });
+    throw error;
+  }
+  return login;
 }

@@ -24,8 +24,8 @@ export default async function page({ params, navigate, refreshSession }) {
   ${demoCodeNote(demoCode)}
   ${formError()}
   <div class="actions">
-    <button class="btn btn--lg" type="submit">Подтвердить</button>
-    <button class="link link-button" type="button" id="cancel">Отменить</button>
+    <button class="btn btn--lg btn--good" type="submit">Подтвердить</button>
+    <button class="btn btn--ghost btn--bad" type="button" id="cancel">Отменить</button>
   </div>
 </form>`,
     mount(root) {

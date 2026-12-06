@@ -27,7 +27,7 @@ ${
         <a class="btn btn--small" href="/payments/pay/${t.provider_id}?template=${t.id}">Оплатить</a>
         ${
           auto
-            ? html`<button class="link-button" type="button" data-autopay-cancel="${auto.id}">Отключить автоплатёж</button>`
+            ? html`<button class="link-button text-bad" type="button" data-autopay-cancel="${auto.id}">Отключить автоплатёж</button>`
             : html`<form class="actions" data-autopay="${t.id}" novalidate>
             <input class="mini" name="amount" inputmode="decimal" placeholder="Сумма" aria-label="Сумма автоплатежа" value="${t.amount ? formatAmount(t.amount) : ''}">
             <input class="mini mini--day" name="day" type="number" min="1" max="28" placeholder="День" aria-label="День месяца" value="1">

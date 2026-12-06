@@ -31,7 +31,7 @@ ${
   <h2>Решение</h2>
   <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><input id="comment" name="comment">${errorSlot('comment')}</div>
   ${formError()}
-  <div class="actions"><button class="btn" type="submit" data-choice="approve">${c.interbank ? 'Одобрить перевод' : 'Провести перевод'}</button><button class="btn btn--ghost" type="submit" data-choice="reject">Отклонить</button></div>
+  <div class="actions"><button class="btn btn--good" type="submit" data-choice="approve">${c.interbank ? 'Одобрить перевод' : 'Провести перевод'}</button><button class="btn btn--bad" type="submit" data-choice="reject">Отклонить</button></div>
 </form>`
     : html`<div class="alert alert--info">Случай рассмотрен: ${verdict}.</div>`
 }`,

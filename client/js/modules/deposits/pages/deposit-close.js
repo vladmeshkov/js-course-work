@@ -22,7 +22,7 @@ export default async function page({ params, navigate }) {
   </dl>
   <div><div class="muted2">Вы получите на текущий счёт</div><div class="balance-big balance-mid">${formatAmount(quote.payout)} <small class="muted unit unit--sm">${d.currency}</small></div></div>
   ${formError()}
-  <div class="actions"><button class="btn" type="submit">Закрыть вклад</button><a class="link" href="/deposits/${d.id}">Отмена</a></div>
+  <div class="actions"><button class="btn btn--bad" type="submit">Закрыть вклад</button><a class="btn btn--ghost btn--quiet" href="/deposits/${d.id}">Отмена</a></div>
 </form>
 ${asideCard({
   img: '/img/3d/deposit.webp',

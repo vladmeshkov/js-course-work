@@ -103,3 +103,7 @@ export async function createdAt(id) {
 export async function setPasswordHash(db, id, passwordHash) {
   await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
 }
+
+export async function setLogin(db, id, login) {
+  await db.query('UPDATE users SET login = ? WHERE id = ?', [login, id]);
+}

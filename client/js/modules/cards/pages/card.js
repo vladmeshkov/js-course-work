@@ -52,8 +52,8 @@ ${
         ? ''
         : html`<div class="actions">
       <form id="block-form"><input type="hidden" name="action" value="${active ? 'block' : 'unblock'}">
-        ${active ? html`<button class="btn btn--ghost text-bad" type="submit">Заблокировать</button>` : html`<button class="btn" type="submit">Разблокировать</button>`}</form>
-      <form id="close-form" data-confirm="Закрыть карту? Пользоваться ей будет нельзя, для новой карты нужен новый выпуск."><button class="link-button" type="submit">Закрыть карту</button></form>
+        ${active ? html`<button class="btn btn--ghost btn--bad" type="submit">Заблокировать</button>` : html`<button class="btn btn--good" type="submit">Разблокировать</button>`}</form>
+      <form id="close-form" data-confirm="Закрыть карту? Пользоваться ей будет нельзя, для новой карты нужен новый выпуск."><button class="link-button text-bad" type="submit">Закрыть карту</button></form>
     </div>`
     }
   </div>

@@ -28,7 +28,7 @@ export default async function page({ params }) {
   ${
     active
       ? deposit.revocable
-        ? html`<a class="btn btn--ghost" href="/deposits/${deposit.id}/close">Закрыть досрочно</a>`
+        ? html`<a class="btn btn--ghost btn--bad" href="/deposits/${deposit.id}/close">Закрыть досрочно</a>`
         : html`<span class="muted2">Вклад безотзывный: досрочное закрытие невозможно.</span>`
       : ''
   }

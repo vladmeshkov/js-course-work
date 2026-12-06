@@ -52,6 +52,7 @@ const passwordLimiter = limiter(15 * 60 * 1000, 10, 'Слишком много �
 router.get('/profile', requireAuth, profile.show);
 router.post('/profile/password', requireAuth, passwordLimiter, profile.changePassword);
 router.post('/profile/contacts', requireAuth, profile.updateContacts);
+router.post('/profile/login', requireAuth, passwordLimiter, profile.changeLogin);
 router.get('/security', requireAuth, security.show);
 router.get('/security/2fa/setup', requireAuth, security.showSetup);
 router.post('/security/2fa/setup', requireAuth, security.confirmSetup);

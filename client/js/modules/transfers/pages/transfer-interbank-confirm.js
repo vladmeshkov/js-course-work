@@ -17,8 +17,8 @@ export default async function page({ params, navigate, refreshSession }) {
   <div class="field"><label for="code">Код из письма</label><input id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus class="otp-input"></div>
   ${demoCodeNote(demoCode)}
   ${formError()}
-  <div class="actions"><button class="btn btn--lg" type="submit">Подтвердить</button>
-    <button class="link-button" type="button" id="cancel">Отменить</button></div>
+  <div class="actions"><button class="btn btn--lg btn--good" type="submit">Подтвердить</button>
+    <button class="btn btn--ghost btn--bad" type="button" id="cancel">Отменить</button></div>
 </form>`,
     mount(root) {
       root.querySelector('#code')?.focus();

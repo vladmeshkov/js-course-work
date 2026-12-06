@@ -40,7 +40,7 @@ export default async function page({ params, navigate }) {
       <div class="alert alert--info" id="demo-box"${demoCode ? '' : html` hidden`}>Учебная версия: код вместо письма: <b id="demo-code">${demoCode}</b></div>
       ${formError()}
       <div class="actions">
-        <button class="btn" type="submit">Подписать договор</button>
+        <button class="btn btn--good" type="submit">Подписать договор</button>
         <button class="btn btn--ghost" type="button" id="get-code">Получить код</button>
       </div>
     </form>`

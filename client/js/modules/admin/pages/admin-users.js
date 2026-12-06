@@ -49,7 +49,7 @@ export default async function page({ session, query: params, navigate }) {
         <span class="user-row__status"><span class="tag ${active ? 'tag--good' : 'tag--bad'}">${state}</span></span>
         ${
           u.id !== me
-            ? html`<button class="btn btn--ghost btn--small btn--quiet user-row__btn" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`
+            ? html`<button class="btn btn--ghost btn--small ${active ? 'btn--bad' : 'btn--good'} user-row__btn" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`
             : html`<span class="muted2 user-row__btn">это вы</span>`
         }
       </div>
@@ -57,7 +57,7 @@ export default async function page({ session, query: params, navigate }) {
         u.id !== me
           ? html`<form class="user-confirm" id="u${u.id}" data-block="${u.id}" data-action="${active ? 'block' : 'unblock'}" hidden>
         <span>${active ? 'Пользователь не сможет войти и выполнять операции.' : 'Пользователь снова сможет войти в кабинет.'}</span>
-        <span class="user-confirm__btns"><button class="btn btn--small" type="submit">Подтвердить</button><button class="link-btn" type="button" data-confirm-cancel="u${u.id}">Отмена</button></span>
+        <span class="user-confirm__btns"><button class="btn btn--small ${active ? 'btn--bad' : 'btn--good'}" type="submit">${active ? 'Заблокировать' : 'Разблокировать'}</button><button class="btn btn--ghost btn--small btn--quiet" type="button" data-confirm-cancel="u${u.id}">Отмена</button></span>
       </form>`
           : ''
       }

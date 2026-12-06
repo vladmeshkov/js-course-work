@@ -126,14 +126,16 @@ export function bindForm(form, handler) {
 /** Строка подтверждения необратимого действия внутри формы. */
 function askConfirm(form, button) {
   if (form.querySelector('.confirm-bar')) return;
+  // «Да» повторяет смысл исходной кнопки: зелёная для одобрения, красная для отказа и необратимых действий
+  const tone = button?.classList.contains('btn--good') ? 'good' : button?.matches('.btn--bad, .text-bad') ? 'bad' : '';
   const bar = document.createElement('div');
-  bar.className = 'confirm-bar';
+  bar.className = `confirm-bar${tone ? ` confirm-bar--${tone}` : ''}`;
   bar.setAttribute('role', 'alert');
   const text = document.createElement('span');
   text.textContent = form.dataset.confirm;
   const yes = document.createElement('button');
   yes.type = 'submit';
-  yes.className = 'btn btn--small btn--danger';
+  yes.className = `btn btn--small${tone ? ` btn--${tone}` : ''}`;
   yes.dataset.confirmYes = '';
   // значение нажатой кнопки (например, decision) передаётся дальше вместе с подтверждением
   if (button?.name) {
@@ -143,7 +145,7 @@ function askConfirm(form, button) {
   yes.textContent = 'Да, подтверждаю';
   const no = document.createElement('button');
   no.type = 'button';
-  no.className = 'btn btn--ghost btn--small';
+  no.className = 'btn btn--ghost btn--small btn--quiet';
   no.textContent = 'Отмена';
   no.addEventListener('click', () => {
     bar.remove();

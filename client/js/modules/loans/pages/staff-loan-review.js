@@ -73,7 +73,7 @@ export default async function page({ params, navigate }) {
       <h2>Решение</h2>
       <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><textarea id="comment" name="comment" rows="3"></textarea>${errorSlot('comment')}</div>
       ${formError()}
-      <div class="actions actions--tight"><button class="btn" type="submit" data-decision="approve">Одобрить</button><button class="btn btn--ghost btn--danger" type="submit" data-decision="reject">Отказать</button></div>
+      <div class="actions actions--tight"><button class="btn btn--good" type="submit" data-decision="approve">Одобрить</button><button class="btn btn--bad" type="submit" data-decision="reject">Отказать</button></div>
     </form>`
         : html`<div class="alert alert--info">Заявка уже рассмотрена.</div>`
     }

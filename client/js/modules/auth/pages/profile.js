@@ -60,6 +60,16 @@ export default async function page({ navigate, refreshSession }) {
   </section>`
       : ''
   }
+  <form class="tile form" id="login-form" novalidate>
+    <h2>Логин для входа</h2>
+    <p class="muted m0">Сейчас вы входите как <b>${account.login}</b>. После смены входите с новым логином, пароль остаётся прежним.</p>
+    <div class="form-row">
+      <div class="field"><label for="new-login">Новый логин</label><input id="new-login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32"><span class="field__hint">3-32 символа: латинские строчные буквы, цифры, точка, дефис, подчёркивание</span>${errorSlot('login')}</div>
+      <div class="field"><label for="login-password">Пароль для подтверждения</label><input id="login-password" name="password" type="password" autocomplete="current-password">${errorSlot('password')}</div>
+    </div>
+    ${formError()}
+    <div><button class="btn btn--ghost" type="submit">Сменить логин</button></div>
+  </form>
   <form class="tile form" id="password-form" novalidate>
     <h2>Смена пароля</h2>
     <div class="field"><label for="current">Текущий пароль</label><input id="current" name="current" type="password" autocomplete="current-password">${errorSlot('current')}</div>
@@ -88,6 +98,12 @@ export default async function page({ navigate, refreshSession }) {
     mount(root) {
       bindForm(root.querySelector('#contacts-form'), async (data) => {
         const result = await api.post('/profile/contacts', data);
+        await refreshSession();
+        flash('success', result.message);
+        await navigate('/profile', { replace: true });
+      });
+      bindForm(root.querySelector('#login-form'), async (data) => {
+        const result = await api.post('/profile/login', data);
         await refreshSession();
         flash('success', result.message);
         await navigate('/profile', { replace: true });

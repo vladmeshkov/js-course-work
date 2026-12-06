@@ -19,7 +19,7 @@ export default async function page({ navigate, refreshSession }) {
       <div><div class="account__title">${b.name}</div><div class="account__iban">${stamp(b.createdAt)}, ${Math.max(1, Math.round(b.size / 1024))} КБ</div></div>
       <form class="actions" data-restore="${b.name}" novalidate>
         <input class="mini mini--wide" name="confirm" placeholder="Слово ВОССТАНОВИТЬ" aria-label="Подтверждение восстановления" autocomplete="off">
-        <button class="btn btn--ghost btn--small text-bad" type="submit">Восстановить</button>${errorSlot('confirm')}</form>
+        <button class="btn btn--ghost btn--small btn--bad" type="submit">Восстановить</button>${errorSlot('confirm')}</form>
     </div>`
   )}
   <div class="alert alert--info mt10">Восстановление заменяет все текущие данные данными из копии. Действие необратимо, перед ним создайте свежую копию. Журнал аудита сохраняется, все пользователи должны будут войти заново.</div>

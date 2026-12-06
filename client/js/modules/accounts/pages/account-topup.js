@@ -40,7 +40,7 @@ export default async function page({ query, navigate }) {
     <input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00">${errorSlot('amount')}
     <div class="chips mt8">${QUICK.map((v) => html`<button class="chip chip--btn" type="button" data-sum="${v}">${v}</button>`)}</div></div>
   <p class="muted small">Учебный режим: деньги поступают на счёт как из внешней системы, реквизиты карты не нужны.</p>
-  <div class="actions"><button class="btn btn--lg" type="submit">Пополнить</button><a class="btn btn--ghost" href="/accounts">Отмена</a></div>
+  <div class="actions"><button class="btn btn--lg" type="submit">Пополнить</button><a class="btn btn--ghost btn--quiet" href="/accounts">Отмена</a></div>
 </form>
 ${asideCard({
   rows: [

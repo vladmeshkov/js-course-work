@@ -27,8 +27,8 @@ ${
       <form class="actions" data-freeze="${a.id}">
         ${
           a.status === 'open'
-            ? html`<input class="mini mini--wide" name="reason" placeholder="Основание блокировки" aria-label="Основание блокировки"><button class="btn btn--ghost btn--small text-bad" type="submit" data-choice="freeze">Заблокировать</button>`
-            : html`<button class="btn btn--ghost btn--small" type="submit" data-choice="unfreeze">Разблокировать</button>`
+            ? html`<input class="mini mini--wide" name="reason" placeholder="Основание блокировки" aria-label="Основание блокировки"><button class="btn btn--ghost btn--small btn--bad" type="submit" data-choice="freeze">Заблокировать</button>`
+            : html`<button class="btn btn--ghost btn--small btn--good" type="submit" data-choice="unfreeze">Разблокировать</button>`
         }
       </form>
     </div>`

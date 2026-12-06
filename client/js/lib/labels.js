@@ -34,6 +34,7 @@ const ACTIONS = {
   'client.register': 'Регистрация клиента',
   'client.contacts': 'Изменены контакты',
   'user.password': 'Смена пароля',
+  'user.login': 'Смена логина',
   'kyc.view': 'Просмотр анкеты',
   'kyc.verify': 'Анкета подтверждена',
   'kyc.reject': 'Анкета отклонена',

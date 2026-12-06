@@ -37,7 +37,7 @@ ${
       <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password">${errorSlot('password')}</div>
       <div class="field"><label for="code">Код из приложения</label><input id="code" name="code" autocomplete="one-time-code" maxlength="12">${errorSlot('code')}</div>
       ${formError()}
-      <div><button class="btn btn--ghost text-bad" type="submit">Отключить защиту</button></div>
+      <div><button class="btn btn--ghost btn--bad" type="submit">Отключить защиту</button></div>
     </form>`
       }`
   }
