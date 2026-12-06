@@ -3,7 +3,8 @@
 const GUEST = [
   { label: 'Вклады', href: '/deposits' },
   { label: 'Кредиты', href: '/loans' },
-  { label: 'Курсы валют', href: '/rates' }
+  { label: 'Курсы валют', href: '/rates' },
+  { label: 'Новости', href: '/news' }
 ];
 
 const CLIENT = [

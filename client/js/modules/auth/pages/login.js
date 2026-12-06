@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, formError } from '../../../lib/ui.js';
 import { takeReturn } from '../../../lib/router.js';
+import { icon } from '../../../lib/icons.js';
 
 export default async function page({ navigate, refreshSession, session }) {
   if (session.user) return { redirect: session.user.roleCode === 'client' ? '/cabinet' : '/workplace' };
@@ -11,7 +12,7 @@ export default async function page({ navigate, refreshSession, session }) {
   <div class="auth__side">
     <div class="auth__top">
       <div>
-        <h1>Ваши финансы под надёжной защитой</h1>
+        <h1>Ваши финансы под <span class="auth__hl">надёжной защитой</span></h1>
         <p class="auth__lead">Современный банк для ваших целей</p>
       </div>
     </div>
@@ -38,6 +39,7 @@ export default async function page({ navigate, refreshSession, session }) {
         <button class="btn btn--lg" type="submit">Войти &nbsp;→</button>
         <div class="auth__row"><a class="link" href="/forgot">Забыли пароль?</a><a class="link" href="/register">Стать клиентом</a></div>
         <a class="auth__guest" href="/">Продолжить как гость &nbsp;→</a>
+        <div class="auth__safe"><span class="op-ico">${icon('check', 20)}</span><span><b>Ваши данные в безопасности</b><small>Шифрование соединения, пароль хранится в виде хеша, вход подтверждается кодом</small></span></div>
       </form>
     </div>
   </div>

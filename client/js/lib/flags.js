@@ -24,10 +24,12 @@ const FLAGS = {
   ]
 };
 
-/** Флаг валюты как разметка. */
-export function flag(code, w = 40) {
+/** Флаг валюты как разметка; round - круглый значок для списков. */
+export function flag(code, w = 40, { round = false } = {}) {
   const entry = FLAGS[String(code).toLowerCase()];
   if (!entry) return html``;
+  if (round)
+    return html`<svg width="${w}" height="${w}" viewBox="0 0 44 30" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${entry[0]}" class="flag flag--round">${raw(entry[1])}</svg>`;
   const h = Math.round((w * 30) / 44);
   return html`<svg width="${w}" height="${h}" viewBox="0 0 44 30" role="img" aria-label="${entry[0]}" class="flag">${raw(entry[1])}</svg>`;
 }

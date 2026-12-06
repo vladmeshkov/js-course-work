@@ -10,6 +10,7 @@ const DOCUMENTS = {
   payment: 'Оплата услуг',
   card_purchase: 'Покупка по карте',
   cash_in: 'Взнос наличных',
+  topup: 'Пополнение счёта',
   cash_out: 'Выдача наличных',
   deposit_open: 'Открытие вклада',
   deposit_interest: 'Проценты по вкладу',

@@ -49,7 +49,7 @@ ${
     admin.events.length
       ? html`<div class="tile">
     <div class="between"><h2>Последние события</h2><a class="link" href="/admin/audit">Журнал</a></div>
-    ${admin.events.map((e) => html`<div class="op"><div><div class="op__title">${actionLabel(e.action)}</div><div class="op__meta">${e.login || 'система'}, ${dateTime(e.at)}</div></div>${e.result === 'success' ? html`<span class="muted2">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</div>`)}
+    ${admin.events.map((e) => html`<div class="op"><div><div class="op__title">${actionLabel(e.action)}</div><div class="op__meta">${e.login || 'система'}, ${dateTime(e.at)}</div></div>${e.result === 'success' ? html`<span class="tag tag--good">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</div>`)}
   </div>`
       : ''
   }

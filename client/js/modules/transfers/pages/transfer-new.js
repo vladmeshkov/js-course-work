@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.js';
 import { accountOptions } from '../../payments/payments-ui.js';
+import { xferHead } from '../xfer-ui.js';
 
 export default async function page({ query, navigate, refreshSession }) {
   const { kind, accounts, fromAccountId } = await api.get('/transfers/new', { kind: query.kind, from: query.from });
@@ -10,26 +11,20 @@ export default async function page({ query, navigate, refreshSession }) {
   return {
     title: 'Перевод',
     body: html`${crumbs([['Главная', '/cabinet'], ['Платежи и переводы', '/payments'], 'Перевод'])}
-<section class="panel xfer">
-<h1 class="xfer__title">${own ? 'Перевод между своими счетами' : 'Перевод клиенту банка онлайн'}</h1>
-<div class="xfer__perks">
-  ${
-    own
-      ? html`<span>Мгновенно</span><span>Конвертация по курсу банка</span><span>Без комиссии</span>`
-      : html`<span>По номеру счёта в формате IBAN</span><span>Без комиссии внутри банка</span><span>Подтверждение кодом</span>`
-  }
-</div>
-<nav class="chips chips--center" aria-label="Вид перевода">
-  <a class="chip" aria-current="${!own ? 'page' : 'false'}" href="/transfers/new?kind=client">Клиенту банка</a>
-  <a class="chip" aria-current="${own ? 'page' : 'false'}" href="/transfers/new?kind=own">Между своими счетами</a>
-  <a class="chip" aria-current="false" href="/transfers/interbank">В другой банк</a>
-</nav>
+${xferHead(
+  own ? 'own' : 'client',
+  own ? 'Между своими счетами' : 'Перевод клиенту банка',
+  own
+    ? ['Мгновенно', 'Конвертация по курсу банка', 'Без комиссии']
+    : ['По номеру счёта IBAN', 'Без комиссии внутри банка', 'Подтверждение кодом']
+)}
+<section class="tile xfer">
 <form class="xfer__form" id="transfer-form" novalidate>
   <input type="hidden" name="kind" value="${kind}">
   ${formError()}
   <div class="xfer__pair">
     <div class="xfer__side">
-      <div><h2 class="xfer__h heading-plain">Со счёта</h2><div class="muted2">ТалерБанк</div></div>
+      <div><h2 class="xfer__h heading-plain"><span class="xfer__n">1</span>Со счёта</h2><div class="muted2">ТалерБанк</div></div>
       <div class="xfer__box">
         <label for="fromAccountId">Счёт списания</label>
         <select id="fromAccountId" name="fromAccountId">${accountOptions(accounts, fromAccountId, { withCurrency: true })}</select>
@@ -40,7 +35,7 @@ export default async function page({ query, navigate, refreshSession }) {
       ${
         own
           ? html`
-        <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Свой счёт в ТалерБанке</div></div>
+        <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>На счёт</h2><div class="muted2">Свой счёт в ТалерБанке</div></div>
         <div class="xfer__box">
           <label for="toAccountId">Счёт зачисления</label>
           <select id="toAccountId" name="toAccountId">${accountOptions(accounts, null, { withCurrency: true })}</select>
@@ -48,7 +43,7 @@ export default async function page({ query, navigate, refreshSession }) {
         ${errorSlot('toAccountId')}
         <div class="xfer__hint">Если валюты разные, сумма пересчитается по курсу банка.</div>`
           : html`
-        <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Клиента ТалерБанка</div></div>
+        <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>На счёт</h2><div class="muted2">Клиента ТалерБанка</div></div>
         <div class="xfer__box">
           <label for="toIban">Номер счёта (IBAN)</label>
           <input id="toIban" name="toIban" autocomplete="off" placeholder="BY00 TLRB 2400 0000 0000 0000 0001">

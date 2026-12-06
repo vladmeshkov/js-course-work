@@ -3,6 +3,7 @@ import { api, ApiError } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError, showAlert } from '../../../lib/ui.js';
 import { formatAmount } from '../../../lib/format.js';
 import { accountOptions } from '../../payments/payments-ui.js';
+import { xferHead } from '../xfer-ui.js';
 
 const STATUS_NAMES = {
   pending_otp: 'ждёт подтверждения',
@@ -18,28 +19,54 @@ export default async function page({ navigate, refreshSession }) {
   return {
     title: 'Перевод в другой банк',
     body: html`${crumbs([['Главная', '/cabinet'], ['Платежи и переводы', '/payments'], 'В другой банк'])}
-<h1 class="h-ico"><img src="/img/3d/bank.webp" alt="" width="64" height="64">Перевод в другой банк</h1>
-<nav class="chips" aria-label="Вид перевода">
-  <a class="chip" aria-current="false" href="/transfers/new?kind=client">Клиенту банка</a>
-  <a class="chip" aria-current="false" href="/transfers/new?kind=own">Между своими счетами</a>
-  <a class="chip" aria-current="page" href="/transfers/interbank">В другой банк</a>
-</nav>
-<form class="tile form w720" id="interbank-form" novalidate>
+${xferHead('interbank', 'Перевод в другой банк', ['На счёт в любом банке Беларуси', 'Комиссия 0,5%, от 0,50 BYN', 'Подтверждение кодом'])}
+<section class="tile xfer">
+<form class="xfer__form" id="interbank-form" novalidate>
   ${formError()}
-  <div class="field"><label for="fromAccountId">Со счёта</label>
-    <select id="fromAccountId" name="fromAccountId">${accountOptions(accounts, null)}</select>
-    ${errorSlot('fromAccountId')}</div>
-  <div class="field"><label for="name">Получатель</label><input id="name" name="name" autocomplete="off">${errorSlot('name')}</div>
-  <div class="field"><label for="iban">Номер счёта получателя (IBAN)</label><input id="iban" name="iban" autocomplete="off" placeholder="BY00 DRZH 2400 0000 0000 0000 0001">
-    <span class="field__hint">Банк определяется по символам 5-8 номера: ${banks
+  <div class="xfer__pair">
+    <div class="xfer__side">
+      <div><h2 class="xfer__h heading-plain"><span class="xfer__n">1</span>Со счёта</h2><div class="muted2">ТалерБанк, только BYN</div></div>
+      <div class="xfer__box">
+        <label for="fromAccountId">Счёт списания</label>
+        <select id="fromAccountId" name="fromAccountId">${accountOptions(accounts, null)}</select>
+      </div>
+      ${errorSlot('fromAccountId')}
+    </div>
+    <div class="xfer__side">
+      <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>Получатель</h2><div class="muted2">Банк определяется по номеру счёта</div></div>
+      <div class="xfer__box">
+        <label for="name">Имя или название</label>
+        <input id="name" name="name" autocomplete="off" placeholder="Иванов Иван Иванович">
+      </div>
+      ${errorSlot('name')}
+      <div class="xfer__box">
+        <label for="iban">Номер счёта (IBAN)</label>
+        <input id="iban" name="iban" autocomplete="off" placeholder="BY00 DRZH 2400 0000 0000 0000 0001">
+      </div>
+      ${errorSlot('iban')}
+    </div>
+  </div>
+  <div class="xfer__row">
+    <div class="xfer__box xfer__box--sum">
+      <label for="amount">Сумма</label>
+      <input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00">
+    </div>
+    <div class="xfer__box xfer__box--cur"><div class="xfer__curlabel">Валюта</div><div class="xfer__curval">BYN</div></div>
+    <div class="xfer__box xfer__box--comment">
+      <label for="purpose">Назначение платежа</label>
+      <input id="purpose" name="purpose" maxlength="140">
+    </div>
+  </div>
+  ${errorSlot('amount')}
+  <div class="xfer__foot">
+    <p class="xfer__note">Банки-участники клиринга: ${banks
       .filter((b) => b.active)
       .map((b) => `${b.name} (${b.code})`)
-      .join(', ')}</span>
-    ${errorSlot('iban')}</div>
-  <div class="field"><label for="amount">Сумма, BYN</label><input id="amount" name="amount" inputmode="decimal" autocomplete="off"><span class="field__hint">Комиссия 0,5%, не меньше 0,50 BYN. Платёж уйдёт в банк получателя при закрытии операционного дня.</span>${errorSlot('amount')}</div>
-  <div class="field"><label for="purpose">Назначение платежа</label><input id="purpose" name="purpose" maxlength="140"></div>
-  <div><button class="btn btn--lg" type="submit">Продолжить</button></div>
+      .join(', ')}. Платёж уходит в банк получателя при закрытии операционного дня, до этого его можно отменить.</p>
+    <button class="btn btn--lg xfer__go" type="submit">Продолжить</button>
+  </div>
 </form>
+</section>
 <section class="tile">
   <h2 class="mb10">Мои переводы в другие банки</h2>
   ${history.length ? '' : html`<p class="muted m0">Переводов пока нет.</p>`}

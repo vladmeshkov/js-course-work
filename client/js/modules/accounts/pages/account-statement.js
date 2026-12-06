@@ -1,4 +1,5 @@
 import { html } from '../../../lib/html.js';
+import { opIcon } from '../../../lib/icons.js';
 import { api, ApiError } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
@@ -105,7 +106,7 @@ export default async function page({ params, query, navigate }) {
         <div class="stmt__day">${dmy(g.d)}</div>
         ${g.rows.map(
           (o) => html`<div class="stmt__row">
-            <span class="stmt__mark stmt__mark--${o.amount > 0 ? 'in' : 'out'}">${o.amount > 0 ? '+' : '−'}</span>
+            ${opIcon(o.type, o.description, o.amount > 0)}
             <span class="stmt__what"><b>${o.description}</b><small>Остаток ${formatAmount(o.balance)}</small></span>
             <span class="stmt__amt${o.amount > 0 ? ' text-good' : ''}">${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}</span>
           </div>`

@@ -26,7 +26,7 @@ function table(rows) {
         (
           r
         ) => html`<tr class="audit-row" tabindex="0" data-audit-toggle="a${r.id}" aria-expanded="false"><td>${r.id}</td><td>${stamp(r.at, 19)}</td><td>${r.login || '–'}</td><td title="${r.action}">${actionLabel(r.action)}</td>
-          <td title="${r.entity ? r.entity + ' ' + (r.entity_id ?? '') : ''}">${objectLabel(r)}</td><td>${r.result === 'success' ? html`<span class="muted2">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</td></tr>
+          <td title="${r.entity ? r.entity + ' ' + (r.entity_id ?? '') : ''}">${objectLabel(r)}</td><td>${r.result === 'success' ? html`<span class="tag tag--good">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</td></tr>
         <tr class="audit-detail" id="a${r.id}" hidden><td colspan="6"><span class="muted2">Адрес</span> <b>${r.ip || '–'}</b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json">${JSON.stringify(r.details)}</code></td></tr>`
       )}
     </tbody>

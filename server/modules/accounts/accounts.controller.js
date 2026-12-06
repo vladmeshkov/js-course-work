@@ -1,4 +1,5 @@
 import * as accountService from './account.service.js';
+import * as topupService from './topup.service.js';
 
 /** Список счетов клиента. */
 export async function list(req, res) {
@@ -21,4 +22,14 @@ export async function create(req, res) {
 export async function close(req, res) {
   await accountService.closeForUser(req.user.id, Number(req.params.id));
   res.json({ message: 'Счёт закрыт' });
+}
+
+/** Учебное пополнение счёта. */
+export async function topup(req, res) {
+  const result = await topupService.topup(req.user.id, Number(req.params.id), {
+    amount: req.body.amount,
+    source: req.body.source,
+    key: req.body.key
+  });
+  res.status(201).json({ ...result, message: 'Счёт пополнен' });
 }

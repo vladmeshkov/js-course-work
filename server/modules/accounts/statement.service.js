@@ -34,6 +34,7 @@ export async function getStatement(userId, accountId, period = {}) {
     running += r.signed;
     return {
       date: String(r.bank_date).slice(0, 10),
+      type: r.type,
       description: r.description || r.type,
       amount: r.signed,
       balance: running

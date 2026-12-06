@@ -3,6 +3,13 @@ import { api, query } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError, flash, emptyState } from '../../../lib/ui.js';
 import { stamp } from '../admin-ui.js';
 
+/** Цвет аватара по логину: один и тот же пользователь всегда одного цвета. */
+function avatarTone(login) {
+  let h = 0;
+  for (const ch of String(login)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 6;
+}
+
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
   const role = params.role ?? '';
@@ -31,7 +38,7 @@ export default async function page({ session, query: params, navigate }) {
       u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
     return html`<div class="user-item">
       <div class="account user-row">
-        <span class="user-row__ini" aria-hidden="true">${(u.last_name ? u.last_name[0] + (u.first_name || '')[0] : u.login.slice(0, 2)).toUpperCase()}</span>
+        <span class="user-row__ini user-row__ini--${avatarTone(u.login)}" aria-hidden="true">${(u.last_name ? u.last_name[0] + (u.first_name || '')[0] : u.login.slice(0, 2)).toUpperCase()}</span>
         <div class="user-row__main"><div class="account__title">${u.last_name ? u.last_name + ' ' + u.first_name : u.login}</div>
           <div class="account__iban">${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}</div></div>
         <span class="user-row__role">${u.role_name}</span>

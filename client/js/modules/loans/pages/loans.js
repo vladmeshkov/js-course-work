@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
+import { catalogHero, offerCard, trustStrip } from '../../../lib/catalog.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Значки продуктов по очереди: процент, кошелёк, дом, календарь, ноутбук. */
@@ -20,18 +21,39 @@ export default async function page() {
   return {
     title: 'Кредиты',
     body: html`${crumbs([['Главная', '/'], 'Кредиты'])}
-<h1>Кредиты</h1>
-<section class="tiles">
-  ${products.map(
-    (p, i) => html`<a class="tile-link" href="/loans/new?product=${p.id}">
-      <img class="tile-link__icon" src="/img/3d/${ICONS[i % ICONS.length]}.webp" alt="" width="80" height="80" loading="lazy">
-      <h2>${p.name}</h2>
-      <div class="rate">${percent(p.rate_percent)}%<small> годовых</small></div>
-      <span class="muted">От ${formatAmount(p.min_amount)} до ${formatAmount(p.max_amount)} BYN<br>Срок от ${p.min_term} до ${p.max_term} мес.<br>Аннуитетные или дифференцированные платежи</span>
-      <span class="tile-link__more">Рассчитать платёж →</span>
-    </a>`
+${catalogHero({
+  title: 'Кредиты',
+  lead: 'Рассчитайте платёж, подайте заявку онлайн и получите решение. Деньги поступают на ваш счёт сразу после подписания договора.',
+  img: 'percent',
+  facts: [
+    [`от ${percent(Math.min(...products.map((p) => p.rate_percent)))}%`, 'годовых'],
+    [`до ${formatAmount(Math.max(...products.map((p) => p.max_amount))).replace(/,00$/, '')}`, 'BYN'],
+    [`до ${Math.max(...products.map((p) => p.max_term))} мес.`, 'срок']
+  ]
+})}
+<section class="offers">
+  ${products.map((p, i) =>
+    offerCard({
+      href: `/loans/new?product=${p.id}`,
+      img: ICONS[i % ICONS.length],
+      name: p.name,
+      rate: `${percent(p.rate_percent)}%`,
+      popular: i === 0,
+      cta: 'Рассчитать платёж',
+      points: [
+        `От ${formatAmount(p.min_amount)} до ${formatAmount(p.max_amount)} BYN`,
+        `Срок от ${p.min_term} до ${p.max_term} мес.`,
+        'Аннуитетные или дифференцированные платежи',
+        'Досрочное погашение без комиссии'
+      ]
+    })
   )}
 </section>
+${trustStrip([
+  ['check', 'Решение онлайн', 'Заявку оценивает скоринговая модель, сложные случаи смотрит специалист'],
+  ['receipt', 'Прозрачные условия', 'Полная стоимость кредита и график платежей до подписания'],
+  ['card', 'Без визита в банк', 'Договор подписывается кодом из письма']
+])}
 ${
   loans.length
     ? html`<section class="tile">

@@ -2,6 +2,9 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { percent } from '../../../lib/format.js';
 import { ratesBlock, mountConverter } from '../../../lib/rates-block.js';
+import { icon } from '../../../lib/icons.js';
+import { NEWS } from '../../news/news-data.js';
+import { newsCard } from '../../news/news-ui.js';
 
 /** Главная для гостя. Вошедший пользователь сразу попадает в свой кабинет. */
 export default async function page({ session }) {
@@ -20,27 +23,32 @@ export default async function page({ session }) {
     <img class="hero-dark__coin" src="/img/3d/coin-stand.webp" alt="Объёмная монета ТалерБанка на металлической подставке" width="350" height="388">
   </div>
   <div class="prod-col">
-    <a class="prod-tile" href="/deposits"><span class="prod-tile__name">Вклады</span><span class="prod-tile__row"><span class="prod-tile__hint">Рассчитайте доход за минуту</span><span class="prod-tile__rate prod-tile__rate--accent">${percent(maxDepositRate)}%</span></span></a>
-    <a class="prod-tile prod-tile--accent" href="/loans"><span class="prod-tile__name">Кредиты</span><span class="prod-tile__row"><span class="prod-tile__hint">Платёж и график до заявки</span><span class="prod-tile__rate">${percent(minLoanRate)}%</span></span></a>
+    <a class="prod-tile prod-tile--deposit" href="/deposits"><span class="prod-tile__name">Вклады</span><span class="prod-tile__chips"><span>Онлайн</span><span>Капитализация</span><span>От 100 BYN</span></span><span class="prod-tile__row"><span class="prod-tile__hint">Ставка до, годовых</span><span class="prod-tile__rate prod-tile__rate--accent">${percent(maxDepositRate)}%</span></span></a>
+    <a class="prod-tile prod-tile--accent prod-tile--loan" href="/loans"><span class="prod-tile__name">Кредиты</span><span class="prod-tile__chips"><span>До 50 000 BYN</span><span>До 60 мес.</span><span>Решение онлайн</span></span><span class="prod-tile__row"><span class="prod-tile__hint">Ставка от, годовых</span><span class="prod-tile__rate">${percent(minLoanRate)}%</span></span></a>
   </div>
 </section>
 ${ratesBlock(rates)}
 <section class="why">
   <h2 class="sec-title">Почему ТалерБанк</h2>
   <div class="why__grid">
-    <div class="why__item"><img src="/img/3d/shield.webp" alt="" width="72" height="72" loading="lazy"><b>Деньги под защитой</b><span>Подтверждение операций кодом, двухфакторный вход и контроль подозрительных переводов.</span></div>
-    <div class="why__item"><img src="/img/3d/phone-wifi.webp" alt="" width="72" height="72" loading="lazy"><b>Всё в интернет-банке</b><span>Счета, переводы, платежи, вклады и кредиты без визита в отделение, круглосуточно.</span></div>
-    <div class="why__item"><img src="/img/3d/growth.webp" alt="" width="72" height="72" loading="lazy"><b>Честные условия</b><span>Курсы Нацбанка со спредом банка, тарифы и комиссии открыты на сайте.</span></div>
-    <div class="why__item"><img src="/img/3d/safe.webp" alt="" width="72" height="72" loading="lazy"><b>Вклады до ${percent(maxDepositRate)}%</b><span>Доход виден до открытия: калькулятор считает по дням, без мелкого шрифта.</span></div>
+    <div class="why__item"><img src="/img/3d/shield.webp" alt="" width="72" height="72" loading="lazy"><span class="why__num">2FA</span><b>Деньги под защитой</b><span>Вход с кодом из приложения, подтверждение переводов кодом из письма, контроль подозрительных операций.</span></div>
+    <div class="why__item"><img src="/img/3d/phone-wifi.webp" alt="" width="72" height="72" loading="lazy"><span class="why__num">24/7</span><b>Всё в интернет-банке</b><span>Счета в пяти валютах, переводы, оплата услуг, вклады и кредиты без визита в отделение.</span></div>
+    <div class="why__item"><img src="/img/3d/growth.webp" alt="" width="72" height="72" loading="lazy"><span class="why__num">0 BYN</span><b>Честные условия</b><span>Открытие и обслуживание счёта бесплатно, переводы внутри банка без комиссии, тарифы открыты.</span></div>
+    <div class="why__item"><img src="/img/3d/safe.webp" alt="" width="72" height="72" loading="lazy"><span class="why__num">${percent(maxDepositRate)}%</span><b>Доходные вклады</b><span>Доход виден до открытия: калькулятор считает по дням, ставка фиксируется в договоре.</span></div>
   </div>
 </section>
 <section class="steps">
   <h2 class="sec-title">Как стать клиентом</h2>
-  <div class="steps__grid">
-    <div class="steps__item"><span class="steps__no">1</span><img src="/img/3d/laptop.webp" alt="" width="84" height="84" loading="lazy"><b>Заполните анкету</b><span>Онлайн, нужны паспорт и номер телефона. Займёт около пяти минут.</span></div>
-    <div class="steps__item"><span class="steps__no">2</span><img src="/img/3d/hourglass.webp" alt="" width="84" height="84" loading="lazy"><b>Дождитесь проверки</b><span>Сотрудник банка проверит анкету в рабочее время и пришлёт уведомление.</span></div>
-    <div class="steps__item"><span class="steps__no">3</span><img src="/img/3d/coins-up.webp" alt="" width="84" height="84" loading="lazy"><b>Пользуйтесь счётом</b><span>Счёт в BYN откроется автоматически. Сразу можно выпустить карту и открыть вклад.</span></div>
-  </div>
+  <ol class="steps__grid">
+    <li class="steps__item"><span class="steps__no">1</span><img src="/img/3d/laptop.webp" alt="" width="84" height="84" loading="lazy"><b>Заполните анкету</b><span>Паспортные данные, телефон и почта. Данные паспорта хранятся в зашифрованном виде.</span><span class="steps__time">${icon('check', 16)}около 5 минут</span></li>
+    <li class="steps__item"><span class="steps__no">2</span><img src="/img/3d/hourglass.webp" alt="" width="84" height="84" loading="lazy"><b>Дождитесь проверки</b><span>Сотрудник банка проверит анкету и пришлёт уведомление на почту.</span><span class="steps__time">${icon('check', 16)}в течение рабочего дня</span></li>
+    <li class="steps__item"><span class="steps__no">3</span><img src="/img/3d/coins-up.webp" alt="" width="84" height="84" loading="lazy"><b>Пользуйтесь счётом</b><span>Счёт в BYN откроется автоматически: выпустите карту, пополните счёт, откройте вклад.</span><span class="steps__time">${icon('check', 16)}сразу после проверки</span></li>
+  </ol>
+  <div class="steps__cta"><a class="btn btn--lg" href="/register">Заполнить анкету</a><span class="muted">Нужен только паспорт</span></div>
+</section>
+<section class="news-block">
+  <div class="between"><h2 class="sec-title">Новости</h2><a class="link" href="/news">Все новости →</a></div>
+  <div class="news-grid">${NEWS.slice(0, 3).map(newsCard)}</div>
 </section>
 <section class="card-banner">
   <div class="card-banner__text">

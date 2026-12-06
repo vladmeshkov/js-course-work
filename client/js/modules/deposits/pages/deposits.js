@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
+import { catalogHero, offerCard, trustStrip } from '../../../lib/catalog.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Значки продуктов по очереди: стеклянный купол, сейф, рост, монеты, монета на подставке, часы. */
@@ -11,23 +12,43 @@ const STATUS_SUFFIX = { active: '', closed: ' (закрыт)', early_closed: ' (
 /** Каталог вкладов (открыт гостю) и вклады вошедшего клиента. */
 export default async function page() {
   const { products, mine } = await api.get('/deposits');
+  const byn = products.filter((p) => p.currency === 'BYN');
+  const popular = byn.reduce((best, p) => (!best || p.rate_percent > best.rate_percent ? p : best), null)?.id;
   return {
     title: 'Вклады',
     body: html`${crumbs([['Главная', '/'], 'Вклады'])}
-<h1>Вклады</h1>
-<section class="tiles">
-  ${products.map(
-    (p, i) => html`<a class="tile-link" href="/deposits/new?product=${p.id}">
-      <img class="tile-link__icon" src="/img/3d/${ICONS[i % ICONS.length]}.webp" alt="" width="80" height="80" loading="lazy">
-      <h2>«${p.name}»</h2>
-      <div class="rate">${percent(p.rate_percent)}%<small> годовых</small></div>
-      <span class="muted">${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}<br>
-        ${p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт'}<br>
-        ${p.revocable ? 'Можно закрыть досрочно' : 'Досрочное закрытие невозможно'}</span>
-      <span class="tile-link__more">Рассчитать доход →</span>
-    </a>`
+${catalogHero({
+  title: 'Вклады',
+  lead: 'Откройте вклад онлайн за пару минут и смотрите, как растут сбережения. Доход считается каждый день.',
+  img: 'deposit',
+  facts: [
+    [`до ${percent(Math.max(...products.map((p) => p.rate_percent)))}%`, 'годовых'],
+    ['от 100', 'BYN или USD'],
+    ['0 BYN', 'за открытие']
+  ]
+})}
+<section class="offers">
+  ${products.map((p, i) =>
+    offerCard({
+      href: `/deposits/new?product=${p.id}`,
+      img: ICONS[i % ICONS.length],
+      name: `«${p.name}»`,
+      rate: `${percent(p.rate_percent)}%`,
+      popular: p.id === popular,
+      cta: 'Рассчитать доход',
+      points: [
+        `Срок ${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}`,
+        p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт',
+        p.revocable ? 'Можно закрыть досрочно' : 'Досрочное закрытие невозможно'
+      ]
+    })
   )}
 </section>
+${trustStrip([
+  ['safe', 'Ваши средства под защитой', 'Вклады физических лиц гарантируются в полном объёме'],
+  ['receipt', 'Прозрачные условия', 'Ставка фиксируется в договоре и не меняется до конца срока'],
+  ['phone', 'Всё онлайн', 'Открытие, пополнение и закрытие в интернет-банке']
+])}
 ${
   mine.length
     ? html`<section class="tile">

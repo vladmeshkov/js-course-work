@@ -14,11 +14,13 @@ import loans from './modules/loans/routes.js';
 import staff from './modules/staff/routes.js';
 import fraud from './modules/fraud/routes.js';
 import admin from './modules/admin/routes.js';
+import news from './modules/news/routes.js';
 
 export default [
   ...dashboard,
   ...auth,
   ...rates,
+  ...news,
   ...notifications,
   ...accounts,
   ...cards,

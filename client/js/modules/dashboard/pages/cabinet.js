@@ -1,7 +1,11 @@
 import { html } from '../../../lib/html.js';
+import { icon, opIcon } from '../../../lib/icons.js';
+import { flag } from '../../../lib/flags.js';
 import { api } from '../../../lib/api.js';
 import { formatAmount, formatIban, dmy, percent } from '../../../lib/format.js';
 import { documentLabel } from '../../../lib/labels.js';
+
+const KIND_ICON = { current: 'wallet', savings: 'safe', deposit: 'coins', loan: 'percent' };
 
 export default async function page() {
   const d = await api.get('/cabinet');
@@ -42,15 +46,16 @@ export default async function page() {
     <div class="actions mt10">
       <a class="btn" href="/transfers/new">Перевести</a>
       <a class="btn btn--ghost" href="/payments/catalog">Оплатить услугу</a>
-      <a class="btn btn--ghost" href="/accounts/new">Открыть счёт</a>
+      <a class="btn btn--ghost" href="/accounts/topup">Пополнить</a>
     </div>
     ${nextPayment ? html`<a class="overview__note${nextPayment.overdue ? ' text-bad' : ''}" href="/loans">${nextPayment.overdue ? 'Просроченный платёж по кредиту' : 'Платёж по кредиту'} ${formatAmount(nextPayment.total)} BYN до ${dmy(nextPayment.dueDate)}</a>` : ''}
   </div>
   <div class="tile overview__accounts">
     ${accounts.map(
-      (a) => html`<a class="account" href="/accounts/${a.id}">
-        <div><div class="account__title">${a.title}</div><div class="account__iban">${formatIban(a.iban)}</div></div>
-        <div class="amount">${formatAmount(a.balance)} <small>${a.currency}</small></div>
+      (a) => html`<a class="account account--row" href="/accounts/${a.id}">
+        <span class="op-ico">${icon(KIND_ICON[a.kind] ?? 'wallet')}</span>
+        <span class="account__main"><span class="account__title">${a.title}</span><span class="account__iban">${formatIban(a.iban)}</span></span>
+        <span class="amount">${formatAmount(a.balance)} <small>${a.currency}</small></span>
       </a>`
     )}
     ${accounts.length ? '' : html`<p class="muted m0">Счетов пока нет.</p>`}
@@ -80,20 +85,21 @@ export default async function page() {
   </a>
 </section>
 
-<section class="split">
-  <div>
+<section class="split split--cab">
+  <div class="tile">
     <div class="between"><h2>Последние операции</h2><a class="link" href="${accounts[0] ? `/accounts/${accounts[0].id}/statement` : '/accounts'}">Выписка</a></div>
     ${operations.length ? '' : html`<p class="muted">Операций пока нет. Пополните счёт в отделении или переведите деньги.</p>`}
     ${operations.map(
-      (o) => html`<div class="op">
-        <div><div class="op__title">${o.description || documentLabel(o.type)}</div><div class="op__meta">${dmy(o.bank_date)}</div></div>
+      (o) => html`<div class="op op--icon">
+        ${opIcon(o.type, o.description, o.signed > 0)}
+        <div class="op__main"><div class="op__title">${o.description || documentLabel(o.type)}</div><div class="op__meta">${dmy(o.bank_date)}</div></div>
         <div class="op__sum${o.signed > 0 ? ' text-good' : ''}">${o.signed > 0 ? '+' : ''}${formatAmount(o.signed)} ${o.currency}</div>
       </div>`
     )}
   </div>
-  <div>
+  <div class="tile">
     <div class="between"><h2>Курсы Нацбанка</h2><a class="link" href="/rates">Конвертер</a></div>
-    ${rates.map((r) => html`<div class="op"><div class="op__title">${r.currency}${r.scale > 1 ? html` <span class="muted2">за ${r.scale}</span>` : ''}</div><div class="op__sum">${String(r.rate).replace('.', ',')} BYN</div></div>`)}
+    ${rates.map((r) => html`<div class="op op--icon"><span class="op__flag">${flag(r.currency, 34, { round: true })}</span><div class="op__main op__title">${r.currency}${r.scale > 1 ? html` <span class="muted2">за ${r.scale}</span>` : ''}</div><div class="op__sum">${String(r.rate).replace('.', ',')} BYN</div></div>`)}
   </div>
 </section>`
   };
