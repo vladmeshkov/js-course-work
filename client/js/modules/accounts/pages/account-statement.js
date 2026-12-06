@@ -40,6 +40,10 @@ export default async function page({ params, query, navigate }) {
   const { statement, accounts } = data;
   const acc = statement.account;
   const base = `/accounts/${acc.id}/statement`;
+  // при ошибке в полях остаются введённые даты, а выписка показана за период по умолчанию
+  const failed = Object.keys(errors).length > 0;
+  const inFrom = failed && query.from ? query.from : statement.from;
+  const inTo = failed && query.to ? query.to : statement.to;
   const shownOps = statement.operations.filter((o) => !kind || (kind === 'in' ? o.amount > 0 : o.amount < 0));
   const groups = [];
   for (const o of shownOps) {
@@ -84,8 +88,8 @@ export default async function page({ params, query, navigate }) {
   <div class="stmt-filter__col">
     <div class="stmt-filter__label">Свои даты</div>
     <div class="stmt-filter__dates">
-      <label class="muted2" for="from">С</label><input id="from" name="from" type="date" value="${statement.from}">
-      <label class="muted2" for="to">По</label><input id="to" name="to" type="date" value="${statement.to}">
+      <label class="muted2" for="from">С</label><input id="from" name="from" type="date" value="${inFrom}">
+      <label class="muted2" for="to">По</label><input id="to" name="to" type="date" value="${inTo}">
       <button class="btn btn--small" type="submit">Показать</button>
     </div>
     ${errors.from ? html`<span class="field__error">${errors.from}</span>` : ''}

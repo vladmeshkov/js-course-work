@@ -2866,6 +2866,64 @@ html.dark .ls__card {
   font-size: 15px;
   line-height: 1.4;
 }
+/* сообщения входа: ошибка и уведомление с прошлой страницы, со значком в кружке */
+.ls__msg:not(:has(> .alert:not([hidden]))) {
+  display: none;
+}
+.ls__msg > .alert:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+.ls__msg > .alert--error {
+  background: rgba(251, 228, 231, 0.88);
+  border-color: rgba(180, 35, 60, 0.2);
+}
+.ls__msg > .alert--success {
+  background: rgba(227, 244, 233, 0.88);
+  border-color: rgba(30, 123, 69, 0.2);
+}
+html.dark .ls__msg > .alert--error {
+  background: rgba(255, 120, 134, 0.12);
+  border-color: rgba(255, 120, 134, 0.28);
+}
+html.dark .ls__msg > .alert--success {
+  background: rgba(92, 203, 142, 0.12);
+  border-color: rgba(92, 203, 142, 0.28);
+}
+.ls__msg > .alert::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+.ls__msg > .alert--error::before {
+  content: '!';
+  background: var(--bad);
+}
+.ls__msg > .alert--success::before,
+.ls__msg > .alert--info::before {
+  content: '\2713';
+  background: var(--good);
+}
+html.dark .ls__msg > .alert::before {
+  color: #101114;
+}
+/* при ошибке входа подсвечиваются оба поля */
+.ls__card:has(.ls__msg > .alert--error:not([hidden])) .ls__input input {
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
 .ls__label {
   font-size: 13.5px;
   color: var(--ls-muted);
@@ -3146,27 +3204,26 @@ body:has(.ls) .guest-strip {
     top: calc(420 * var(--u));
     font-size: calc(14 * var(--u));
   }
-  .ls__err > * {
-    margin: 0;
-    padding: calc(7 * var(--u)) calc(14 * var(--u));
+  .ls__msg {
+    left: calc(37 * var(--u));
+    top: calc(76 * var(--u));
+    width: calc(326 * var(--u));
+  }
+  .ls__msg > .alert:not([hidden]) {
+    min-height: calc(52 * var(--u));
+    gap: calc(10 * var(--u));
+    padding: calc(7 * var(--u)) calc(12 * var(--u));
     border-radius: calc(12 * var(--u));
+    font-size: calc(12.5 * var(--u));
+  }
+  .ls__msg > .alert::before {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
     font-size: calc(13 * var(--u));
   }
-  .ls__err {
-    left: 0;
-    top: calc(100% + calc(10 * var(--u)));
-    width: 100%;
-  }
-  /* сообщение с прошлой страницы - над карточкой, где свободно */
-  .ls__notice {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 10 * var(--u));
-    width: 100%;
-    margin: 0;
-    padding: calc(7 * var(--u)) calc(14 * var(--u));
-    border-radius: calc(12 * var(--u));
-    font-size: calc(13 * var(--u));
+  /* сообщение занимает место подзаголовка */
+  .ls__card:has(.ls__msg > .alert:not([hidden])) .ls__sub {
+    visibility: hidden;
   }
   .ls__safe {
     left: calc(50vw + (73 - 654.5) * var(--u));
@@ -4065,7 +4122,7 @@ a.account:hover .account__title {
   display: flex;
   flex-wrap: wrap;
   gap: 36px;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
 }
 .overview__main {
@@ -6660,6 +6717,32 @@ a.account:hover .account__title {
  * ====================================================================== */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* сообщение входа появляется на месте подзаголовка, ошибка ещё и вздрагивает */
+  .ls__msg > .alert:not([hidden]) {
+    animation: ls-msg-in 0.25s ease-out;
+  }
+  .ls__msg > .alert--error:not([hidden]) {
+    animation:
+      ls-msg-in 0.25s ease-out,
+      ls-shake 0.4s ease-in-out 0.1s;
+  }
+  @keyframes ls-msg-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes ls-shake {
+    25% {
+      transform: translateX(-4px);
+    }
+    50% {
+      transform: translateX(4px);
+    }
+    75% {
+      transform: translateX(-2px);
+    }
+  }
   @view-transition {
     navigation: auto;
   }

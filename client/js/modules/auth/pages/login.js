@@ -21,6 +21,7 @@ export default async function page({ navigate, refreshSession, session }) {
   <form class="ls__card" id="login-form" novalidate>
     <h2 class="ls__title">Вход в интернет-банк</h2>
     <p class="ls__sub">Управляйте своими финансами в любое время и в любом месте</p>
+    <div class="ls__msg" aria-live="polite">${formError()}</div>
     <label class="ls__label ls__label--login" for="login">Логин</label>
     <span class="ls__input ls__input--login">${icon('user', 18)}<input id="login" name="login" autocomplete="username" placeholder="Ваш логин" required autofocus></span>
     <label class="ls__label ls__label--pass" for="password">Пароль</label>
@@ -31,7 +32,6 @@ export default async function page({ navigate, refreshSession, session }) {
     <a class="ls__reg" href="/register">Стать клиентом</a>
     <span class="ls__line"></span>
     <a class="ls__guest" href="/">Продолжить как гость ${icon('down', 16)}</a>
-    <div class="ls__err">${formError()}</div>
   </form>
   <div class="ls__safe">${icon('shield', 22)}Ваши данные в безопасности</div>
   <nav class="ls__foot" aria-label="О банке">
@@ -42,11 +42,10 @@ export default async function page({ navigate, refreshSession, session }) {
   </nav>
 </section>`,
     mount(root) {
-      // сообщение с прошлой страницы (например, «заявка принята») переносится в карточку: над ней на широком экране
+      // сообщение с прошлой страницы (например, «заявка принята») встаёт в карточку на место подзаголовка
       const notice = root.querySelector(':scope > .alert[data-flash]');
       if (notice) {
-        notice.classList.add('ls__notice');
-        root.querySelector('#login-form').prepend(notice);
+        root.querySelector('.ls__msg').prepend(notice);
         root.querySelector('#login-form').addEventListener('submit', () => notice.remove(), { once: true });
       }
       const input = root.querySelector('#password');

@@ -95,7 +95,6 @@ export async function register(req, res) {
   await authService.register(req.body, req.ip);
   res.status(201).json({
     status: 'ok',
-    message:
-      'Заявка принята. После проверки анкеты сотрудником банка вам откроют счёт. Войдите, чтобы следить за статусом.'
+    message: 'Заявка принята. Счёт откроют после проверки анкеты, статус виден в кабинете.'
   });
 }
