@@ -64,6 +64,51 @@ export async function listByStatus(status) {
   return rows;
 }
 
+/** Последние решения по заявкам (ручные и автоматические) с логином специалиста. */
+export async function listDecided(limit = 30) {
+  const { rows } = await query(
+    `SELECT a.*, p.name AS product_name, c.last_name, c.first_name, c.patronymic, c.birth_date, u.login AS decided_login
+     FROM loan_applications a JOIN loan_products p ON p.id = a.product_id JOIN clients c ON c.id = a.client_id
+     LEFT JOIN users u ON u.id = a.decided_by
+     WHERE a.status IN ('approved', 'rejected', 'signed')
+     ORDER BY COALESCE(a.decided_at, a.created_at) DESC, a.id DESC LIMIT ?`,
+    [limit]
+  );
+  return rows;
+}
+
+/** Кредитная история клиента в банке: заявки по статусам, действующие кредиты, долг и просроченные платежи. */
+export async function clientCreditHistory(clientId, exceptApplicationId) {
+  const apps = await query(
+    'SELECT status, COUNT(*) AS n FROM loan_applications WHERE client_id = ? AND id <> ? GROUP BY status',
+    [clientId, exceptApplicationId]
+  );
+  const loans = await query(
+    `SELECT COUNT(*) AS total, COALESCE(SUM(status = 'active'), 0) AS active, COALESCE(SUM(status = 'closed'), 0) AS closed,
+       COALESCE(SUM(CASE WHEN status = 'active' THEN principal_balance ELSE 0 END), 0) AS debt
+     FROM loans WHERE client_id = ?`,
+    [clientId]
+  );
+  const overdue = await query(
+    `SELECT COUNT(*) AS now_overdue,
+       (SELECT COUNT(*) FROM loan_schedule s2 JOIN loans l2 ON l2.id = s2.loan_id
+        WHERE l2.client_id = ? AND s2.status = 'paid' AND s2.paid_date > s2.due_date) AS paid_late
+     FROM loan_schedule s JOIN loans l ON l.id = s.loan_id WHERE l.client_id = ? AND s.status = 'overdue'`,
+    [clientId, clientId]
+  );
+  return {
+    applications: Object.fromEntries(apps.rows.map((r) => [r.status, Number(r.n)])),
+    loans: {
+      total: Number(loans.rows[0].total),
+      active: Number(loans.rows[0].active),
+      closed: Number(loans.rows[0].closed),
+      debt: Number(loans.rows[0].debt)
+    },
+    overdueNow: Number(overdue.rows[0].now_overdue),
+    paidLate: Number(overdue.rows[0].paid_late)
+  };
+}
+
 export async function decideApplication(db, id, { status, comment, userId }) {
   await db.query(
     'UPDATE loan_applications SET status = ?, decision_comment = ?, decided_by = ?, decided_at = UTC_TIMESTAMP(3) WHERE id = ?',

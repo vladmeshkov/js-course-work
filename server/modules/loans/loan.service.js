@@ -230,8 +230,28 @@ export function decide(officerId, applicationId, { approve, comment }) {
 
 export const listProducts = () => loanModel.listProducts();
 export const findProduct = (id) => loanModel.findProduct(id);
-export const queue = () => loanModel.listByStatus('manual_review');
-export const reviewApplication = (id) => loanModel.findApplication(id);
+/** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
+export async function queue() {
+  return { applications: await loanModel.listByStatus('manual_review'), decided: await loanModel.listDecided(30) };
+}
+
+/**
+ * Заявка для рассмотрения: анкета, скоринг, кредитная история клиента в банке и пороги, по которым
+ * интерфейс рисует шкалу риска и долговой нагрузки.
+ */
+export async function reviewApplication(id) {
+  const application = await loanModel.findApplication(id);
+  if (!application) return null;
+  return {
+    application,
+    history: await loanModel.clientCreditHistory(application.client_id, application.id),
+    limits: {
+      pdApprove: await settingsModel.getNumber('loan.pd_approve'),
+      pdManual: await settingsModel.getNumber('loan.pd_manual'),
+      maxDti: await settingsModel.getNumber('loan.max_dti_percent')
+    }
+  };
+}
 
 export async function applicationForClient(userId, id) {
   const client = await clientModel.findByUserId(userId);

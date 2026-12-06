@@ -3,14 +3,14 @@ import * as loanService from './loan.service.js';
 
 /** Очередь заявок на ручном рассмотрении. */
 export async function queue(req, res) {
-  res.json({ applications: await loanService.queue() });
+  res.json(await loanService.queue());
 }
 
 /** Анкета заёмщика и результаты проверок по заявке. */
 export async function review(req, res) {
-  const application = await loanService.reviewApplication(Number(req.params.id));
-  if (!application) throw new AppError('Заявка не найдена', 404);
-  res.json({ application });
+  const review = await loanService.reviewApplication(Number(req.params.id));
+  if (!review) throw new AppError('Заявка не найдена', 404);
+  res.json(review);
 }
 
 /** Решение по заявке: decision «approve» или «reject» (при отказе нужен комментарий). */
