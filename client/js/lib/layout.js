@@ -2,6 +2,7 @@
 // поэтому шапку можно перерисовывать при каждом переходе.
 import { html } from './html.js';
 import { api } from './api.js';
+import { icon } from './icons.js';
 
 const LOGO = html`<img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="54" height="54">
         <span>Талер<span class="logo__bank">Банк</span></span>`;
@@ -13,11 +14,12 @@ export function headerHtml(session, path) {
 <header class="site-header">
   <div class="util-bar">
     <div class="util-bar__in">
-      <span class="util-bar__role">${user ? user.roleName : 'Интернет-банкинг для физических лиц'}</span>
+      <span class="util-bar__role">${user ? user.roleName : ''}</span>
       <div class="util-bar__links">
-        <a class="util-bar__rates" href="/rates">Курсы валют</a>
-        <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel">Поиск <kbd>/</kbd></button>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему"><span class="theme-toggle__icon" aria-hidden="true"></span><span data-theme-label>Тёмная тема</span></button>
+        <a class="util-bar__rates" href="/rates">Курсы валют ${icon('down', 14)}</a>
+        <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel" title="Поиск (клавиша /)">Поиск ${icon('search', 15)}</button>
+        <span class="util-bar__sep" aria-hidden="true"></span>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему">${icon('moon', 15)}<span data-theme-label>Тёмная тема</span></button>
         ${
           user
             ? html`
@@ -25,6 +27,7 @@ export function headerHtml(session, path) {
           <a class="bell" href="/notifications" aria-label="Уведомления${unread ? ', непрочитанных: ' + unread : ''}">Уведомления${unread ? html`<span class="bell__count">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`
             : ''
         }
+        <span class="util-bar__sep" aria-hidden="true"></span>
         <a class="phone-link" href="tel:147">147</a>
       </div>
     </div>

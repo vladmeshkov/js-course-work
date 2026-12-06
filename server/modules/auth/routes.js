@@ -44,7 +44,6 @@ router.post('/login', loginLimiter, auth.login);
 router.get('/login/2fa', auth.pending2fa);
 router.post('/login/2fa', loginLimiter, auth.verify2fa);
 router.post('/logout', auth.logout);
-router.get('/welcome', requireAuth, auth.welcome);
 router.post('/register', registerLimiter, auth.register);
 router.get('/security', requireAuth, security.show);
 router.get('/security/2fa/setup', requireAuth, security.showSetup);

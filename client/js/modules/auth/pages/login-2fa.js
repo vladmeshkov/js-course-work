@@ -33,7 +33,7 @@ export default async function page({ navigate, refreshSession }) {
         await refreshSession();
         const back = takeReturn();
         if (back) return navigate(back, { replace: true });
-        return navigate(result.welcome ? '/welcome' : result.home, { replace: true });
+        return navigate(result.home, { replace: true });
       });
     }
   };

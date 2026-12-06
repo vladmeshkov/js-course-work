@@ -7,7 +7,7 @@ import { newCsrfToken } from '../../shared/middleware/csrf.js';
 
 /**
  * Завершает вход: новый идентификатор сессии защищает от фиксации сессии.
- * Клиенту показывается экран «С возвращением» (время прошлого входа), сотрудники сразу идут на рабочее место.
+ * Клиент попадает на главную кабинета, сотрудник на рабочее место.
  */
 async function completeLogin(req, res, user) {
   await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
@@ -23,17 +23,7 @@ async function completeLogin(req, res, user) {
     link: '/security'
   });
   const isClient = user.role_code === 'client';
-  if (isClient)
-    req.session.welcome = { previous: user.last_login_at ? new Date(user.last_login_at).toISOString() : null };
-  res.json({ status: 'ok', welcome: isClient, home: isClient ? '/cabinet' : '/workplace' });
-}
-
-/** Экран «С возвращением» после входа клиента: время прошлого входа. */
-export async function welcome(req, res) {
-  const w = req.session.welcome;
-  delete req.session.welcome;
-  const client = await authService.clientOf(req.user.id);
-  res.json({ shown: Boolean(w), name: client?.first_name ?? req.user.login, previous: w?.previous ?? null });
+  res.json({ status: 'ok', home: isClient ? '/cabinet' : '/workplace' });
 }
 
 export async function login(req, res) {
@@ -42,7 +32,6 @@ export async function login(req, res) {
     // пароль верный, нужен второй фактор: пользователь пока не авторизован
     req.session.pending2fa = {
       userId: user.id,
-      previousLogin: user.last_login_at ? new Date(user.last_login_at).toISOString() : null,
       attempts: 0,
       at: Date.now()
     };

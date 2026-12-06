@@ -31,6 +31,27 @@
  *   18. Печать
  */
 
+/* Inter (лицензия SIL OFL, client/fonts/OFL.txt) хранится в проекте: оси начертания и оптического размера,
+   крупные заголовки получают более плотный дисплейный рисунок */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-cyrillic-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-opsz-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ======================================================================
  * 1. Переменные: палитра (акцент #DE5B1C), нейтральные цвета, радиусы, ширина
  * ====================================================================== */
@@ -49,7 +70,8 @@
   --glass-border: rgba(255, 255, 255, 0.92);
   --glass-shadow: 0 14px 34px rgba(150, 80, 40, 0.08), 0 2px 6px rgba(20, 26, 33, 0.04);
   --btn-glow: rgba(222, 91, 28, 0.38);
-  --bg-image: url('/img/bg-light.webp');
+  --bg-glow-2: rgba(255, 175, 120, 0.2);
+  --bg-cool: rgba(170, 182, 255, 0.16);
   --bg-glow: rgba(255, 150, 90, 0.22);
   --text: #151a21;
   --text-muted: #4a5260;
@@ -102,7 +124,8 @@ html.dark {
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
   --btn-glow: rgba(255, 110, 40, 0.45);
-  --bg-image: url('/img/bg-dark.webp');
+  --bg-glow-2: rgba(255, 120, 50, 0.08);
+  --bg-cool: rgba(80, 110, 200, 0.1);
   --bg-glow: rgba(255, 110, 40, 0.16);
   --text: #ebeef3;
   --text-muted: #a6afbc;
@@ -214,7 +237,8 @@ output,
 [class*='total'] {
   font-variant-numeric: tabular-nums;
 }
-/* фон с оранжевыми волнами стоит на месте при прокрутке, карточки-стёкла скользят поверх него */
+/* фон из мягких градиентов стоит на месте при прокрутке, карточки-стёкла скользят поверх него
+   (картинка с волной только на странице входа) */
 body::before {
   content: '';
   position: fixed;
@@ -222,9 +246,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(60% 50% at 100% 0%, var(--bg-glow), transparent 70%),
-    var(--bg-image) center bottom / max(100%, 1500px) auto no-repeat,
-    var(--page-bg);
+    radial-gradient(55% 45% at 100% 0%, var(--bg-glow), transparent 70%),
+    radial-gradient(50% 45% at 0% 100%, var(--bg-glow-2), transparent 70%),
+    radial-gradient(40% 40% at 10% 5%, var(--bg-cool), transparent 70%), var(--page-bg);
 }
 a {
   color: inherit;
@@ -293,20 +317,13 @@ textarea {
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 2px 4px;
+  gap: 6px;
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
-  font-size: 14px;
+  font: inherit;
   cursor: pointer;
-}
-.theme-toggle__icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 .theme-toggle:hover {
   color: var(--accent-text);
@@ -326,12 +343,12 @@ textarea {
 }
 .util-bar {
   background: var(--util-bar-bg);
-  font-size: 14px;
+  font-size: 13px;
 }
 .util-bar__in {
-  max-width: var(--container);
+  max-width: calc(var(--container) - 80px);
   margin: 0 auto;
-  padding: 6px 40px;
+  padding: 8px 46px 7px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -341,18 +358,38 @@ textarea {
 .util-bar__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 26px;
+  gap: 22px;
   align-items: center;
+}
+.util-bar__links > a,
+.util-bar__links > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.util-bar__links .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+.util-bar__links a:hover,
+.util-bar__links button:hover {
+  color: var(--accent-text);
+}
+.util-bar__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
 }
 .top-bar {
   padding: 0 24px;
 }
 .top-bar__in {
-  max-width: calc(var(--container) - 48px);
+  max-width: calc(var(--container) - 80px);
   margin: 0 auto;
-  padding: 12px 28px;
+  padding: 10px 46px;
   border-radius: 22px;
-  background: var(--glass-strong);
+  background: var(--glass);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -367,13 +404,15 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 600;
   letter-spacing: -0.5px;
   color: var(--text);
 }
 .logo img {
   display: block;
+  width: 50px;
+  height: 50px;
 }
 .logo__bank {
   font-weight: 600;
@@ -382,8 +421,8 @@ textarea {
 .main-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 34px;
-  font-size: 17px;
+  gap: 8px 42px;
+  font-size: 15px;
   font-weight: 500;
 }
 .main-nav a {
@@ -399,6 +438,21 @@ textarea {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+.top-bar__actions .btn {
+  min-height: 44px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.top-bar__actions .btn--ghost {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(240, 120, 40, 0.55);
+}
+html.dark .top-bar__actions .btn--ghost {
+  background: transparent;
 }
 .page {
   max-width: var(--container);
@@ -526,14 +580,6 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.search-toggle kbd {
-  font: inherit;
-  font-size: 12px;
-  padding: 1px 7px;
-  border: 1px solid var(--text-subtle);
-  border-radius: 6px;
-  color: var(--text-muted);
 }
 .search-panel {
   position: absolute;
@@ -1922,34 +1968,6 @@ dl.talon__rows {
   gap: 12px;
   padding: 20px 24px;
 }
-.fact {
-  padding: 22px 24px;
-  border-radius: 16px;
-  background: var(--accent-soft);
-}
-.fact__lead {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-text);
-}
-.fact__text {
-  margin: 8px 0 0;
-  font-size: 19px;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.fact__more {
-  margin-top: 12px;
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-text);
-  border-bottom: 1.5px solid var(--accent-text);
-  cursor: pointer;
-}
 @media (max-width: 760px) {
   .split {
     grid-template-columns: 1fr;
@@ -2191,113 +2209,25 @@ dl.talon__rows {
  * 9. Гостевые страницы: главная, вход, регистрация, информация
  * ====================================================================== */
 
-.auth__side h1 {
-  max-width: 11ch;
-  text-wrap: balance;
-}
-.auth__card h2 {
-  font-size: 32px;
-  margin-bottom: 8px;
-}
 .guest-strip {
-  background: var(--accent-soft);
+  padding: 12px 24px 0;
 }
 .guest-strip__in {
-  max-width: var(--container);
+  max-width: calc(var(--container) - 80px);
   margin: 0 auto;
-  padding: 10px 40px;
-  font-size: 15px;
+  padding: 10px 46px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  font-size: 14px;
+  color: var(--text-muted);
 }
 .guest-strip a {
   color: var(--accent-text);
   font-weight: 600;
   border-bottom: 1.5px solid var(--accent-text);
-}
-.auth {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  border-radius: 28px;
-  overflow: hidden;
-  background: linear-gradient(115deg, var(--hero-a) 0%, var(--hero-b) 52%, var(--hero-c) 100%);
-  min-height: 620px;
-  position: relative;
-}
-.auth__top {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-  position: relative;
-  z-index: 2;
-}
-.auth__lead {
-  margin: 16px 0 0;
-  font-size: 20px;
-  line-height: 1.4;
-  color: var(--text-muted);
-  max-width: 18ch;
-}
-.auth__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 30px;
-  position: relative;
-  z-index: 2;
-}
-.auth__links a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.auth__links b {
-  display: block;
-  font-size: 16px;
-}
-.auth__links small {
-  display: block;
-  font-size: 14px;
-  color: var(--text-subtle);
-}
-.auth__ico img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-}
-.auth__ico {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--accent-text);
-}
-.auth__card {
-  width: 100%;
-  max-width: 520px;
-  background: var(--surface-glass);
-  border-radius: var(--radius-l);
-  padding: 40px;
-  box-shadow: 0 30px 60px var(--shadow-strong);
-  position: relative;
-  z-index: 2;
-}
-.auth__row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 16px;
-}
-.auth__guest {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  font-size: 16px;
-  font-weight: 600;
 }
 .info {
   max-width: 760px;
@@ -2310,33 +2240,6 @@ dl.talon__rows {
   margin: 0;
   line-height: 1.55;
   color: var(--text-muted);
-}
-.auth__side {
-  padding: 44px 48px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 30px;
-  position: relative;
-  flex: 1.4 1 600px;
-  min-width: 0;
-}
-.auth__panel {
-  padding: 40px 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1 1 440px;
-  padding-left: 0;
-}
-.auth__coin {
-  position: absolute;
-  height: auto;
-  pointer-events: none;
-  right: 24px;
-  bottom: 150px;
-  width: 340px;
-  max-width: 48%;
 }
 /* Вход: копия макета 1309 x 737. На широком экране фон макета (монета, город, волна) на всё окно,
    элементы стоят в координатах макета, единица --u масштабирует их вместе с фоном (как background-size: cover). */
@@ -2352,10 +2255,6 @@ html.dark .ls {
   --ls-text: #f3f4f6;
   --ls-muted: #a9adb6;
   --ls-field: rgba(255, 255, 255, 0.06);
-}
-.ls__util,
-.ls__head {
-  display: none;
 }
 .ls__h1 {
   font-size: 34px;
@@ -2541,10 +2440,7 @@ html.dark .ls__line {
   font-size: 14px;
   color: var(--ls-muted);
 }
-.ls__foot a:hover,
-.ls__util a:hover,
-.ls__util button:hover,
-.ls__nav a:hover {
+.ls__foot a:hover {
   color: var(--accent-text);
 }
 .ls__sep {
@@ -2570,10 +2466,6 @@ body:has(.ls) .guest-strip {
   body:has(.ls) {
     overflow: hidden;
   }
-  body:has(.ls) .util-bar,
-  body:has(.ls) .top-bar {
-    display: none;
-  }
   body:has(.ls) .site-header {
     position: relative;
     z-index: 30;
@@ -2593,109 +2485,6 @@ body:has(.ls) .guest-strip {
   .ls > * {
     position: absolute;
     margin: 0;
-  }
-  .ls__util {
-    left: calc(50vw + (830 - 654.5) * var(--u));
-    top: calc(50vh + (12 - 368.5) * var(--u));
-    display: flex;
-    align-items: center;
-    gap: calc(20 * var(--u));
-    height: calc(22 * var(--u));
-    font-size: calc(12 * var(--u));
-    color: var(--ls-text);
-  }
-  .ls__util a,
-  .ls__util button {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(5 * var(--u));
-    background: none;
-    border: 0;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-  .ls__util .ico {
-    width: calc(13 * var(--u));
-    height: calc(13 * var(--u));
-    color: var(--ls-muted);
-  }
-  .ls__util .ls__sep {
-    height: calc(16 * var(--u));
-  }
-  .ls__phone {
-    font-weight: 600;
-    font-size: calc(13 * var(--u));
-  }
-  .ls__head {
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    pointer-events: none;
-  }
-  .ls__head > * {
-    position: absolute;
-    pointer-events: auto;
-  }
-  .ls__logo {
-    left: calc(50vw + (105 - 654.5) * var(--u));
-    top: calc(50vh + (52 - 368.5) * var(--u));
-    display: flex;
-    align-items: center;
-    gap: calc(12 * var(--u));
-    font-size: calc(23 * var(--u));
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    color: var(--ls-text);
-  }
-  .ls__logo img {
-    width: calc(50 * var(--u));
-    height: calc(50 * var(--u));
-  }
-  .ls__logo span span {
-    color: var(--logo-bank);
-    font-weight: 600;
-  }
-  .ls__nav {
-    left: calc(50vw + (473 - 654.5) * var(--u));
-    top: calc(50vh + (66 - 368.5) * var(--u));
-    display: flex;
-    gap: calc(42 * var(--u));
-    font-size: calc(15 * var(--u));
-    font-weight: 500;
-    color: var(--ls-text);
-  }
-  .ls__btn {
-    left: calc(50vw + (1066 - 654.5) * var(--u));
-    top: calc(50vh + (56 - 368.5) * var(--u));
-    display: grid;
-    place-items: center;
-    width: calc(138 * var(--u));
-    height: calc(44 * var(--u));
-    border-radius: calc(14 * var(--u));
-    background: linear-gradient(180deg, #ff7a1f, #f0640c);
-    color: #fff;
-    font-size: calc(14 * var(--u));
-    font-weight: 600;
-    box-shadow: 0 calc(10 * var(--u)) calc(22 * var(--u)) -calc(8 * var(--u)) rgba(242, 106, 15, 0.6);
-  }
-  .ls__btn--ghost {
-    left: calc(50vw + (947 - 654.5) * var(--u));
-    top: calc(50vh + (55 - 368.5) * var(--u));
-    width: calc(106 * var(--u));
-    height: calc(46 * var(--u));
-    background: rgba(255, 255, 255, 0.7);
-    border: 1px solid rgba(240, 120, 40, 0.55);
-    color: var(--accent-text);
-    font-weight: 600;
-    box-shadow: none;
-  }
-  html.dark .ls__btn--ghost {
-    background: transparent;
-    color: #fff;
   }
   .ls__h1 {
     left: calc(50vw + (73 - 654.5) * var(--u));
@@ -3170,17 +2959,6 @@ body:has(.ls) .guest-strip {
   height: auto;
   object-fit: contain;
 }
-.welcome h1 {
-  max-width: 16ch;
-}
-.welcome .auth__card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.welcome__go {
-  text-align: center;
-}
 @media (max-width: 900px) {
   .why__grid {
     grid-template-columns: 1fr 1fr;
@@ -3190,16 +2968,8 @@ body:has(.ls) .guest-strip {
   }
 }
 @media (max-width: 640px) {
-  .auth__side,
-  .auth__panel {
-    padding: 28px 20px;
-  }
-  .auth__panel {
-    min-width: 0;
-    flex-basis: 100%;
-  }
-  .auth__coin {
-    display: none;
+  .guest-strip {
+    padding: 10px 8px 0;
   }
   .guest-strip__in {
     padding-left: 16px;
@@ -5374,7 +5144,6 @@ a.account:hover .account__title {
   font-size: 14px;
 }
 .phone-link {
-  font-size: 18px;
   font-weight: 600;
 }
 .text-bad {

@@ -14,20 +14,6 @@ export default async function page({ navigate, refreshSession, session }) {
   return {
     title: 'Вход',
     body: html`<section class="ls">
-  <div class="ls__util">
-    <a href="/rates">Курсы валют ${icon('down', 14)}</a>
-    <button type="button" data-search>Поиск ${icon('search', 15)}</button>
-    <span class="ls__sep"></span>
-    <button type="button" data-theme-toggle aria-pressed="false">${icon('moon', 15)}<span data-theme-label>Тёмная тема</span></button>
-    <span class="ls__sep"></span>
-    <a class="ls__phone" href="tel:147">147</a>
-  </div>
-  <div class="ls__head">
-    <a class="ls__logo" href="/"><img src="/img/emblem.png" alt="" width="50" height="50"><span>Талер<span>Банк</span></span></a>
-    <nav class="ls__nav" aria-label="Основное меню"><a href="/deposits">Вклады</a><a href="/loans">Кредиты</a><a href="/rates">Курсы валют</a></nav>
-    <a class="ls__btn ls__btn--ghost" href="/login" aria-current="page">Войти</a>
-    <a class="ls__btn" href="/register">Стать клиентом</a>
-  </div>
   <h1 class="ls__h1">Ваши финансы под надёжной защитой</h1>
   <p class="ls__lead">Современный банк<br>для ваших целей</p>
   <a class="ls__chip ls__chip--1" href="/loans"><span class="ls__chip-ico"><img src="/img/3d/card.webp" alt="" width="44" height="44"></span><b>Кредиты</b><small>На любые цели</small></a>
@@ -56,10 +42,6 @@ export default async function page({ navigate, refreshSession, session }) {
   </nav>
 </section>`,
     mount(root) {
-      window.talerTheme?.sync();
-      root
-        .querySelector('[data-search]')
-        .addEventListener('click', () => document.getElementById('search-toggle')?.click());
       const input = root.querySelector('#password');
       const toggle = root.querySelector('#pw-toggle');
       toggle.addEventListener('click', () => {
@@ -73,7 +55,7 @@ export default async function page({ navigate, refreshSession, session }) {
         await refreshSession();
         const back = takeReturn();
         if (back) return navigate(back, { replace: true });
-        return navigate(result.welcome ? '/welcome' : result.home, { replace: true });
+        return navigate(result.home, { replace: true });
       });
     }
   };

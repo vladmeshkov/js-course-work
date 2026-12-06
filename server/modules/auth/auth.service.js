@@ -137,8 +137,5 @@ export async function findActiveUser(userId) {
   return user;
 }
 
-/** Анкета клиента пользователя или null (у сотрудников анкеты нет). */
-export const clientOf = (userId) => clientModel.findByUserId(userId);
-
 /** Согласие дублировать уведомления на почту. */
 export const setNotifyEmail = (userId, enabled) => userModel.setNotifyEmail(userId, enabled);
