@@ -68,3 +68,11 @@ export function dateOf(value) {
 export function percent(value) {
   return String(Number(value)).replace('.', ',');
 }
+
+/** Сколько ждёт заявка в очереди: «15 мин», «3 ч», «2 дн.». */
+export function waiting(value) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
+  if (minutes < 60) return `${minutes} мин`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} ч`;
+  return `${Math.floor(minutes / 1440)} дн.`;
+}

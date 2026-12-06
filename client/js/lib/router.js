@@ -67,6 +67,8 @@ function errorPage(status, message) {
 
 function renderHeader(path) {
   document.getElementById('site-header').innerHTML = headerHtml(session, path).toString();
+  // у сотрудников подвал без рекламных ссылок на продукты
+  document.documentElement.classList.toggle('staff', Boolean(session?.user && session.user.roleCode !== 'client'));
   window.talerTheme?.sync();
 }
 

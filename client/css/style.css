@@ -49,8 +49,8 @@
   --border: #e3e6ea;
   --field-bg: #f6f7f9;
   --accent-soft: #fde8dc;
-  --dark-from: #14181f;
-  --dark-to: #2a3038;
+  --dark-from: #0f2a33;
+  --dark-to: #1d4552;
   --dark-glow: rgba(255, 140, 60, 0.55);
   --accent: #de5b1c;
   --on-accent: #ffffff;
@@ -103,8 +103,8 @@ html.dark {
   --shadow: rgba(0, 0, 0, 0.4);
   --shadow-strong: rgba(0, 0, 0, 0.55);
   --logo-bank: #9aa3b0;
-  --dark-from: #262d38;
-  --dark-to: #323b49;
+  --dark-from: #163844;
+  --dark-to: #22505e;
   --loan-tile-1: #1c222b;
   --loan-tile-2: #252d38;
   --card-tile: #3a4452;
@@ -382,6 +382,9 @@ textarea {
   gap: 28px;
   padding: 34px 0 26px;
   border-top: 1px solid var(--border);
+}
+.staff .footer__grid {
+  display: none;
 }
 .footer__brand p {
   margin: 14px 0 0;
@@ -980,6 +983,15 @@ textarea {
   border-color: var(--bad);
   color: var(--bad);
 }
+/* нейтральная кнопка для строк списков: красный цвет только у подтверждения */
+.btn--quiet {
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn--quiet:hover {
+  background: var(--field-bg);
+  color: var(--text);
+}
 .confirm-bar {
   flex-basis: 100%;
   margin-top: 10px;
@@ -1025,9 +1037,20 @@ textarea {
 .note:first-child {
   border-top: 0;
 }
-.note--new {
-  border-left: 4px solid var(--accent);
-  padding-left: 14px;
+.note--new .note__head b::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 2px 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.note__head .link {
+  color: var(--text);
+}
+.note__head .link:hover {
+  color: var(--accent-text);
 }
 .note__head {
   display: flex;
@@ -1178,8 +1201,14 @@ textarea {
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 22px;
+}
+.tiles--4 {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.tiles--4 .tile-link {
+  min-height: 0;
 }
 .tile-link {
   display: flex;
@@ -1203,9 +1232,6 @@ textarea {
 .tile-link h2 {
   font-size: 24px;
 }
-.tile-link--icon {
-  position: relative;
-}
 .h-ico {
   display: flex;
   align-items: center;
@@ -1224,17 +1250,17 @@ textarea {
   width: 48px;
   height: 48px;
 }
-.tile-link--icon h2 {
-  padding-right: 96px;
+.tile-link__more {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--accent-text);
+  font-weight: 600;
 }
 .tile-link__icon {
-  position: absolute;
-  right: 20px;
-  top: 18px;
-  width: 96px;
-  height: 96px;
+  width: 80px;
+  height: 80px;
+  margin: -6px 0 4px -6px;
   object-fit: contain;
-  pointer-events: none;
 }
 .facts {
   display: grid;
@@ -1718,9 +1744,6 @@ dl.talon__rows {
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
-}
-.stub__st {
-  color: var(--accent-text);
 }
 .stub__name {
   font-size: 18px;
@@ -3831,7 +3854,7 @@ a.account:hover .account__title {
   flex: 1 1 auto;
   min-width: 0;
 }
-.user-row__ini {
+.account > .user-row__ini {
   flex: 0 0 44px;
   height: 44px;
   border-radius: 14px;
@@ -3851,17 +3874,16 @@ a.account:hover .account__title {
   border-top: none;
 }
 .user-row__role {
-  flex: 0 1 150px;
+  flex: 0 0 200px;
   color: var(--text-muted);
   font-size: 16px;
 }
 .user-row__status {
-  flex: 0 1 120px;
-  font-size: 15px;
-  font-weight: 600;
+  flex: 0 0 190px;
 }
 .user-row__btn {
-  min-width: 150px;
+  flex: 0 0 170px;
+  text-align: center;
 }
 .user-confirm {
   margin: 6px 0 10px 60px;
@@ -3919,9 +3941,20 @@ a.account:hover .account__title {
 @media (max-width: 640px) {
   .user-row {
     flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .user-row__main {
+    flex-basis: calc(100% - 60px);
+  }
+  /* роль и состояние в одну строку под именем, кнопка справа */
+  .user-row__role,
+  .user-row__status {
+    flex: 0 1 auto;
+    font-size: 15px;
   }
   .user-row__btn {
-    min-width: 0;
+    flex: 0 0 auto;
+    margin-left: auto;
   }
   .user-confirm,
   .user-role {

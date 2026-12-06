@@ -21,7 +21,7 @@ export default async function page() {
   </div>
   <div class="tile">
     <h2 class="mb10">Банки-контрагенты</h2>
-    ${banks.map((b) => html`<div class="account"><div><div class="account__title">${b.name}</div><div class="account__iban">код ${b.code}, BIC ${b.bic}</div></div><span class="${b.active ? 'text-good' : 'text-bad'}">${b.active ? 'принимает платежи' : 'не принимает'}</span></div>`)}
+    ${banks.map((b) => html`<div class="account"><div><div class="account__title">${b.name}</div><div class="account__iban">код ${b.code}, BIC ${b.bic}</div></div><span class="tag ${b.active ? 'tag--good' : 'tag--bad'}">${b.active ? 'принимает платежи' : 'не принимает'}</span></div>`)}
   </div>
 </section>`
   };

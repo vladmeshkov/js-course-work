@@ -22,6 +22,15 @@ export async function countCards(clientId) {
     .n;
 }
 
+/** Последние четыре цифры самой новой действующей карты клиента. */
+export async function lastCard(clientId) {
+  const { rows } = await query(
+    "SELECT last4 FROM cards WHERE client_id = ? AND status <> 'closed' ORDER BY id DESC LIMIT 1",
+    [clientId]
+  );
+  return rows[0]?.last4 ?? null;
+}
+
 export async function depositsSummary(clientId) {
   const {
     rows: [r]

@@ -20,7 +20,7 @@ ${
 <section class="tile">
   <div class="between">
     <div><h2>Двухфакторная защита</h2><p class="muted m0">При входе кроме пароля нужен код из приложения-аутентификатора (Google Authenticator, Яндекс Ключ, Aegis и др.).</p></div>
-    <span class="${user.totpEnabled ? 'text-good' : 'muted2'}"><b>${user.totpEnabled ? 'Включена' : 'Выключена'}</b></span>
+    <span class="tag${user.totpEnabled ? ' tag--good' : ''}">${user.totpEnabled ? 'Включена' : 'Выключена'}</span>
   </div>
   ${
     !user.totpEnabled

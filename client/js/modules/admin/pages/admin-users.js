@@ -35,11 +35,11 @@ export default async function page({ session, query: params, navigate }) {
         <div class="user-row__main"><div class="account__title">${u.last_name ? u.last_name + ' ' + u.first_name : u.login}</div>
           <div class="account__iban">${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}</div></div>
         <span class="user-row__role">${u.role_name}</span>
-        <span class="user-row__status ${active ? 'text-good' : 'text-bad'}">${state}</span>
+        <span class="user-row__status"><span class="tag ${active ? 'tag--good' : 'tag--bad'}">${state}</span></span>
         ${
           u.id !== me
-            ? html`<button class="btn btn--ghost btn--small user-row__btn${active ? ' btn--danger' : ''}" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`
-            : html`<span class="muted2">это вы</span>`
+            ? html`<button class="btn btn--ghost btn--small btn--quiet user-row__btn" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`
+            : html`<span class="muted2 user-row__btn">это вы</span>`
         }
       </div>
       ${

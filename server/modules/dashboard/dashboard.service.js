@@ -25,6 +25,7 @@ export async function forClient(userId) {
     totalByn,
     operations: await dashboardModel.recentOperations(accounts.map((a) => a.id)),
     cards: await dashboardModel.countCards(client.id),
+    cardLast4: await dashboardModel.lastCard(client.id),
     deposits: await dashboardModel.depositsSummary(client.id),
     loans: await dashboardModel.loansSummary(client.id),
     nextPayment: await dashboardModel.nextLoanPayment(client.id),

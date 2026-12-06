@@ -1,16 +1,22 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
-import { formatAmount, dateTime } from '../../../lib/format.js';
+import { formatAmount, dateTime, waiting } from '../../../lib/format.js';
 
 export default async function page() {
   const { cases, special } = await api.get('/staff/fraud');
   return {
     title: 'Антифрод',
-    body: html`<h1>Антифрод</h1>
-<section class="tile">
-  <h2 class="mb10">Очередь на проверку</h2>
-  ${cases.length ? '' : html`<p class="muted m0">Задержанных переводов нет.</p>`}
-  ${cases.map((c) => html`<a class="account" href="/staff/fraud/${c.id}"><div><div class="account__title">${c.login}: ${formatAmount(c.amount)} ${c.currency}${c.interbank ? ' (в другой банк)' : ''}</div><div class="account__iban">случай № ${c.id}, риск ${c.score} баллов${c.special_control ? ', особый контроль' : ''}</div></div><span class="link">Рассмотреть &nbsp;→</span></a>`)}
+    body: html`<div class="q-head"><h1>Антифрод</h1><div class="muted">${cases.length ? `В очереди: ${cases.length}` : 'Очередь пуста'}</div></div>
+${!cases.length ? html`<section class="panel"><p class="muted m0">Задержанных переводов нет.</p></section>` : ''}
+<section class="stubs" aria-label="Задержанные переводы">
+  ${cases.map(
+    (c) => html`<a class="stub" href="/staff/fraud/${c.id}">
+      <span class="stub__top"><span class="muted2">№ ${c.id}, ждёт ${waiting(c.created_at)}</span><span class="stub__st tag ${c.special_control ? 'tag--bad' : 'tag--accent'}">${c.special_control ? 'особый контроль' : 'задержан'}</span></span>
+      <span class="stub__name">${c.login}</span>
+      <span class="stub__sum">${formatAmount(c.amount)} <small>${c.currency}</small></span>
+      <span class="stub__meta">${c.interbank ? 'Перевод в другой банк' : 'Перевод клиенту банка'}, риск ${c.score} баллов</span>
+    </a>`
+  )}
 </section>
 <section class="tile">
   <h2 class="mb10">Операции особого контроля</h2>

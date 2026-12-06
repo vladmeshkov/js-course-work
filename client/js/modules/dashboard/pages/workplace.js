@@ -39,13 +39,13 @@ ${
     admin.events.length
       ? html`<div class="tile">
     <div class="between"><h2>Последние события</h2><a class="link" href="/admin/audit">Журнал</a></div>
-    ${admin.events.map((e) => html`<div class="op"><div><div class="op__title">${actionLabel(e.action)}</div><div class="op__meta">${e.login || 'система'}, ${dateTime(e.at)}</div></div><span class="${e.result === 'success' ? 'text-good' : 'text-bad'}">${e.result === 'success' ? 'успех' : 'отказ'}</span></div>`)}
+    ${admin.events.map((e) => html`<div class="op"><div><div class="op__title">${actionLabel(e.action)}</div><div class="op__meta">${e.login || 'система'}, ${dateTime(e.at)}</div></div>${e.result === 'success' ? html`<span class="muted2">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</div>`)}
   </div>`
       : ''
   }
   <div class="tile">
     <h2 class="mb10">Состояние системы</h2>
-    ${admin.showTrial ? html`<div class="op"><div class="op__title">Двойная запись</div><b class="${admin.balanced ? 'text-good' : 'text-bad'}">${admin.balanced ? 'сходится' : 'есть расхождение'}</b></div>` : ''}
+    ${admin.showTrial ? html`<div class="op"><div class="op__title">Двойная запись</div><span class="tag ${admin.balanced ? 'tag--good' : 'tag--bad'}">${admin.balanced ? 'сходится' : 'есть расхождение'}</span></div>` : ''}
     ${admin.showBackup ? html`<div class="op"><div class="op__title">Последняя резервная копия</div><b class="${admin.lastBackup ? '' : 'text-bad'}">${admin.lastBackup || 'ещё не создавалась'}</b></div>` : ''}
     <div class="actions mt10">${admin.showTrial ? html`<a class="btn btn--ghost btn--small" href="/admin/eod">Операционный день</a>` : ''}${admin.showBackup ? html`<a class="btn btn--ghost btn--small" href="/admin/backups">Копии</a>` : ''}</div>
   </div>

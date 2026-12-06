@@ -20,7 +20,7 @@ ${
   ${accounts.length ? '' : html`<p class="muted m0">Счетов не найдено.</p>`}
   ${accounts.map(
     (a) => html`<div class="account">
-      <div><div class="account__title">${a.last_name} ${a.first_name}, ${a.title}</div><div class="account__iban">${formatIban(a.iban)}, ${formatAmount(a.balance)} ${a.currency}, <span class="${a.status === 'open' ? 'text-good' : 'text-bad'}">${a.status === 'open' ? 'открыт' : 'заблокирован'}</span></div></div>
+      <div><div class="account__title">${a.last_name} ${a.first_name}, ${a.title}</div><div class="account__iban">${formatIban(a.iban)}, ${formatAmount(a.balance)} ${a.currency}, <span class="tag ${a.status === 'open' ? 'tag--good' : 'tag--bad'}">${a.status === 'open' ? 'открыт' : 'заблокирован'}</span></div></div>
       <form class="actions" data-freeze="${a.id}">
         ${
           a.status === 'open'

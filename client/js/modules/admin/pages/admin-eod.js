@@ -18,7 +18,7 @@ export default async function page({ navigate }) {
   </form>
   <div>
     <div class="muted2 mb6">Контроль двойной записи (сумма остатков по валютам)</div>
-    ${balance.map((b) => html`<div>${b.currency}: <b class="${b.ok ? 'text-good' : 'text-bad'}">${b.ok ? 'сходится' : 'расхождение ' + formatAmount(b.net)}</b></div>`)}
+    ${balance.map((b) => html`<div>${b.currency}: <span class="tag ${b.ok ? 'tag--good' : 'tag--bad'}">${b.ok ? 'сходится' : 'расхождение ' + formatAmount(b.net)}</span></div>`)}
   </div>
 </section>`,
     mount(root) {

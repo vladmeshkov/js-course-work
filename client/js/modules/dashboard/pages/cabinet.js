@@ -19,7 +19,19 @@ export default async function page() {
   </div>`
     };
   }
-  const { accounts, totalByn, nextPayment, cards, deposits, loans, operations, rates, maxDepositRate, minLoanRate } = d;
+  const {
+    accounts,
+    totalByn,
+    nextPayment,
+    cards,
+    deposits,
+    loans,
+    operations,
+    rates,
+    maxDepositRate,
+    minLoanRate,
+    cardLast4
+  } = d;
   const [whole, cents] = formatAmount(totalByn).split(',');
   return {
     title: 'Главная',
@@ -29,7 +41,7 @@ export default async function page() {
     <div class="balance-xl"><span data-count="${Math.trunc(totalByn / 100)}">${whole}</span><span class="balance-xl__cents">,${cents}</span> <span class="balance-xl__unit">BYN</span></div>
     <div class="actions mt10">
       <a class="btn" href="/transfers/new">Перевести</a>
-      <a class="btn" href="/payments/catalog">Оплатить услугу</a>
+      <a class="btn btn--ghost" href="/payments/catalog">Оплатить услугу</a>
       <a class="btn btn--ghost" href="/accounts/new">Открыть счёт</a>
     </div>
     ${nextPayment ? html`<a class="overview__note${nextPayment.overdue ? ' text-bad' : ''}" href="/loans">${nextPayment.overdue ? 'Просроченный платёж по кредиту' : 'Платёж по кредиту'} ${formatAmount(nextPayment.total)} BYN до ${dmy(nextPayment.dueDate)}</a>` : ''}
@@ -49,7 +61,7 @@ export default async function page() {
   <a class="quad__tile quad__cards" href="/cards">
     <h2>Платёжные карты</h2>
     <p>${cards ? `Активных карт: ${cards}. Лимиты и блокировка в один клик.` : 'Выпустите виртуальную карту за минуту.'}</p>
-    <span class="quad__card" aria-hidden="true"><span class="quad__card-bank">ТалерБанк</span><span class="quad__card-chip"></span><span class="quad__card-num">4821 0034 7712 5560</span></span>
+    <span class="quad__card" aria-hidden="true"><span class="quad__card-bank">ТалерБанк</span><span class="quad__card-chip"></span><span class="quad__card-num">${cardLast4 ? `•••• •••• •••• ${cardLast4}` : '•••• •••• •••• ••••'}</span></span>
   </a>
   <a class="quad__tile quad__deposits" href="/deposits">
     <h2>Вклады</h2>
@@ -58,8 +70,8 @@ export default async function page() {
   </a>
   <a class="quad__tile quad__loans" href="/loans">
     <h2>Кредиты</h2>
-    <p>${loans.count ? `Остаток долга ${formatAmount(loans.debt)} BYN.` : 'Рассчитайте платёж и подайте заявку онлайн.'}</p>
-    <span class="quad__rate" aria-hidden="true">от ${percent(minLoanRate)}%</span>
+    <p>${loans.count ? `Остаток долга ${formatAmount(loans.debt)} BYN.${nextPayment ? ` Платёж до ${dmy(nextPayment.dueDate)}.` : ''}` : 'Рассчитайте платёж и подайте заявку онлайн.'}</p>
+    ${loans.count ? html`<img class="quad__coin" src="/img/3d/percent.webp" alt="" width="240" height="240">` : html`<span class="quad__rate" aria-hidden="true">от ${percent(minLoanRate)}%</span>`}
   </a>
   <a class="quad__tile quad__pay" href="/payments">
     <h2>Платежи и переводы</h2>
