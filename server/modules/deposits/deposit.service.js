@@ -1,6 +1,6 @@
 import { withTransaction, withSavepoint, pool } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
-import { addMonths, daysBetween } from '../../shared/dates.js';
+import { addMonths, daysBetween, formatDate } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
@@ -90,7 +90,7 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
       {
         type: 'deposit',
         title: 'Вклад открыт',
-        body: `«${product.name}», ${money(amount, product.currency)} до ${deposit.maturity_date}`,
+        body: `«${product.name}», ${money(amount, product.currency)} до ${formatDate(deposit.maturity_date)}`,
         link: `/deposits/${deposit.id}`
       },
       db

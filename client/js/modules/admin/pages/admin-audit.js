@@ -10,17 +10,24 @@ const PERIODS = [
   [7, 'Неделя']
 ];
 
+/** Объект записи: длинный идентификатор (UUID) сокращается до последних символов, полный виден в подсказке. */
+const objectLabel = (r) => {
+  if (!r.entity) return '';
+  const id = String(r.entity_id ?? '');
+  return `${r.entity} ${id.length > 12 ? '…' + id.slice(-6) : id}`;
+};
+
 /** Таблица записей журнала: строка раскрывается и показывает адрес и подробности. */
 function table(rows) {
   return html`<div class="scroll-x"><table class="table table--ledger">
-    <thead><tr><th>№</th><th>Дата и время</th><th>Пользователь</th><th>Событие</th><th>Объект</th><th>Результат</th><th>Адрес</th></tr></thead>
+    <thead><tr><th>№</th><th>Дата и время</th><th>Пользователь</th><th>Событие</th><th>Объект</th><th>Результат</th></tr></thead>
     <tbody>
       ${rows.map(
         (
           r
         ) => html`<tr class="audit-row" tabindex="0" data-audit-toggle="a${r.id}" aria-expanded="false"><td>${r.id}</td><td>${stamp(r.at, 19)}</td><td>${r.login || '–'}</td><td title="${r.action}">${actionLabel(r.action)}</td>
-          <td>${r.entity ? r.entity + ' ' + (r.entity_id ?? '') : ''}</td><td class="${r.result === 'success' ? 'text-good' : 'text-bad'}">${r.result === 'success' ? 'успех' : 'отказ'}</td><td>${r.ip || ''}</td></tr>
-        <tr class="audit-detail" id="a${r.id}" hidden><td colspan="7"><span class="muted2">Адрес</span> <b>${r.ip || '–'}</b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json">${JSON.stringify(r.details)}</code></td></tr>`
+          <td title="${r.entity ? r.entity + ' ' + (r.entity_id ?? '') : ''}">${objectLabel(r)}</td><td>${r.result === 'success' ? html`<span class="muted2">успех</span>` : html`<span class="tag tag--bad">отказ</span>`}</td></tr>
+        <tr class="audit-detail" id="a${r.id}" hidden><td colspan="6"><span class="muted2">Адрес</span> <b>${r.ip || '–'}</b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json">${JSON.stringify(r.details)}</code></td></tr>`
       )}
     </tbody>
   </table></div>

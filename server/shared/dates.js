@@ -52,3 +52,13 @@ export function splitByYear(from, to) {
   }
   return parts;
 }
+
+/**
+ * Дата для текста уведомлений и списков: ДД.ММ.ГГГГ.
+ * @param {string|Date} value дата ГГГГ-ММ-ДД или момент времени
+ */
+export function formatDate(value) {
+  const iso = value instanceof Date ? value.toISOString() : String(value);
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}.${m}.${y}`;
+}

@@ -18,7 +18,6 @@ export default async function page() {
     body: html`<section class="auth welcome">
   <div class="auth__side">
     <div class="auth__top">
-      <a class="logo logo--lg" href="/cabinet"><img src="/img/emblem.png" alt="" width="60" height="60"><span>Талер<span class="logo__bank">Банк</span></span></a>
       <div><h1>С возвращением, ${name}</h1>
       <p class="auth__lead">${previous ? `Прошлый вход: ${dateTime(previous).replace(' ', ' в ')}.` : 'Это ваш первый вход.'}</p></div>
     </div>

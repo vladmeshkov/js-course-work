@@ -36,6 +36,7 @@ function report({ trial, portfolio, currency }) {
     ${portfolio.deposits.length ? '' : html`<p class="muted m0">Действующих вкладов нет.</p>`}
     ${portfolio.deposits.map((d) => html`<div class="account"><div class="account__title">${d.count} вкл., ${d.currency}</div><div class="amount">${formatAmount(d.total)} <small>${d.currency}</small></div></div>`)}
     <h2 class="mb10 mt10">Доходы и расходы</h2>
+    ${portfolio.income.length || portfolio.expense.length ? '' : html`<p class="muted m0">Доходов и расходов за период нет.</p>`}
     ${portfolio.income.map((i) => html`<div class="account"><div class="account__title">Доходы, ${i.currency}</div><div class="amount text-good">${formatAmount(i.amount)}</div></div>`)}
     ${portfolio.expense.map((i) => html`<div class="account"><div class="account__title">Расходы (проценты по вкладам), ${i.currency}</div><div class="amount">${formatAmount(i.amount)}</div></div>`)}
   </div>
@@ -69,7 +70,7 @@ export default async function page({ query: params }) {
   <a class="btn btn--ghost" id="csv-link" href="${csvHref(trial, currency)}">Скачать CSV</a>
   ${errorSlot('from')}
 </form>
-<div id="report">${report(data)}</div>`,
+<div id="report" class="stack">${report(data)}</div>`,
     mount(root) {
       const form = root.querySelector('#report-filter');
       if (periodError) {

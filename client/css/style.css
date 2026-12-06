@@ -16,7 +16,7 @@
  *   3. Базовые стили элементов
  *   4. Каркас страницы: шапка, поиск, уведомления в шапке, содержимое, подвал
  *   5. Элементы управления: кнопки, ссылки, поля, переключатели
- *   6. Сообщения, ожидание и загрузка
+ *   6. Сообщения, метки статусов, ожидание и загрузка
  *   7. Плитки, панели, таблицы, документы
  *   8. Суммы, курсы и валюты
  *   9. Гостевые страницы: главная, вход, регистрация, информация
@@ -360,7 +360,7 @@ textarea {
 .page {
   max-width: var(--container);
   margin: 0 auto;
-  padding: 28px 40px 72px;
+  padding: 28px 40px 40px;
   display: flex;
   flex-direction: column;
   gap: 26px;
@@ -455,9 +455,6 @@ textarea {
 }
 .navbar-progress.is-active {
   opacity: 1;
-}
-.logo--lg {
-  font-size: 28px;
 }
 .search-toggle {
   border: none;
@@ -1088,6 +1085,31 @@ textarea {
   }
 }
 
+/* Метка статуса: пилюля с мягким фоном. Спокойные статусы без модификатора. */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--field-bg);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tag--good {
+  background: var(--good-bg);
+  color: var(--good-ink);
+}
+.tag--bad {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.tag--accent {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 /* ======================================================================
  * 7. Плитки, панели, таблицы, документы
  * ====================================================================== */
@@ -1333,6 +1355,7 @@ textarea {
 }
 .hero-dark .actions {
   margin-top: 8px;
+  max-width: 66%;
   position: relative;
   z-index: 1;
 }
@@ -1775,6 +1798,9 @@ dl.talon__rows {
   .hero-dark__coin {
     opacity: 0.5;
   }
+  .hero-dark .actions {
+    max-width: none;
+  }
 }
 
 /* ======================================================================
@@ -1901,7 +1927,7 @@ dl.talon__rows {
   color: var(--on-accent);
   border-radius: 18px;
   padding: 18px 22px;
-  margin-top: auto;
+  margin-top: 16px;
 }
 .conv__sum {
   font-size: 42px;
@@ -2224,6 +2250,9 @@ dl.talon__rows {
   height: auto;
   object-fit: contain;
 }
+.welcome h1 {
+  max-width: 16ch;
+}
 .welcome .auth__card {
   display: flex;
   flex-direction: column;
@@ -2244,6 +2273,13 @@ dl.talon__rows {
   .auth__side,
   .auth__panel {
     padding: 28px 20px;
+  }
+  .auth__panel {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .auth__coin {
+    display: none;
   }
   .guest-strip__in {
     padding-left: 16px;
@@ -3775,6 +3811,11 @@ a.account:hover .account__title {
 }
 .mb22 {
   margin-bottom: 22px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
 }
 .mt8 {
   margin-top: 8px;

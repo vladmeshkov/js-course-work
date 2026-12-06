@@ -23,7 +23,10 @@ export async function index(req, res) {
 
 /** Данные страницы заявки: выбранный кредит и счета в BYN для зачисления. */
 export async function showNew(req, res) {
-  const product = await loanService.findProduct(Number(req.query.product));
+  // без выбранного продукта форма открывается с первым из каталога
+  const product = req.query.product
+    ? await loanService.findProduct(Number(req.query.product))
+    : (await loanService.listProducts())[0];
   if (!product) throw new AppError('Кредит не найден', 404);
   const accounts = (await accountService.operationalAccounts(req.user.id, { currency: 'BYN' })).map((a) => ({
     id: a.id,

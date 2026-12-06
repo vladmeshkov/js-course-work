@@ -1,3 +1,5 @@
+import { formatAmount } from '../../shared/money.js';
+import { formatDate } from '../../shared/dates.js';
 import { pool } from '../../db/pool.js';
 import * as staffModel from './staff-dashboard.model.js';
 import { currentBankDate } from '../../shared/bank-date.js';
@@ -23,7 +25,7 @@ export async function forUser(user) {
       empty: 'Новых анкет нет.',
       items: rows.map((r) => ({
         title: `${r.last_name} ${r.first_name}`,
-        meta: `подана ${new Date(r.created_at).toISOString().slice(0, 10)}`,
+        meta: `подана ${formatDate(new Date(r.created_at))}`,
         href: `/staff/kyc/${r.id}`
       }))
     });
@@ -57,7 +59,7 @@ export async function forUser(user) {
       empty: 'Заявок на рассмотрении нет.',
       items: rows.map((r) => ({
         title: `${r.last_name} ${r.first_name}`,
-        meta: `балл ${r.score}, сумма ${(r.amount / 100).toFixed(2).replace('.', ',')} BYN`,
+        meta: `балл ${r.score}, сумма ${formatAmount(r.amount)} BYN`,
         href: `/staff/loans/${r.id}`
       }))
     });
@@ -72,7 +74,7 @@ export async function forUser(user) {
       empty: 'Очередь пуста.',
       items: rows.map((r) => ({
         title: r.login,
-        meta: `риск ${r.score} баллов, ${(r.amount_byn / 100).toFixed(2).replace('.', ',')} BYN`,
+        meta: `риск ${r.score} баллов, ${formatAmount(r.amount_byn)} BYN`,
         href: `/staff/fraud/${r.id}`
       }))
     });

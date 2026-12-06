@@ -28,7 +28,7 @@ export function ratesBlock(rates) {
     </form>
   </div>
   <div class="panel rates">
-    <div class="between"><h2>Курсы валют</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>
+    <div class="between"><h2>Курсы на сегодня</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>
     ${rates.map(
       (r) => html`<div class="rate-row">
         ${flag(r.code, 46)}

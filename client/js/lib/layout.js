@@ -55,7 +55,7 @@ export function headerHtml(session, path) {
       </div>
     </div>
   </div>
-  ${user ? '' : html`<div class="guest-strip"><div class="guest-strip__in">Вы в гостевом режиме. Доступны курсы валют и калькуляторы. Для платежей и переводов <a href="/login">войдите в кабинет</a>.</div></div>`}
+  ${user || ['/login', '/register'].includes(path) ? '' : html`<div class="guest-strip"><div class="guest-strip__in">Вы в гостевом режиме. Доступны курсы валют и калькуляторы. Для платежей и переводов <a href="/login">войдите в кабинет</a>.</div></div>`}
 </header>`;
 }
 

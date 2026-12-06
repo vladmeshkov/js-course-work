@@ -1,7 +1,7 @@
 import { withTransaction } from '../../db/pool.js';
 import { config } from '../../config/index.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
-import { daysBetween } from '../../shared/dates.js';
+import { daysBetween, formatDate } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
 import { buildIban } from '../../shared/iban.js';
 import { percentOf } from '../../shared/money.js';
@@ -298,7 +298,7 @@ export async function sign(userId, applicationId, code) {
       {
         type: 'loan',
         title: 'Кредит выдан',
-        body: `${money(locked.amount)} зачислено на счёт. Первый платёж ${money(rows[0].total)} ${rows[0].dueDate}.`,
+        body: `${money(locked.amount)} зачислено на счёт. Первый платёж ${money(rows[0].total)} ${formatDate(rows[0].dueDate)}.`,
         link: `/loans/${loan.id}`
       },
       db
@@ -588,7 +588,7 @@ export async function sendReminders(db, date) {
       {
         type: 'loan',
         title: 'Скоро платёж по кредиту',
-        body: `Договор № ${r.loan_id}: ${money(r.principal + r.interest)} до ${String(r.due_date).slice(0, 10)}. Проверьте остаток на счёте.`,
+        body: `Договор № ${r.loan_id}: ${money(r.principal + r.interest)} до ${formatDate(r.due_date)}. Проверьте остаток на счёте.`,
         link: `/loans/${r.loan_id}`
       },
       db

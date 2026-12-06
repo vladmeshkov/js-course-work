@@ -10,10 +10,6 @@ export default async function page({ navigate, refreshSession, session }) {
     body: html`<section class="auth">
   <div class="auth__side">
     <div class="auth__top">
-      <a class="logo logo--lg" href="/">
-        <img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="60" height="60">
-        <span>Талер<span class="logo__bank">Банк</span></span>
-      </a>
       <div>
         <h1>Ваши финансы под надёжной защитой</h1>
         <p class="auth__lead">Современный банк для ваших целей</p>

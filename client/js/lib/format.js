@@ -20,7 +20,7 @@ export function formatAmount(minor) {
   const abs = Math.abs(minor);
   const whole = Math.trunc(abs / 100)
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   return `${sign}${whole},${String(abs % 100).padStart(2, '0')}`;
 }
 
