@@ -36,14 +36,17 @@ export default async function page({ navigate, refreshSession, session }) {
         ${formError()}
         <button class="btn btn--lg" type="submit">Войти &nbsp;→</button>
         <div class="auth__row"><a class="link" href="/forgot">Забыли пароль?</a><a class="link" href="/register">Стать клиентом</a></div>
-        <a class="auth__guest" href="/">Продолжить как гость &nbsp;→</a>
+        <a class="auth__guest" href="/">Продолжить как гость ${icon('chevron', 18)}</a>
       </form>
     </div>
   </div>
 </section>
 <div class="auth-foot">
   <span class="auth-foot__safe">${icon('shield', 22)}Ваши данные в безопасности</span>
-  <nav class="auth-foot__links" aria-label="Справка"><a href="/info/tariffs">Тарифы</a><a href="/info/terms">Условия</a><a href="/info/privacy">Конфиденциальность</a></nav>
+  <div class="auth-foot__right">
+    <nav class="auth-foot__links" aria-label="О банке"><a href="/info/about">О банке</a><a href="/info/contacts">Контакты</a><a href="/info/help">Помощь</a></nav>
+    <span class="auth-foot__social" aria-label="Банк в соцсетях (учебный проект, страниц нет)">${icon('telegram', 20)}${icon('vk', 20)}${icon('youtube', 20)}</span>
+  </div>
 </div>`,
     mount(root) {
       const input = root.querySelector('#password');

@@ -29,6 +29,9 @@ const PATHS = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
   lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>',
   shield: '<path d="M12 3l8 3v6c0 4.6-3.4 8.2-8 9-4.6-.8-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  telegram: '<path d="M21 4L3 11.2l6 2.3L19 7l-7.6 7.6.6 6.4 3.4-4.2 4.6 3.2z"/>',
+  vk: '<path d="M3 7h3c.7 3.5 2.4 5.6 4 6V7h3v3.5c1.6-.2 3-1.8 3.6-3.5h3c-.6 2.4-2.3 4.3-3.8 5 1.6.6 3.4 2.4 4.2 5h-3.3c-.7-1.7-2.2-3-3.7-3.2V17h-.6C7.4 17 3.7 13.4 3 7z"/>',
+  youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l5-2.8z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'
 };
