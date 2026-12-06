@@ -20,16 +20,19 @@ const FLAGS = {
   ],
   byn: [
     'Флаг Беларуси',
-    '<rect width="44" height="20" fill="#C8313E"/><rect y="20" width="44" height="10" fill="#4AA657"/><rect width="7.5" height="30" fill="#fff"/><polygon points="3.75,1.5 6.25,4.5 3.75,7.5 1.25,4.5" fill="#C8313E"/><polygon points="3.75,9 6.25,12 3.75,15 1.25,12" fill="#C8313E"/><polygon points="3.75,16.5 6.25,19.5 3.75,22.5 1.25,19.5" fill="#C8313E"/><polygon points="3.75,24 6.25,27 3.75,30 1.25,27" fill="#C8313E"/>'
+    '<rect width="44" height="20" fill="#C8313E"/><rect y="20" width="44" height="10" fill="#4AA657"/><rect width="7.5" height="30" fill="#fff"/><polygon points="3.75,0 6.6,3.75 3.75,7.5 0.9,3.75" fill="#C8313E"/><polygon points="3.75,2.2 5.1,3.75 3.75,5.3 2.4,3.75" fill="#fff"/><polygon points="3.75,7.5 6.6,11.25 3.75,15.0 0.9,11.25" fill="#C8313E"/><polygon points="3.75,9.7 5.1,11.25 3.75,12.8 2.4,11.25" fill="#fff"/><polygon points="3.75,15 6.6,18.75 3.75,22.5 0.9,18.75" fill="#C8313E"/><polygon points="3.75,17.2 5.1,18.75 3.75,20.3 2.4,18.75" fill="#fff"/><polygon points="3.75,22.5 6.6,26.25 3.75,30.0 0.9,26.25" fill="#C8313E"/><polygon points="3.75,24.7 5.1,26.25 3.75,27.8 2.4,26.25" fill="#fff"/>'
   ]
 };
+
+// с какой точки по горизонтали вырезается квадрат круглого значка: орнамент, звёзды и крыж у древка остаются видны
+const ROUND_X = { byn: 0, usd: 0, cny: 0, eur: 7, rub: 7 };
 
 /** Флаг валюты как разметка; round - круглый значок для списков. */
 export function flag(code, w = 40, { round = false } = {}) {
   const entry = FLAGS[String(code).toLowerCase()];
   if (!entry) return html``;
   if (round)
-    return html`<svg width="${w}" height="${w}" viewBox="0 0 44 30" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${entry[0]}" class="flag flag--round">${raw(entry[1])}</svg>`;
+    return html`<svg width="${w}" height="${w}" viewBox="${ROUND_X[String(code).toLowerCase()] ?? 7} 0 30 30" role="img" aria-label="${entry[0]}" class="flag flag--round">${raw(entry[1])}</svg>`;
   const h = Math.round((w * 30) / 44);
   return html`<svg width="${w}" height="${h}" viewBox="0 0 44 30" role="img" aria-label="${entry[0]}" class="flag">${raw(entry[1])}</svg>`;
 }

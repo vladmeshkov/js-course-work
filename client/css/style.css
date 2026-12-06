@@ -388,14 +388,22 @@ textarea {
 .util-bar__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 22px;
   align-items: center;
 }
+/* пункты разделены вертикальной чертой */
 .util-bar__links > a,
 .util-bar__links > button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 0 16px;
+  line-height: 1;
+}
+.util-bar__links > :not(:first-child) {
+  border-left: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+}
+.util-bar__links > :last-child {
+  padding-right: 0;
 }
 .util-bar__links .ico {
   width: 14px;
@@ -405,11 +413,6 @@ textarea {
 .util-bar__links a:hover,
 .util-bar__links button:hover {
   color: var(--accent-text);
-}
-.util-bar__sep {
-  width: 1px;
-  height: 16px;
-  background: var(--border);
 }
 .top-bar {
   padding: 0 24px;
@@ -881,8 +884,14 @@ html.dark .top-bar__actions .btn--ghost {
   }
   .util-bar__links {
     flex-wrap: nowrap;
-    gap: 18px;
     white-space: nowrap;
+  }
+  .util-bar__links > a,
+  .util-bar__links > button {
+    padding: 0 10px;
+  }
+  .util-bar__links > .search-toggle {
+    border-left: 0;
   }
   .top-bar__in {
     padding-top: 10px;
@@ -1432,6 +1441,8 @@ html.dark .btn--ghost.btn--bad:hover {
   margin-top: 18px;
 }
 .note {
+  position: relative;
+  isolation: isolate;
   padding: 14px 0;
   border-top: 1px solid var(--border);
 }
@@ -1880,7 +1891,7 @@ html.dark .btn--ghost.btn--bad:hover {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto 1fr auto;
   gap: 12px 18px;
   padding: 26px 30px;
   border-radius: var(--radius-l);
@@ -1923,41 +1934,13 @@ html.dark .btn--ghost.btn--bad:hover {
 }
 .prod-tile__img {
   grid-column: 2;
-  grid-row: 1 / 4;
+  grid-row: 1 / 3;
   justify-self: end;
   align-self: center;
   width: 140px;
   height: 140px;
   object-fit: contain;
   filter: drop-shadow(0 14px 18px rgba(120, 50, 10, 0.25));
-}
-/* пример расчёта: заполняет середину плашки */
-.prod-tile__calc {
-  grid-column: 1;
-  align-self: end;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius-m) var(--radius-m) 0;
-  background: var(--accent-soft);
-}
-.prod-tile__calc small {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-.prod-tile__calc b {
-  font-size: 17px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.prod-tile--accent .prod-tile__calc {
-  border-left-color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-}
-.prod-tile--accent .prod-tile__calc small {
-  color: rgba(255, 255, 255, 0.85);
 }
 .prod-tile__rate-box {
   display: flex;
@@ -2005,6 +1988,11 @@ html.dark .btn--ghost.btn--bad:hover {
   line-height: 1;
   color: var(--accent-text);
 }
+.prod-tile__rate small {
+  font-size: 0.5em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
 .prod-tile--accent .prod-tile__rate {
   color: #fff;
 }
@@ -2017,9 +2005,6 @@ html.dark .btn--ghost.btn--bad:hover {
     grid-row: 1 / 3;
     width: 84px;
     height: 84px;
-  }
-  .prod-tile__calc {
-    grid-column: 1 / -1;
   }
   .prod-tile__name {
     font-size: 24px;
@@ -6042,8 +6027,18 @@ a.account:hover .account__title {
   .search-panel.is-fresh .search-cats .chip {
     animation-delay: 60ms;
   }
-  .note--new {
-    animation: flash 1.8s ease-out 1;
+  /* новое уведомление: скруглённая подложка с полями гаснет, точка вспыхивает */
+  .note--new::after {
+    content: '';
+    position: absolute;
+    inset: 5px -14px;
+    z-index: -1;
+    border-radius: var(--radius-m);
+    background: var(--accent-soft);
+    animation: note-glow 2.4s var(--ease) 0.2s both;
+  }
+  .note--new .note__head b::before {
+    animation: pop 0.5s var(--ease) both;
   }
   .skeleton {
     animation: shimmer 1.2s linear infinite;
@@ -6110,12 +6105,17 @@ a.account:hover .account__title {
       transform: none;
     }
   }
-  @keyframes flash {
-    from {
-      background: var(--accent-soft);
+  @keyframes note-glow {
+    0% {
+      opacity: 0;
+      transform: scale(0.97);
     }
-    to {
-      background: transparent;
+    15% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
     }
   }
   @keyframes shimmer {
