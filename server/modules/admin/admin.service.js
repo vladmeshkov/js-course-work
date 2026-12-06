@@ -14,7 +14,8 @@ export async function setBlocked(adminId, userId, blocked) {
   if (adminId === userId) throw new BusinessError('Нельзя заблокировать собственную учётную запись');
   const user = await userModel.findById(userId);
   if (!user) throw new AppError('Пользователь не найден', 404);
-  await userModel.setStatus(userId, blocked ? 'blocked' : 'active');
+  if (blocked) await userModel.setStatus(userId, 'blocked');
+  else await userModel.unlock(userId);
   await auditService.log({
     userId: adminId,
     action: blocked ? 'user.block' : 'user.unblock',

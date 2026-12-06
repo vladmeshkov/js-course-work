@@ -13,7 +13,7 @@ export default async function page({ session, query: params, navigate }) {
   return {
     title: 'Пользователи',
     body: html`${crumbs([['Администрирование', '/workplace'], 'Пользователи'])}
-<div class="q-head"><h1>Пользователи</h1><div class="muted">Всего ${users.length}, заблокировано ${users.filter((u) => u.status !== 'active').length}</div></div>
+<div class="q-head"><h1>Пользователи</h1><div class="muted">Всего ${users.length}, заблокировано ${users.filter((u) => u.status !== 'active' || u.locked_until).length}</div></div>
 <form class="panel search" id="search-form" role="search">
   <input name="q" value="${q}" placeholder="Фамилия или логин" aria-label="Поиск пользователя">
   <input type="hidden" name="role" value="${role}">
@@ -25,14 +25,17 @@ export default async function page({ session, query: params, navigate }) {
 <section class="panel user-list">
   ${users.length ? '' : html`<div class="pay-empty">Никого не нашли. Проверьте фамилию или смените роль.</div>`}
   ${users.map((u) => {
-    const active = u.status === 'active';
+    const active = u.status === 'active' && !u.locked_until;
+    // временная блокировка после неудачных попыток входа снимается сама по истечении срока
+    const state =
+      u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
     return html`<div class="user-item">
       <div class="account user-row">
         <span class="user-row__ini" aria-hidden="true">${(u.last_name ? u.last_name[0] + (u.first_name || '')[0] : u.login.slice(0, 2)).toUpperCase()}</span>
         <div class="user-row__main"><div class="account__title">${u.last_name ? u.last_name + ' ' + u.first_name : u.login}</div>
           <div class="account__iban">${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}</div></div>
         <span class="user-row__role">${u.role_name}</span>
-        <span class="user-row__status ${active ? 'text-good' : 'text-bad'}">${active ? 'Активен' : 'Заблокирован'}</span>
+        <span class="user-row__status ${active ? 'text-good' : 'text-bad'}">${state}</span>
         ${
           u.id !== me
             ? html`<button class="btn btn--ghost btn--small user-row__btn${active ? ' btn--danger' : ''}" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`

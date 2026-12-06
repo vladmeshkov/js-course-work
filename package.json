@@ -25,7 +25,8 @@
     "staff2fa:on": "node --env-file=.env tools/staff-2fa.js on",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "user:unlock": "node --env-file=.env tools/unlock-user.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -53,6 +53,11 @@ export async function setStatus(id, status) {
   await query('UPDATE users SET status = ? WHERE id = ?', [status, id]);
 }
 
+/** Снимает блокировку администратора и временную блокировку после неудачных входов. */
+export async function unlock(id) {
+  await query("UPDATE users SET status = 'active', failed_attempts = 0, locked_until = NULL WHERE id = ?", [id]);
+}
+
 export async function setNotifyEmail(id, value) {
   await query('UPDATE users SET notify_email = ? WHERE id = ?', [value, id]);
 }
@@ -72,6 +77,7 @@ export async function search({ q = '', role = '' } = {}, limit = 300) {
   params.push(limit);
   const { rows } = await query(
     `SELECT u.id, u.login, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name,
+            IF(u.locked_until > UTC_TIMESTAMP(3), u.locked_until, NULL) AS locked_until,
             c.last_name, c.first_name
      FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN clients c ON c.user_id = u.id
      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id LIMIT ?`,
