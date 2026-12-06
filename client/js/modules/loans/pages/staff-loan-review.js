@@ -20,7 +20,7 @@ export default async function page({ params, navigate }) {
   <article class="paper" aria-label="Анкета заёмщика">
     <div class="paper__head"><h1>Анкета заёмщика</h1><span class="muted">№ ${a.id}</span></div>
     ${sections.map((sec) => html`<div class="paper__sec">
-        <h3>${sec[0]}</h3>
+        <h2>${sec[0]}</h2>
         ${sec[1].map((r) => html`<div class="dots"><span class="muted">${r[0]}</span><i></i><b>${r[1]}</b></div>`)}
       </div>`)}
     ${stamp ? html`<div class="paper__stamp paper__stamp--${stamp[1]}">${stamp[0]}</div>` : ''}

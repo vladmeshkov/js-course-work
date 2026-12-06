@@ -12,7 +12,7 @@ export default async function page({ params }) {
   <aside class="talon talon--paid">
     <div class="talon__edge talon__edge--top"></div>
     <div class="talon__body">
-      <div class="talon__head"><img src="/img/emblem.png" alt="" width="30" height="30"><span>Квитанция об оплате № ${r.id} от ${dmy(r.bank_date)}</span></div>
+      <div class="talon__head"><img src="/img/emblem.png" alt="" width="30" height="30"><h1 class="heading-plain">Квитанция об оплате № ${r.id} от ${dmy(r.bank_date)}</h1></div>
       <div class="talon__sum">${formatAmount(r.amount + r.fee)} <small>BYN</small></div>
       <div class="talon__ok">Платёж выполнен</div>
       <div class="talon__cut"></div>

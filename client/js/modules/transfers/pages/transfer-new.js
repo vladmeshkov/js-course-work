@@ -26,7 +26,7 @@ export default async function page({ query, navigate, refreshSession }) {
   ${formError()}
   <div class="xfer__pair">
     <div class="xfer__side">
-      <div><div class="xfer__h">Со счёта</div><div class="muted2">ТалерБанк</div></div>
+      <div><h2 class="xfer__h heading-plain">Со счёта</h2><div class="muted2">ТалерБанк</div></div>
       <div class="xfer__box">
         <label for="fromAccountId">Счёт списания</label>
         <select id="fromAccountId" name="fromAccountId">${accountOptions(accounts, fromAccountId, { withCurrency: true })}</select>
@@ -35,7 +35,7 @@ export default async function page({ query, navigate, refreshSession }) {
     </div>
     <div class="xfer__side">
       ${own ? html`
-        <div><div class="xfer__h">На счёт</div><div class="muted2">Свой счёт в ТалерБанке</div></div>
+        <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Свой счёт в ТалерБанке</div></div>
         <div class="xfer__box">
           <label for="toAccountId">Счёт зачисления</label>
           <select id="toAccountId" name="toAccountId">${accountOptions(accounts, null, { withCurrency: true })}</select>
@@ -43,7 +43,7 @@ export default async function page({ query, navigate, refreshSession }) {
         ${errorSlot('toAccountId')}
         <div class="xfer__hint">Если валюты разные, сумма пересчитается по курсу банка.</div>`
       : html`
-        <div><div class="xfer__h">На счёт</div><div class="muted2">Клиента ТалерБанка</div></div>
+        <div><h2 class="xfer__h heading-plain">На счёт</h2><div class="muted2">Клиента ТалерБанка</div></div>
         <div class="xfer__box">
           <label for="toIban">Номер счёта (IBAN)</label>
           <input id="toIban" name="toIban" autocomplete="off" placeholder="BY00 TLRB 2400 0000 0000 0000 0001">

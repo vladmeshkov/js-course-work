@@ -12,7 +12,7 @@ export default async function page({ params, navigate }) {
     title: account.title,
     body: html`${crumbs([['Главная', '/cabinet'], ['Счета и карты', '/accounts'], account.title])}
 <section class="tile">
-  <div class="muted2">${account.title}</div>
+  <h1 class="muted2 heading-plain">${account.title}</h1>
   <div class="balance-big">${formatAmount(account.balance)} <small class="muted unit">${account.currency}</small></div>
   <div class="account__iban iban-line">${formatIban(account.iban)}</div>
   <div class="actions"><a class="btn" href="/transfers/new?kind=client&from=${account.id}">Перевести</a><a class="btn btn--ghost" href="/accounts/${account.id}/statement">Выписка</a><a class="link" href="/api/accounts/${account.id}/certificate.pdf">Справка об остатке</a>

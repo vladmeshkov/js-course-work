@@ -23,7 +23,7 @@ export default async function page() {
     title: 'Главная',
     body: html`<section class="overview">
   <div class="overview__main">
-    <p class="overview__hello m0">Здравствуйте, ${client.first_name}. Всего на счетах</p>
+    <h1 class="overview__hello heading-plain">Здравствуйте, ${client.first_name}. Всего на счетах</h1>
     <div class="balance-xl"><span data-count="${Math.trunc(totalByn / 100)}">${whole}</span><span class="balance-xl__cents">,${cents}</span> <span class="balance-xl__unit">BYN</span></div>
     <div class="actions mt10">
       <a class="btn" href="/transfers/new">Перевести</a>

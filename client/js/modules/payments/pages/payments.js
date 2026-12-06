@@ -10,10 +10,10 @@ export default async function page({ navigate, refreshSession }) {
     body: html`${crumbs([['Главная', '/cabinet'], 'Платежи и переводы'])}
 <h1>Платежи и переводы</h1>
 <section class="tiles">
-  <a class="tile-link" href="/transfers/new?kind=client"><h3>Перевод клиенту банка</h3><span class="muted">По номеру счёта, с подтверждением кодом</span></a>
-  <a class="tile-link" href="/transfers/new?kind=own"><h3>Между своими счетами</h3><span class="muted">Мгновенно, с конвертацией валют</span></a>
-  <a class="tile-link" href="/transfers/interbank"><h3>В другой банк</h3><span class="muted">Через клиринг, отправка при закрытии дня</span></a>
-  <a class="tile-link" href="/payments/catalog"><h3>Оплата услуг</h3><span class="muted">Коммунальные услуги, связь, интернет, налоги</span></a>
+  <a class="tile-link" href="/transfers/new?kind=client"><h2>Перевод клиенту банка</h2><span class="muted">По номеру счёта, с подтверждением кодом</span></a>
+  <a class="tile-link" href="/transfers/new?kind=own"><h2>Между своими счетами</h2><span class="muted">Мгновенно, с конвертацией валют</span></a>
+  <a class="tile-link" href="/transfers/interbank"><h2>В другой банк</h2><span class="muted">Через клиринг, отправка при закрытии дня</span></a>
+  <a class="tile-link" href="/payments/catalog"><h2>Оплата услуг</h2><span class="muted">Коммунальные услуги, связь, интернет, налоги</span></a>
 </section>
 ${templates.length ? html`<section class="tile">
   <h2 class="mb10">Шаблоны и автоплатежи</h2>

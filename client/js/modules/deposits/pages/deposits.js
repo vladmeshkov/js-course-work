@@ -18,7 +18,7 @@ export default async function page() {
 <section class="tiles">
   ${products.map((p, i) => html`<a class="tile-link tile-link--icon" href="/deposits/new?product=${p.id}">
       <img class="tile-link__icon" src="/img/3d/${ICONS[i % ICONS.length]}.webp" alt="" width="96" height="96" loading="lazy">
-      <h3>«${p.name}»</h3>
+      <h2>«${p.name}»</h2>
       <div class="rate">${percent(p.rate_percent)}%<small> годовых</small></div>
       <span class="muted">${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}<br>
         ${p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт'}<br>

@@ -12,7 +12,7 @@ export default async function page({ params }) {
     title: `Вклад «${deposit.product_name}»`,
     body: html`${crumbs([['Главная', '/'], ['Вклады', '/deposits'], `Вклад «${deposit.product_name}»`])}
 <section class="tile">
-  <div class="muted2">Вклад «${deposit.product_name}»${suffix}</div>
+  <h1 class="muted2 heading-plain">Вклад «${deposit.product_name}»${suffix}</h1>
   <div class="balance-big">${formatAmount(active ? deposit.balance : deposit.amount)} <small class="muted unit">${deposit.currency}</small></div>
   <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Прошло времени срока вклада"><span class="progress__fill" data-progress="${progress}"></span></div>
   <p class="muted2 small mt8">${active ? `Прошло ${progress}% срока, осталось ${daysLeft} дн.` : 'Срок завершён'}</p>

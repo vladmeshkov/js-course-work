@@ -215,6 +215,12 @@ h2 {
   font-size: 26px;
   font-weight: 700;
 }
+/* Заголовок по смыслу (h1-h3), который выглядит как окружающий текст: подпись над суммой на странице счёта,
+   приветствие в кабинете. Структура заголовков нужна экранному диктору и поисковым системам, вид не меняется. */
+.heading-plain {
+  font: inherit;
+  letter-spacing: inherit;
+}
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -1122,7 +1128,7 @@ textarea {
 .tile-link:hover {
   transform: translateY(-3px);
 }
-.tile-link h3 {
+.tile-link h2 {
   font-size: 24px;
 }
 .tile-link--icon {
@@ -1146,7 +1152,7 @@ textarea {
   width: 48px;
   height: 48px;
 }
-.tile-link--icon h3 {
+.tile-link--icon h2 {
   padding-right: 96px;
 }
 .tile-link__icon {
@@ -1677,7 +1683,7 @@ dl.talon__rows {
 .paper__sec {
   margin-top: 26px;
 }
-.paper__sec h3 {
+.paper__sec h2 {
   margin: 0 0 8px;
   font-size: 18px;
   color: var(--accent-text);
@@ -3888,7 +3894,7 @@ a.account:hover .account__title {
   .bell__count {
     animation: pop 0.5s var(--ease) both;
   }
-  .tile-link:hover h3,
+  .tile-link:hover h2,
   .quad__tile:hover h2 {
     color: var(--accent-text);
   }

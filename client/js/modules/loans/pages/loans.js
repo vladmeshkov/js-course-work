@@ -19,7 +19,7 @@ export default async function page() {
 <section class="tiles">
   ${products.map((p, i) => html`<a class="tile-link tile-link--icon" href="/loans/new?product=${p.id}">
       <img class="tile-link__icon" src="/img/3d/${ICONS[i % ICONS.length]}.webp" alt="" width="96" height="96" loading="lazy">
-      <h3>${p.name}</h3>
+      <h2>${p.name}</h2>
       <div class="rate">${percent(p.rate_percent)}%<small> годовых</small></div>
       <span class="muted">От ${formatAmount(p.min_amount)} до ${formatAmount(p.max_amount)} BYN<br>Срок от ${p.min_term} до ${p.max_term} мес.<br>Аннуитетные или дифференцированные платежи</span>
     </a>`)}

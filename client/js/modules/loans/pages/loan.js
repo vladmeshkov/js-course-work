@@ -16,7 +16,7 @@ export default async function page({ params, navigate }) {
     title: `Кредит № ${loan.id}`,
     body: html`${crumbs([['Главная', '/'], ['Кредиты', '/loans'], `Договор № ${loan.id}`])}
 <section class="panel loan-hero">
-  <div class="muted2">Остаток долга, договор № ${loan.id}${active ? '' : ' (погашен)'}</div>
+  <h1 class="muted2 heading-plain">Остаток долга, договор № ${loan.id}${active ? '' : ' (погашен)'}</h1>
   <div class="balance-big">${formatAmount(loan.principal_balance)} <small class="muted unit">BYN</small></div>
   <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${paidPct}" aria-label="Погашено"><span class="progress__fill" data-progress="${paidPct}"></span></div>
   <p class="muted2 small mt8">Погашено ${paidPct}% от ${formatAmount(loan.amount)} BYN</p>
