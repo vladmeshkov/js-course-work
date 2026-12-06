@@ -585,6 +585,50 @@ textarea {
     padding-left: 16px;
     padding-right: 16px;
   }
+  /* шапка телефона: одна строка служебных ссылок, логотип и кнопка в строку, меню прокручивается вбок */
+  .util-bar__role,
+  .util-bar__rates,
+  .phone-link,
+  .theme-toggle [data-theme-label] {
+    display: none;
+  }
+  .util-bar__in {
+    justify-content: flex-end;
+  }
+  .util-bar__links {
+    flex-wrap: nowrap;
+    gap: 18px;
+    white-space: nowrap;
+  }
+  .top-bar__in {
+    padding-top: 10px;
+    padding-bottom: 0;
+    gap: 6px 12px;
+  }
+  .logo {
+    font-size: 20px;
+  }
+  .logo img {
+    width: 40px;
+    height: 40px;
+  }
+  .top-bar__actions .btn:not(.btn--ghost) {
+    display: none;
+  }
+  .main-nav {
+    order: 3;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 22px;
+    font-size: 16px;
+    white-space: nowrap;
+    padding-bottom: 4px;
+  }
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
 }
 @media (max-width: 480px) {
   .footer__grid {
@@ -1147,6 +1191,12 @@ textarea {
   padding: 30px 32px;
   transition: transform 0.2s;
 }
+@media (max-width: 640px) {
+  .tile-link {
+    min-height: 0;
+    padding: 22px 24px;
+  }
+}
 .tile-link:hover {
   transform: translateY(-3px);
 }
@@ -1275,6 +1325,11 @@ textarea {
 .table--num td:nth-child(n + 3),
 .table--num th:nth-child(n + 3) {
   text-align: right;
+}
+@media (max-width: 640px) {
+  .col-opt {
+    display: none;
+  }
 }
 .row--total td {
   font-weight: 700;
@@ -1587,6 +1642,11 @@ dl.talon__rows {
   display: flex;
   flex-direction: column;
   gap: 22px;
+}
+@media (max-width: 640px) {
+  .talon-wide {
+    padding: 24px 20px;
+  }
 }
 .talon-wide__top,
 .talon-wide__bottom {
@@ -2705,13 +2765,62 @@ a.account:hover .account__title {
   .quad {
     grid-template-columns: 1fr;
   }
+  /* одна колонка: текст слева, картинка справа, плитка ниже */
   .quad__tile {
-    min-height: 340px;
+    min-height: 220px;
+  }
+  .quad__tile h2,
+  .quad__tile p {
+    position: relative;
+    z-index: 1;
+    max-width: 58%;
+  }
+  .quad__coin,
+  .quad__coin--pay {
+    left: auto;
+    right: 4px;
+    margin-left: 0;
+    width: 140px;
+    bottom: -10px;
+  }
+  .quad__card {
+    left: auto;
+    right: -36px;
+    bottom: -30px;
+    width: 220px;
+    height: 140px;
+  }
+  .quad__rate {
+    left: auto;
+    right: -50px;
+    width: 230px;
+    height: 230px;
+    bottom: -100px;
+    padding-top: 40px;
+    font-size: 38px;
+    letter-spacing: -1px;
   }
 }
 @media (max-width: 640px) {
-  .account {
+  /* сумма остаётся справа, длинное название переносится */
+  .account > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  /* строка с кнопками (шаблоны, счета): кнопки уходят под описание */
+  .account:has(> .actions) {
     flex-wrap: wrap;
+  }
+  .account:has(> .actions) > :first-child {
+    flex-basis: 100%;
+  }
+  .stmt__row {
+    gap: 10px;
+  }
+  .stmt__mark {
+    flex-basis: 32px;
+    height: 32px;
+    font-size: 17px;
   }
   .account .actions {
     flex-wrap: wrap;
@@ -3298,6 +3407,37 @@ a.account:hover .account__title {
   font-weight: 600;
 }
 
+@media (max-width: 640px) {
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .cat-tile,
+  .cat-tile--1,
+  .cat-tile--2,
+  .cat-tile--3,
+  .cat-tile--4,
+  .cat-tile--5,
+  .cat-tile--6 {
+    min-height: 190px;
+    padding: 18px;
+  }
+  .cat-tile__name {
+    font-size: 18px;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .cat-tile__hint {
+    display: none;
+  }
+  .cat-tile img {
+    max-height: 48%;
+    right: 8px;
+    bottom: 6px;
+  }
+}
+
 /* ======================================================================
  * 13. Вклады
  * ====================================================================== */
@@ -3617,6 +3757,12 @@ a.account:hover .account__title {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
+}
+@media (max-width: 640px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
 }
 .metric {
   display: flex;

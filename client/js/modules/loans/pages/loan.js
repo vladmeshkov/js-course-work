@@ -12,6 +12,8 @@ export default async function page({ params, navigate }) {
   const active = loan.status === 'active';
   const paidPct = Math.round(((loan.amount - loan.principal_balance) / loan.amount) * 100);
   const upcoming = schedule.filter((r) => r.status !== 'paid').slice(0, 3);
+  // столбец пени только если она начислялась
+  const withPenalty = schedule.some((r) => r.penalty > 0);
   return {
     title: `Кредит № ${loan.id}`,
     body: html`${crumbs([['Главная', '/'], ['Кредиты', '/loans'], `Договор № ${loan.id}`])}
@@ -71,13 +73,13 @@ ${
 }
 <section class="panel">
   <h2 class="mb14">График платежей</h2>
-  <div class="scroll-x"><table class="table">
-    <thead><tr><th>№</th><th>Дата</th><th>Долг</th><th>Проценты</th><th>Пеня</th><th>Платёж</th><th>Статус</th></tr></thead>
+  <div class="scroll-x"><table class="table table--num">
+    <thead><tr><th class="col-opt">№</th><th>Дата</th><th class="col-opt">Долг</th><th class="col-opt">Проценты</th>${withPenalty ? html`<th>Пеня</th>` : ''}<th>Платёж</th><th>Статус</th></tr></thead>
     <tbody>
       ${schedule.map(
         (r) => html`<tr class="${r.status === 'overdue' ? 'row--bad' : r.status === 'paid' ? 'row--done' : ''}">
-          <td>${r.no}</td><td>${dmy(r.due_date)}</td><td>${formatAmount(r.principal)}</td><td>${formatAmount(r.interest)}</td>
-          <td>${r.penalty ? formatAmount(r.penalty) : ''}</td><td><b>${formatAmount(payment(r))}</b></td><td>${STATUS_NAMES[r.status]}</td>
+          <td class="col-opt">${r.no}</td><td>${dmy(r.due_date)}</td><td class="col-opt">${formatAmount(r.principal)}</td><td class="col-opt">${formatAmount(r.interest)}</td>
+          ${withPenalty ? html`<td>${r.penalty ? formatAmount(r.penalty) : ''}</td>` : ''}<td><b>${formatAmount(payment(r))}</b></td><td>${STATUS_NAMES[r.status]}</td>
         </tr>`
       )}
     </tbody>

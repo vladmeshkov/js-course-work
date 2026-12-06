@@ -13,9 +13,9 @@ export function headerHtml(session, path) {
 <header class="site-header">
   <div class="util-bar">
     <div class="util-bar__in">
-      <span>${user ? user.roleName : 'Интернет-банкинг для физических лиц'}</span>
+      <span class="util-bar__role">${user ? user.roleName : 'Интернет-банкинг для физических лиц'}</span>
       <div class="util-bar__links">
-        <a href="/rates">Курсы валют</a>
+        <a class="util-bar__rates" href="/rates">Курсы валют</a>
         <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel">Поиск <kbd>/</kbd></button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему"><span class="theme-toggle__icon" aria-hidden="true"></span><span data-theme-label>Тёмная тема</span></button>
         ${
