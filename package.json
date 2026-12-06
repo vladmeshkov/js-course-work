@@ -21,6 +21,7 @@
     "db:schema": "node tools/build-schema.js",
     "test": "vitest run",
     "db:demo": "node --env-file=.env tools/demo-data.js",
+    "db:bulk": "node --env-file=.env tools/bulk-data.js",
     "staff2fa:off": "node --env-file=.env tools/staff-2fa.js off",
     "staff2fa:on": "node --env-file=.env tools/staff-2fa.js on",
     "lint": "eslint .",
