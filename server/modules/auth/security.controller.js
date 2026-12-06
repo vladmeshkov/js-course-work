@@ -54,9 +54,8 @@ export async function disable(req, res) {
   res.json({ status: 'ok', message: 'Двухфакторная защита отключена' });
 }
 
-/** Список уведомлений. Непрочитанные отмечаются в ответе, после показа помечаются прочитанными. */
+/** Страница уведомлений (?before=id для продолжения). Показанные отмечаются прочитанными, в ответе прежний статус. */
 export async function notifications(req, res) {
-  const items = await notificationService.list(req.user.id);
-  await notificationService.markAllRead(req.user.id);
-  res.json({ items, unreadBefore: items.filter((n) => !n.read_at).length });
+  const before = Number.parseInt(req.query.before, 10);
+  res.json(await notificationService.page(req.user.id, before > 0 ? before : null));
 }

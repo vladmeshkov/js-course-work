@@ -68,7 +68,10 @@ export function init(root) {
   if (calm || !('IntersectionObserver' in window)) {
     targets.forEach(reveal);
   } else {
+    const tall = window.innerHeight * 0.9;
     targets.forEach((el) => {
+      // высокий блок (таблица, длинный список) показывается сразу: иначе он ждёт прокрутки
+      if (el.getBoundingClientRect().height > tall) return;
       const index = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
       el.classList.add('reveal');
       el.style.setProperty('--d', `${Math.min(index * 0.06, 0.36)}s`);
@@ -82,9 +85,9 @@ export function init(root) {
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
+      { threshold: 0 }
     );
-    targets.forEach((el) => observer.observe(el));
+    targets.filter((el) => el.classList.contains('reveal')).forEach((el) => observer.observe(el));
   }
 
   // счётчик итоговой суммы

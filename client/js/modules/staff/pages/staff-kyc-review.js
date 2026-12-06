@@ -23,7 +23,7 @@ export default async function page({ params, navigate }) {
 </section>
 ${
   client.kycStatus === 'submitted'
-    ? html`<form class="tile form w720" id="decision-form" novalidate>
+    ? html`<form class="tile form decision" id="decision-form" novalidate>
   <h2>Решение</h2>
   <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><input id="comment" name="comment">${errorSlot('comment')}</div>
   ${formError()}

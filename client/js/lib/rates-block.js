@@ -38,18 +38,30 @@ export function ratesBlock(rates) {
       ${convSide('to', 'Получаете', list, rates[0]?.currency ?? 'USD', html`<output class="conv__input conv__out" id="conv-result" aria-live="polite">–</output>`)}
       <p class="conv__rate small muted m0" id="conv-rate"></p>
     </form>
+    <div class="conv__chips">${[100, 500, 1000, 5000].map((v) => html`<button class="chip chip--btn" type="button" data-amount="${v}">${v.toLocaleString('ru-RU')}</button>`)}</div>
+    <div class="conv__also">
+      <div class="small muted2">Эта сумма в других валютах</div>
+      <div id="conv-also"></div>
+    </div>
+    <div class="conv__foot"><span class="small muted">Обмен между своими счетами в интернет-банке без комиссии</span><a class="btn btn--ghost btn--small" href="/transfers/new?kind=own">Обменять</a></div>
   </div>
   <div class="panel rates">
     <div class="between"><h2>Курсы на сегодня</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>
-    <div class="rates__head small muted2"><span>Валюта</span><span>Покупаем</span><span>Продаём</span></div>
+    <div class="rates__head small muted2"><span>Валюта</span><span>НБ РБ</span><span>Покупаем</span><span>Продаём</span></div>
     ${rates.map(
       (r) => html`<div class="rate-row">
         <span class="rate-row__cur">${flag(r.code, 40, { round: true })}<span class="rate-row__name"><b>${r.currency}</b><span class="small muted2">${r.name}${r.scale > 1 ? ', за ' + r.scale : ''}</span></span></span>
+        <span class="rate-row__num rate-row__nb">${r.nb}</span>
         <b class="rate-row__num">${r.buy}</b>
         <b class="rate-row__num">${r.sell}</b>
       </div>`
     )}
-    <p class="small muted2 m0">Курсы Национального банка со спредом ТалерБанка, обновляются при закрытии дня.</p>
+    <div class="rates__facts">
+      <div>${icon('check', 18)}<span><b>Курс фиксируется</b> в момент операции</span></div>
+      <div>${icon('percent', 18)}<span><b>Без комиссии</b> между своими счетами</span></div>
+      <div>${icon('swap', 18)}<span><b>Обновление</b> каждый банковский день</span></div>
+    </div>
+    <p class="small muted2 m0">Покупка и продажа: курс Национального банка со спредом ТалерБанка.</p>
   </div>
 </section>`;
 }
@@ -82,6 +94,7 @@ export function mountConverter(root) {
   const fromSel = root.querySelector('#from-cur');
   const toSel = root.querySelector('#to-cur');
   const rateLine = root.querySelector('#conv-rate');
+  const also = root.querySelector('#conv-also');
   if (!amount || !fromSel) return;
   let timer;
   let seq = 0;
@@ -96,11 +109,19 @@ export function mountConverter(root) {
     const from = fromSel.value;
     const to = toSel.value;
     try {
-      const [d, one] = await Promise.all([
+      const others = [...fromSel.options].filter((o) => o.value !== from && o.value !== to);
+      const [d, one, ...rest] = await Promise.all([
         api.get('/rates/convert', { from, to, amount: amount.value }),
-        api.get('/rates/convert', { from, to, amount: '1' })
+        api.get('/rates/convert', { from, to, amount: '1' }),
+        ...others.map((o) => api.get('/rates/convert', { from, to: o.value, amount: amount.value }))
       ]);
       if (mine !== seq) return;
+      also.innerHTML = String(
+        html`${others.map(
+          (o, i) =>
+            html`<div class="conv__row">${flag(o.dataset.code, 26, { round: true })}<span>${o.value}</span><b>${rest[i].ok ? formatAmount(rest[i].result) : '–'}</b></div>`
+        )}`
+      );
       if (d.ok) tween(result, d.result);
       else {
         result.textContent = '–';
@@ -128,6 +149,12 @@ export function mountConverter(root) {
     update();
   });
   root.querySelector('#converter').addEventListener('submit', (e) => e.preventDefault());
+  root.querySelectorAll('[data-amount]').forEach((b) =>
+    b.addEventListener('click', () => {
+      amount.value = b.dataset.amount;
+      update();
+    })
+  );
   amount.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(update, 200);

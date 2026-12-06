@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, errorSlot, formError, flash } from '../../../lib/ui.js';
+import { asideCard } from '../../../lib/aside.js';
 
 function field(name, label, { type = 'text', hint = '', autocomplete = '' } = {}) {
   return html`<div class="field">
@@ -16,7 +17,8 @@ export default async function page({ navigate }) {
     title: 'Стать клиентом',
     body: html`<h1 class="h-ico"><img src="/img/3d/laptop.webp" alt="" width="64" height="64">Стать клиентом</h1>
 <p class="muted m0 measure">Заполните анкету. Сотрудник банка проверит данные, после этого вам откроют первый счёт.</p>
-<form class="tile form w640" id="register-form" novalidate>
+<div class="with-aside">
+<form class="tile form" id="register-form" novalidate>
   <h2>Личные данные</h2>
   ${field('lastName', 'Фамилия')}
   ${field('firstName', 'Имя')}
@@ -32,7 +34,18 @@ export default async function page({ navigate }) {
   ${field('passwordRepeat', 'Повторите пароль', { type: 'password', autocomplete: 'new-password' })}
   ${formError()}
   <div><button class="btn btn--lg" type="submit">Отправить заявку</button></div>
-</form>`,
+</form>
+${asideCard({
+  img: '/img/3d/laptop.webp',
+  heading: 'Как это работает',
+  tips: [
+    ['user', 'Анкета', 'Около 5 минут, нужен только паспорт.'],
+    ['shield', 'Проверка', 'Сотрудник банка сверит данные в течение рабочего дня.'],
+    ['wallet', 'Счёт', 'Счёт в BYN откроется автоматически, карту можно выпустить сразу.'],
+    ['lock', 'Защита данных', 'Паспорт и идентификационный номер хранятся в зашифрованном виде.']
+  ]
+})}
+</div>`,
     mount(root) {
       bindForm(root.querySelector('#register-form'), async (data) => {
         const result = await api.post('/register', data);

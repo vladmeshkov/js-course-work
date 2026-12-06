@@ -32,6 +32,17 @@ export async function notifyAccountOwner(accountId, n, db = { query }) {
 }
 
 export const unreadCount = (userId, db) => notificationModel.unreadCount(userId, db);
-export const list = (userId, limit = 100) => notificationModel.listForUser(userId, limit);
-export const markAllRead = (userId) => notificationModel.markRead(userId);
+export const PAGE_SIZE = 20;
+
+/**
+ * Страница уведомлений. Берётся на одну запись больше, чтобы узнать, есть ли продолжение;
+ * показанные записи отмечаются прочитанными.
+ * @returns {Promise<{ items: object[], next: number | null }>}
+ */
+export async function page(userId, before = null) {
+  const rows = await notificationModel.listForUser(userId, PAGE_SIZE + 1, before);
+  const items = rows.slice(0, PAGE_SIZE);
+  if (items.length) await notificationModel.markRangeRead(userId, items.at(-1).id, items[0].id);
+  return { items, next: rows.length > PAGE_SIZE ? items.at(-1).id : null };
+}
 export const markRead = (userId, id) => notificationModel.markRead(userId, id);

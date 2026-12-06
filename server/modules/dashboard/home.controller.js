@@ -22,6 +22,7 @@ export async function ratesView() {
       currency: r.currency,
       scale: r.scale,
       ...NAMES[r.currency],
+      nb: Number(perScale).toFixed(4).replace('.', ','),
       buy: (perScale * (1 - r.buy_percent / 100)).toFixed(4).replace('.', ','),
       sell: (perScale * (1 + r.sell_percent / 100)).toFixed(4).replace('.', ','),
       date: String(r.rate_date).slice(0, 10)

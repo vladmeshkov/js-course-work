@@ -19,12 +19,22 @@ export async function unreadCount(userId, db = { query }) {
   return rows[0].n;
 }
 
-export async function listForUser(userId, limit) {
+/** Страница уведомлений от новых к старым: before - id, после которого продолжить (ключевая пагинация по индексу). */
+export async function listForUser(userId, limit, before = null) {
   const { rows } = await query(
-    'SELECT id, type, title, body, link, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ?',
-    [userId, limit]
+    `SELECT id, type, title, body, link, created_at, read_at FROM notifications
+      WHERE user_id = ?${before ? ' AND id < ?' : ''} ORDER BY id DESC LIMIT ?`,
+    before ? [userId, before, limit] : [userId, limit]
   );
   return rows;
+}
+
+/** Отмечает прочитанными уведомления с id в диапазоне (показанная страница). */
+export async function markRangeRead(userId, fromId, toId) {
+  await query(
+    'UPDATE notifications SET read_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND id BETWEEN ? AND ? AND read_at IS NULL',
+    [userId, fromId, toId]
+  );
 }
 
 /** Отмечает прочитанными все уведомления пользователя или одно (id). */
