@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { config } from '../../config/index.js';
 import { AppError, BusinessError } from '../../shared/errors.js';
-import { pool } from '../../db/pool.js';
+import * as backupModel from './backup.model.js';
 import * as auditService from '../audit/audit.service.js';
 
 const run = promisify(execFile);
@@ -150,19 +150,17 @@ export async function restoreBackup(userId, name) {
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
   // журнал аудита неизменяем: перед восстановлением он сохраняется, потом новые записи возвращаются
-  await pool.query('DROP TABLE IF EXISTS audit_log_keep');
-  await pool.query('CREATE TABLE audit_log_keep AS SELECT * FROM audit_log');
+  await backupModel.keepAuditLog();
   try {
     await decryptFile(file, tmp);
     await runSqlFile([...args, '--default-character-set=utf8mb4', database], env, tmp);
-    await pool.query(
-      'INSERT INTO audit_log SELECT * FROM audit_log_keep WHERE id > (SELECT max_id FROM (SELECT COALESCE(MAX(id), 0) AS max_id FROM audit_log) m) ORDER BY id');
+    await backupModel.returnNewAuditRecords();
   } finally {
     await rm(tmp, { force: true });
-    await pool.query('DROP TABLE IF EXISTS audit_log_keep');
+    await backupModel.dropAuditLogCopy();
   }
   // состояние учётных записей вернулось к копии: все сессии завершаются, войти нужно заново
-  await pool.query('DELETE FROM sessions');
+  await backupModel.deleteSessions();
   await auditService.log({ userId, action: 'backup.restore', entity: 'backup', entityId: name });
 }
 

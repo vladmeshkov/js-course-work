@@ -1,6 +1,4 @@
 import { NotFoundError } from '../../shared/errors.js';
-import * as loanModel from '../loans/loan.model.js';
-import * as depositModel from '../deposits/deposit.model.js';
 import * as searchService from './search.service.js';
 import * as settingsService from '../settings/settings.service.js';
 
@@ -29,8 +27,8 @@ export async function ratesView() {
 
 /** Данные главной страницы гостя: лучшие ставки и курсы. */
 export async function home(req, res) {
-  const deposits = await depositModel.listProducts();
-  const loans = await loanModel.listProducts();
+  const deposits = await depositService.listProducts();
+  const loans = await loanService.listProducts();
   res.json({
     maxDepositRate: Math.max(...deposits.map((d) => Number(d.rate_percent))),
     minLoanRate: Math.min(...loans.map((l) => Number(l.rate_percent))),

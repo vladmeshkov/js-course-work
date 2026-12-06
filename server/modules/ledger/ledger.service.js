@@ -1,6 +1,8 @@
-import { withTransaction, isDuplicate } from '../../db/pool.js';
+import { pool, withTransaction, isDuplicate } from '../../db/pool.js';
 import { BusinessError } from '../../shared/errors.js';
 import * as accountModel from '../accounts/account.model.js';
+import * as documentModel from './document.model.js';
+import { currentBankDate } from '../../shared/bank-date.js';
 
 /*
  * Двойная запись. Каждая проводка: Дт счёт, Кт счёт, сумма.
@@ -35,8 +37,8 @@ async function postInTransaction(db, request) {
   }
 
   if (idempotencyKey) {
-    const { rows } = await db.query('SELECT id FROM documents WHERE idempotency_key = ?', [idempotencyKey]);
-    if (rows[0]) return { documentId: rows[0].id, duplicate: true };
+    const existing = await documentModel.findIdByKey(db, idempotencyKey);
+    if (existing) return { documentId: existing, duplicate: true };
   }
 
   const accounts = await accountModel.lockAll(db, entries.flatMap((e) => [e.debit, e.credit]));
@@ -64,31 +66,17 @@ async function postInTransaction(db, request) {
     }
   }
 
-  const { rows: [state] } = await db.query('SELECT bank_date FROM bank_state');
+  const bankDate = await currentBankDate(db);
   let documentId;
   try {
-    const { insertId } = await db.query(
-      `INSERT INTO documents (type, idempotency_key, initiated_by, bank_date, description, reverses_id)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [type, idempotencyKey, initiatedBy, state.bank_date, description, reversesId]
-    );
-    documentId = insertId;
+    documentId = await documentModel.insertDocument(db, { type, idempotencyKey, initiatedBy, bankDate, description, reversesId });
   } catch (error) {
     // параллельный повторный запрос с тем же ключом: возвращаем уже созданный документ
-    if (isDuplicate(error) && idempotencyKey) {
-      const { rows } = await db.query('SELECT id FROM documents WHERE idempotency_key = ?', [idempotencyKey]);
-      return { documentId: rows[0].id, duplicate: true };
-    }
+    if (isDuplicate(error) && idempotencyKey) return { documentId: await documentModel.findIdByKey(db, idempotencyKey), duplicate: true };
     throw error;
   }
 
-  for (const e of entries) {
-    await db.query(
-      `INSERT INTO postings (document_id, debit_account_id, credit_account_id, amount, currency, bank_date)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [documentId, e.debit, e.credit, e.amount, e.currency, state.bank_date]
-    );
-  }
+  for (const e of entries) await documentModel.insertPosting(db, documentId, e, bankDate);
   for (const [id, change] of delta) await accountModel.addToBalance(db, id, change);
   return { documentId, duplicate: false };
 }
@@ -100,11 +88,10 @@ async function postInTransaction(db, request) {
  */
 export function reverse(documentId, options = {}) {
   return withTransaction(async (db) => {
-    const { rows: [doc] } = await db.query('SELECT id, status FROM documents WHERE id = ? FOR UPDATE', [documentId]);
+    const doc = await documentModel.lockDocument(db, documentId);
     if (!doc) throw new BusinessError('Документ не найден');
     if (doc.status === 'reversed') throw new BusinessError('Документ уже сторнирован');
-    const { rows: postings } = await db.query(
-      'SELECT debit_account_id, credit_account_id, amount, currency FROM postings WHERE document_id = ?', [documentId]);
+    const postings = await documentModel.postingsOf(db, documentId);
     const result = await postInTransaction(db, {
       type: 'storno',
       description: options.reason ?? `Сторно документа ${documentId}`,
@@ -113,7 +100,7 @@ export function reverse(documentId, options = {}) {
       skipFundsCheck: true,
       entries: postings.map((p) => ({ debit: p.credit_account_id, credit: p.debit_account_id, amount: p.amount, currency: p.currency }))
     });
-    await db.query("UPDATE documents SET status = 'reversed' WHERE id = ?", [documentId]);
+    await documentModel.markReversed(db, documentId);
     return result;
   });
 }
@@ -122,21 +109,13 @@ export function reverse(documentId, options = {}) {
  * Остаток по проводкам. Нужен для сверки с кэшем accounts.balance.
  * @param {{query: Function}} db
  */
-export async function balanceFromPostings(db, accountId) {
-  const { rows } = await db.query(
-    `SELECT COALESCE(SUM(CASE WHEN credit_account_id = ? THEN amount ELSE -amount END), 0) AS balance
-     FROM postings WHERE credit_account_id = ? OR debit_account_id = ?`,
-    [accountId, accountId, accountId]
-  );
-  return Number(rows[0].balance);
-}
+export const balanceFromPostings = (db, accountId) => documentModel.balanceFromPostings(db, accountId);
 
 /**
  * Контроль двойной записи: в каждой валюте сумма остатков всех счетов равна нулю
  * (каждая проводка уменьшает один счёт и ровно настолько увеличивает другой).
  * @returns {Promise<Array<{currency:string, net:number, ok:boolean}>>}
  */
-export async function trialBalance(db) {
-  const { rows } = await db.query('SELECT currency, SUM(balance) AS net FROM accounts GROUP BY currency ORDER BY currency');
-  return rows.map((r) => ({ currency: r.currency, net: Number(r.net), ok: Number(r.net) === 0 }));
+export async function trialBalance(db = pool) {
+  return (await documentModel.netByCurrency(db)).map((r) => ({ ...r, ok: r.net === 0 }));
 }

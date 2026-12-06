@@ -1,4 +1,3 @@
-import { pool } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import * as backupService from './backup.service.js';
 import * as reportService from './report.service.js';
@@ -12,7 +11,7 @@ const CURRENCIES = ['BYN', 'USD', 'EUR', 'RUB', 'CNY'];
 
 /** Операционный день: текущая банковская дата и контроль двойной записи по валютам. */
 export async function eod(req, res) {
-  res.json({ bankDate: await eodService.currentBankDate(pool), balance: await ledgerService.trialBalance(pool) });
+  res.json({ bankDate: await eodService.currentBankDate(), balance: await ledgerService.trialBalance() });
 }
 
 /** Закрывает один или несколько дней подряд (для показа). Возвращает итог последнего дня и обновлённые данные страницы. */
@@ -20,7 +19,7 @@ export async function runEod(req, res) {
   const days = Math.min(Math.max(Number(req.body.days) || 1, 1), 400);
   const result = await eodService.advanceDays(req.user.id, days);
   res.json({
-    ...result, days, bankDate: result.date, balance: await ledgerService.trialBalance(pool),
+    ...result, days, bankDate: result.date, balance: await ledgerService.trialBalance(),
     message: `Операционный день закрыт, новая банковская дата: ${result.date}`
   });
 }

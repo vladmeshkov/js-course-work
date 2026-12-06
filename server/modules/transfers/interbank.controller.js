@@ -1,9 +1,8 @@
-import { AppError, NotFoundError, ValidationError } from '../../shared/errors.js';
+import { AppError, ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { parseId } from '../../shared/validate.js';
 import { clearDemoCode, deliverCode, demoCodeFor } from '../../shared/demo-code.js';
 import * as accountService from '../accounts/account.service.js';
-import * as clientModel from '../clients/client.model.js';
 import * as interbankService from './interbank.service.js';
 
 /** Числовой идентификатор из адреса; иначе 404. */
@@ -19,9 +18,7 @@ const transferView = (t) => ({
 
 /** Данные формы: счета в BYN, банки клиринга и история переводов. */
 export async function showForm(req, res) {
-  const client = await clientModel.findByUserId(req.user.id);
-  if (!client) throw new AppError('Клиент не найден', 404);
-  const accounts = (await accountService.listForClient(client.id)).filter((a) => a.currency === 'BYN' && ['current', 'savings'].includes(a.kind));
+  const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
     accounts: accounts.map(accountView),
     banks: (await interbankService.banks()).map((b) => ({ code: b.code, name: b.name, active: Boolean(b.active) })),

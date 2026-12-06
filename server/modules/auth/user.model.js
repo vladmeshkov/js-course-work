@@ -1,4 +1,5 @@
 import { query } from '../../db/pool.js';
+import { likePattern } from '../../shared/validate.js';
 
 /** @typedef {{id:number, login:string, password_hash:string, role_code:string, role_name:string, status:string, failed_attempts:number, locked_until:Date|null}} UserRow */
 
@@ -51,4 +52,27 @@ export async function setStatus(id, status) {
 
 export async function setNotifyEmail(id, value) {
   await query('UPDATE users SET notify_email = ? WHERE id = ?', [value, id]);
+}
+
+/** Пользователи для администратора: поиск по логину или фамилии клиента, фильтр по роли. */
+export async function search({ q = '', role = '' } = {}, limit = 300) {
+  const params = [];
+  const where = [];
+  if (q) { params.push(likePattern(q.toLowerCase()), likePattern(q.toLowerCase())); where.push('(lower(u.login) LIKE ? OR lower(c.last_name) LIKE ?)'); }
+  if (role) { params.push(role); where.push('r.code = ?'); }
+  params.push(limit);
+  const { rows } = await query(
+    `SELECT u.id, u.login, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name,
+            c.last_name, c.first_name
+     FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN clients c ON c.user_id = u.id
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id LIMIT ?`, params);
+  return rows;
+}
+
+export async function listRoles() {
+  return (await query('SELECT code, name FROM roles ORDER BY id')).rows;
+}
+
+export async function setRole(id, roleCode) {
+  await query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
 }

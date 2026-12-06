@@ -1,7 +1,6 @@
 import { NotFoundError, ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { parseId } from '../../shared/validate.js';
-import * as clientModel from '../clients/client.model.js';
 import * as accountService from '../accounts/account.service.js';
 import * as paymentService from './payment.service.js';
 
@@ -55,8 +54,7 @@ export async function showPay(req, res) {
     const t = await paymentService.getTemplate(req.user.id, idOf(req.query.template, 'Шаблон не найден'));
     form = { requisite: t.requisite, fromAccountId: t.from_account_id, amount: t.amount ? String(t.amount / 100).replace('.', ',') : '' };
   }
-  const client = await clientModel.findByUserId(req.user.id);
-  const accounts = (await accountService.listForClient(client.id)).filter((a) => a.currency === 'BYN' && ['current', 'savings'].includes(a.kind));
+  const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
     provider, icon: iconFor(provider.category_name), form,
     accounts: accounts.map((a) => ({ id: a.id, title: a.title, iban: a.iban, currency: a.currency, balance: a.balance })),

@@ -92,3 +92,22 @@ export async function login(loginName, password, ip) {
 export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
+
+/** Полный вход завершён: счётчик неудач сбрасывается, запоминается время входа. */
+export const recordSuccessfulLogin = (userId) => userModel.registerSuccessfulLogin(userId);
+
+/** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
+export const recordFailedLogin = (userId) => userModel.registerFailedLogin(userId, config.login.maxAttempts, config.login.lockMinutes);
+
+/** Пользователь, если он не заблокирован и не исчерпал попытки входа, иначе null. */
+export async function findActiveUser(userId) {
+  const user = await userModel.findById(userId);
+  if (!user || user.status === 'blocked' || (user.locked_until && new Date(user.locked_until) > new Date())) return null;
+  return user;
+}
+
+/** Анкета клиента пользователя или null (у сотрудников анкеты нет). */
+export const clientOf = (userId) => clientModel.findByUserId(userId);
+
+/** Согласие дублировать уведомления на почту. */
+export const setNotifyEmail = (userId, enabled) => userModel.setNotifyEmail(userId, enabled);

@@ -1,7 +1,7 @@
 import { config } from '../../config/index.js';
 import { withTransaction } from '../../db/pool.js';
 import { buildIban } from '../../shared/iban.js';
-import { BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as clientModel from '../clients/client.model.js';
 import * as accountModel from './account.model.js';
 import * as auditService from '../audit/audit.service.js';
@@ -70,6 +70,31 @@ export function listForClient(clientId) {
   return accountModel.listByClient(clientId);
 }
 
+/** Анкета клиента пользователя. Без анкеты (сотрудник, ошибка данных) ответ 404. */
+export async function clientOf(userId) {
+  const client = await clientModel.findByUserId(userId);
+  if (!client) throw new NotFoundError('Клиент не найден');
+  return client;
+}
+
+/**
+ * Счета пользователя, с которых можно платить и переводить: текущие и накопительные, при необходимости в одной валюте.
+ * @param {number} userId
+ * @param {{currency?:string}} [filter]
+ */
+export async function operationalAccounts(userId, { currency } = {}) {
+  const client = await clientOf(userId);
+  return (await listForClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind) && (!currency || a.currency === currency));
+}
+
+/** Счёт клиента с последними операциями. Чужой счёт выглядит как несуществующий. */
+export async function getWithOperations(userId, accountId) {
+  const client = await clientOf(userId);
+  const account = await accountModel.findById(accountId);
+  if (!account || account.owner_client_id !== client.id) throw new NotFoundError();
+  return { account, operations: await accountModel.operations(account.id) };
+}
+
 /**
  * Арест или блокировка счёта: списание запрещено, зачисление разрешено.
  * @param {number} operatorId
@@ -81,7 +106,7 @@ export async function setFrozen(operatorId, accountId, frozen, reason) {
   if (frozen && !String(reason ?? '').trim()) throw new BusinessError('Укажите основание блокировки');
   reason = String(reason ?? '').trim().slice(0, 300);
   return withTransaction(async (db) => {
-    const { rows: [account] } = await db.query('SELECT id, status, kind FROM accounts WHERE id = ? FOR UPDATE', [accountId]);
+    const account = await accountModel.lock(db, accountId);
     if (!account || account.kind === 'internal') throw new BusinessError('Счёт не найден');
     if (account.status === 'closed') throw new BusinessError('Счёт закрыт');
     await accountModel.setStatus(db, accountId, frozen ? 'frozen' : 'open');
@@ -114,21 +139,13 @@ export async function openForUser(userId, { kind, currency }) {
 export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
   return withTransaction(async (db) => {
-    const { rows: [account] } = await db.query('SELECT * FROM accounts WHERE id = ? FOR UPDATE', [accountId]);
+    const account = await accountModel.lock(db, accountId);
     if (!client || !account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind)) throw new BusinessError('Счёт не найден');
     if (account.status !== 'open') throw new BusinessError('Закрыть можно только действующий счёт');
     if (account.balance !== 0) throw new BusinessError('Закрыть можно только счёт с нулевым остатком');
-    const checks = [
-      ["SELECT 1 FROM holds WHERE account_id = ? AND status = 'active'", 'На счёте есть зарезервированные суммы'],
-      ["SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'", 'К счёту привязана карта: сначала закройте её'],
-      ["SELECT 1 FROM deposits WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим вкладом'],
-      ["SELECT 1 FROM loans WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим кредитом'],
-      ["SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active", 'К счёту привязан автоплатёж']
-    ];
-    for (const [sql, message] of checks) {
-      if ((await db.query(sql, [accountId])).rowCount) throw new BusinessError(message);
-    }
-    await db.query("UPDATE accounts SET status = 'closed', closed_at = UTC_TIMESTAMP(3) WHERE id = ?", [accountId]);
+    const blocker = await accountModel.closeBlocker(db, accountId);
+    if (blocker) throw new BusinessError(blocker);
+    await accountModel.close(db, accountId);
     await auditService.log({ userId, action: 'account.close', entity: 'account', entityId: accountId }, db);
   });
 }

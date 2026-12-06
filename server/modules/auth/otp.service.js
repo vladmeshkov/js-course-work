@@ -1,6 +1,7 @@
 import { query, withTransaction } from '../../db/pool.js';
 import { lookupHash, randomCode } from '../../shared/crypto.js';
 import { AppError } from '../../shared/errors.js';
+import * as otpModel from './otp.model.js';
 
 const TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 3;
@@ -14,12 +15,8 @@ const MAX_ATTEMPTS = 3;
  */
 export async function issue(userId, purpose, db = { query }) {
   const code = randomCode(6);
-  await db.query('UPDATE otp_codes SET used_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND purpose = ? AND used_at IS NULL', [userId, purpose]);
-  await db.query(
-    `INSERT INTO otp_codes (user_id, purpose, code_hash, expires_at)
-     VALUES (?, ?, ?, UTC_TIMESTAMP(3) + INTERVAL ? MINUTE)`,
-    [userId, purpose, lookupHash(`${userId}:${purpose}:${code}`), TTL_MINUTES]
-  );
+  await otpModel.revoke(db, userId, purpose);
+  await otpModel.insert(db, { userId, purpose, codeHash: lookupHash(`${userId}:${purpose}:${code}`), ttlMinutes: TTL_MINUTES });
   return code;
 }
 
@@ -31,23 +28,16 @@ export async function issue(userId, purpose, db = { query }) {
  */
 export async function verify(userId, purpose, code) {
   const failure = await withTransaction(async (db) => {
-    const { rows } = await db.query(
-      `SELECT id, code_hash, attempts FROM otp_codes
-       WHERE user_id = ? AND purpose = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
-       ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-      [userId, purpose]
-    );
-    const row = rows[0];
+    const row = await otpModel.lockActive(db, userId, purpose);
     if (!row) return new AppError('Код недействителен или истёк. Запросите новый', 400, 'otp_expired');
     if (lookupHash(`${userId}:${purpose}:${String(code ?? '').trim()}`) !== row.code_hash) {
       const attempts = row.attempts + 1;
       // после последней попытки код гасится
-      await db.query('UPDATE otp_codes SET used_at = IF(? >= ?, UTC_TIMESTAMP(3), NULL), attempts = ? WHERE id = ?',
-        [attempts, MAX_ATTEMPTS, attempts, row.id]);
+      await otpModel.registerAttempt(db, row.id, attempts, attempts >= MAX_ATTEMPTS);
       const left = MAX_ATTEMPTS - attempts;
       return new AppError(left > 0 ? `Неверный код. Осталось попыток: ${left}` : 'Неверный код. Попытки исчерпаны, запросите новый', 400, 'otp_wrong');
     }
-    await db.query('UPDATE otp_codes SET used_at = UTC_TIMESTAMP(3) WHERE id = ?', [row.id]);
+    await otpModel.markUsed(db, row.id);
     return null;
   });
   if (failure) throw failure;

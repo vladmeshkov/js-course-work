@@ -1,4 +1,5 @@
-import { query } from '../../db/pool.js';
+import { withTransaction } from '../../db/pool.js';
+import * as scoringModel from './scoring.model.js';
 import { FEATURES, featuresOf, predict, train, evaluate, syntheticHistory } from './regression.js';
 import * as settingsModel from '../settings/settings.model.js';
 
@@ -7,10 +8,7 @@ import * as settingsModel from '../settings/settings.model.js';
  * (база только что создана), заявки оценивает балльная карта из lib/scoring.js.
  */
 
-export async function activeModel(db = { query }) {
-  const { rows } = await db.query('SELECT version, coefficients, metrics, samples, created_at FROM scoring_models WHERE active');
-  return rows[0] ?? null;
-}
+export const activeModel = (db) => scoringModel.findActive(db);
 
 /**
  * Обучает новую модель на синтетической истории, проверяет её на отложенной выборке и делает активной.
@@ -21,11 +19,12 @@ export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   const cut = Math.floor(samples * 0.8);
   const model = train(x.slice(0, cut), y.slice(0, cut));
   const metrics = evaluate(model, x.slice(cut), y.slice(cut), 0.15);
-  const { rows: [last] } = await query('SELECT COALESCE(max(version), 0) AS v FROM scoring_models');
-  const version = last.v + 1;
-  await query('UPDATE scoring_models SET active = false WHERE active');
-  await query('INSERT INTO scoring_models (version, coefficients, metrics, samples, active) VALUES (?, ?, ?, ?, true)',
-    [version, JSON.stringify(model), JSON.stringify(metrics), samples]);
+  // смена активной модели атомарна: заявки не увидят момента, когда активной модели нет
+  const version = await withTransaction(async (db) => {
+    const next = (await scoringModel.lastVersion(db)) + 1;
+    await scoringModel.insertActive(db, { version: next, model, metrics, samples });
+    return next;
+  });
   return { version, metrics, model };
 }
 

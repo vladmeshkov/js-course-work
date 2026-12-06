@@ -94,3 +94,33 @@ export async function search(text, limit = 30) {
 export async function setStatus(db, id, status) {
   await db.query('UPDATE accounts SET status = ? WHERE id = ?', [status, id]);
 }
+
+/** Блокирует строку счёта до конца транзакции. */
+export async function lock(db, id) {
+  return (await db.query(`SELECT ${COLUMNS} FROM accounts WHERE id = ? FOR UPDATE`, [id])).rows[0];
+}
+
+export async function close(db, id) {
+  await db.query("UPDATE accounts SET status = 'closed', closed_at = UTC_TIMESTAMP(3) WHERE id = ?", [id]);
+}
+
+// что мешает закрыть счёт: проверки идут по порядку, первая сработавшая даёт сообщение клиенту
+const CLOSE_BLOCKERS = [
+  ["SELECT 1 FROM holds WHERE account_id = ? AND status = 'active'", 'На счёте есть зарезервированные суммы'],
+  ["SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'", 'К счёту привязана карта: сначала закройте её'],
+  ["SELECT 1 FROM deposits WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим вкладом'],
+  ["SELECT 1 FROM loans WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим кредитом'],
+  ["SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active", 'К счёту привязан автоплатёж']
+];
+
+/** Причина, по которой счёт нельзя закрыть, или null. */
+export async function closeBlocker(db, id) {
+  for (const [sql, message] of CLOSE_BLOCKERS) if ((await db.query(sql, [id])).rowCount) return message;
+  return null;
+}
+
+/** Пользователь — владелец счёта клиента (null для внутренних счетов банка). */
+export async function ownerUserId(accountId, db = { query }) {
+  const { rows } = await db.query('SELECT c.user_id FROM accounts a JOIN clients c ON c.id = a.owner_client_id WHERE a.id = ?', [accountId]);
+  return rows[0]?.user_id ?? null;
+}

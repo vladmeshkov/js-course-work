@@ -46,3 +46,19 @@ export async function findFull(id) {
     `SELECT c.*, u.login FROM clients c JOIN users u ON u.id = c.user_id WHERE c.id = ?`, [id]);
   return rows[0];
 }
+
+/** Зарегистрирован ли клиент не раньше чем days дней назад (антифрод: «новый клиент»). */
+export async function isRegisteredWithin(clientId, days, db = { query }) {
+  const { rowCount } = await db.query('SELECT 1 FROM clients WHERE id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? DAY', [clientId, days]);
+  return rowCount > 0;
+}
+
+/** Пользователь (учётная запись) клиента. */
+export async function userIdOf(clientId, db = { query }) {
+  return (await db.query('SELECT user_id FROM clients WHERE id = ?', [clientId])).rows[0]?.user_id ?? null;
+}
+
+/** Блокирует строку клиента до конца транзакции. */
+export async function lock(db, clientId) {
+  return (await db.query('SELECT id, user_id, kyc_status FROM clients WHERE id = ? FOR UPDATE', [clientId])).rows[0];
+}

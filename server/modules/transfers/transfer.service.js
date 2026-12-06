@@ -5,6 +5,7 @@ import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as transferModel from './transfer.model.js';
+import * as holdModel from '../ledger/hold.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
@@ -77,7 +78,7 @@ export async function createTransfer(userId, input) {
       if (account.balance - held - account.min_balance < input.amount + fee) throw new BusinessError('Недостаточно средств на счёте', 'insufficient_funds');
       const created = await transferModel.insertIntent(db, intentData);
       await transferModel.transition(created.id, 'new', 'review', db);
-      await db.query('INSERT INTO holds (account_id, amount, intent_id) VALUES (?, ?, ?)', [from.id, input.amount + fee, created.id]);
+      await holdModel.create(db, { accountId: from.id, amount: input.amount + fee, intentId: created.id });
       await fraudService.recordCase(db, created, risk);
       await auditService.log({ userId, action: 'transfer.held', entity: 'transfer', entityId: created.id, details: { score: risk.score } }, db);
       await notify(userId, { type: 'transfer', title: 'Перевод на проверке', body: `Перевод ${money(input.amount, from.currency)} задержан для проверки. Деньги на счёте зарезервированы.`, link: `/accounts/${from.id}` }, db);
@@ -104,6 +105,14 @@ export async function checkDailyLimit(userId, amountByn, db = pool) {
   const limit = await settingsModel.getNumber('transfer.daily_limit', db);
   const sent = await transferModel.sentTodayByn(userId, db);
   if (sent + amountByn > limit) throw new BusinessError('Превышен суточный лимит переводов', 'daily_limit');
+}
+
+/** Заявка на перевод пользователя со счетами списания и зачисления (для экрана подтверждения). */
+export async function getIntent(userId, intentId) {
+  const intent = await transferModel.findIntent(intentId, userId);
+  if (!intent) throw new AppError('Перевод не найден', 404);
+  const [from, to] = await Promise.all([accountModel.findById(intent.from_account_id), accountModel.findById(intent.to_account_id)]);
+  return { intent, from, to };
 }
 
 /** Подтверждение перевода кодом. */

@@ -1,7 +1,6 @@
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cardService from './card.service.js';
-import * as clientModel from '../clients/client.model.js';
 
 /** Карты клиента и названия платёжных систем. Если карта одна или больше, клиент открывает первую. */
 export async function index(req, res) {
@@ -10,8 +9,7 @@ export async function index(req, res) {
 
 /** Данные формы выпуска: счета, к которым можно привязать карту, и платёжные системы. */
 export async function showNew(req, res) {
-  const client = await clientModel.findByUserId(req.user.id);
-  const accounts = (await accountService.listForClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind));
+  const accounts = await accountService.operationalAccounts(req.user.id);
   res.json({ accounts, systems: cardService.SYSTEMS });
 }
 

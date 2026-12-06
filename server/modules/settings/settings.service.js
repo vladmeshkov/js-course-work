@@ -1,8 +1,10 @@
-import { query, withTransaction } from '../../db/pool.js';
+import { withTransaction } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as auditService from '../audit/audit.service.js';
 import * as ratesService from '../rates/rates.service.js';
+import * as ratesModel from '../rates/rates.model.js';
+import * as settingsModel from './settings.model.js';
 
 /**
  * Тарифы и лимиты. В таблице settings все значения хранятся строкой, суммы в копейках.
@@ -36,7 +38,7 @@ const META = {
 
 /** Настройки для экрана: значение переведено в рубли, где нужно. */
 export async function list() {
-  const { rows } = await query('SELECT `key`, value FROM settings');
+  const rows = await settingsModel.listAll();
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
   const groups = new Map();
   for (const [key, meta] of Object.entries(META)) {
@@ -76,10 +78,10 @@ export async function update(userId, values) {
   return withTransaction(async (db) => {
     let changed = 0;
     for (const { key, stored } of changes) {
-      const { rows: [old] } = await db.query('SELECT value FROM settings WHERE `key` = ? FOR UPDATE', [key]);
-      if (old && old.value !== stored) {
-        await db.query('UPDATE settings SET value = ?, updated_at = UTC_TIMESTAMP(3) WHERE `key` = ?', [stored, key]);
-        await auditService.log({ userId, action: 'settings.update', entity: 'setting', entityId: key, details: { from: old.value, to: stored } }, db);
+      const old = await settingsModel.lockValue(db, key);
+      if (old !== undefined && old !== stored) {
+        await settingsModel.set(key, stored, db);
+        await auditService.log({ userId, action: 'settings.update', entity: 'setting', entityId: key, details: { from: old, to: stored } }, db);
         changed += 1;
       }
     }
@@ -88,10 +90,7 @@ export async function update(userId, values) {
 }
 
 export async function spreads() {
-  const { rows } = await query(
-    `SELECT s.currency, s.buy_percent, s.sell_percent, r.rate, r.scale, r.rate_date
-     FROM rate_spreads s LEFT JOIN LATERAL (SELECT * FROM exchange_rates e WHERE e.currency = s.currency ORDER BY rate_date DESC LIMIT 1) r ON true
-     ORDER BY s.currency`);
+  const rows = await ratesModel.spreadsWithLatestRate();
   return rows.map((r) => ({ ...r, buy_percent: Number(r.buy_percent), sell_percent: Number(r.sell_percent), rate: r.rate === null ? null : Number(r.rate) }));
 }
 
@@ -109,8 +108,7 @@ export async function updateSpreads(userId, values) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
   await withTransaction(async (db) => {
     for (const p of parsed) {
-      const { rowCount } = await db.query('UPDATE rate_spreads SET buy_percent = ?, sell_percent = ? WHERE currency = ?', [p.buy, p.sell, p.currency]);
-      if (rowCount) await auditService.log({ userId, action: 'rates.spread', entity: 'currency', entityId: p.currency, details: { buy: p.buy, sell: p.sell } }, db);
+      if (await ratesModel.updateSpread(db, p)) await auditService.log({ userId, action: 'rates.spread', entity: 'currency', entityId: p.currency, details: { buy: p.buy, sell: p.sell } }, db);
     }
   });
 }

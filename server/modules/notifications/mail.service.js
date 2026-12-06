@@ -1,5 +1,6 @@
 import { query } from '../../db/pool.js';
 import { config } from '../../config/index.js';
+import * as mailModel from './mail.model.js';
 
 /*
  * Почта вместо SMS. Если в .env задан SMTP_HOST, коды подтверждения уходят письмом на адрес клиента,
@@ -53,10 +54,7 @@ async function deliver({ to, subject, body }) {
 }
 
 /** Адрес электронной почты клиента по пользователю. */
-export async function emailOf(userId, db = { query }) {
-  const { rows } = await db.query('SELECT c.email FROM clients c WHERE c.user_id = ?', [userId]);
-  return rows[0]?.email || null;
-}
+export const emailOf = (userId, db) => mailModel.emailOf(userId, {}, db);
 
 /**
  * Отправляет код подтверждения письмом немедленно (код нужен сразу).
@@ -78,10 +76,8 @@ export async function sendCode(userId, code, label) {
 /** Ставит письмо-уведомление в очередь (вызывается из notify в транзакции события). */
 export async function enqueue(userId, { title, body }, db = { query }) {
   if (!enabled() || !userId) return;
-  const { rows } = await db.query(
-    'SELECT c.email FROM users u JOIN clients c ON c.user_id = u.id WHERE u.id = ? AND u.notify_email AND c.email IS NOT NULL', [userId]);
-  if (!rows[0]) return;
-  await db.query('INSERT INTO mail_outbox (user_id, to_email, subject, body) VALUES (?, ?, ?, ?)', [userId, rows[0].email, title, body || title]);
+  const to = await mailModel.emailOf(userId, { onlySubscribed: true }, db);
+  if (to) await mailModel.enqueue(db, { userId, to, subject: title, body: body || title });
 }
 
 /** Отправляет накопившиеся письма. Неудачные повторяются, после пяти попыток письмо помечается как неотправленное. */
@@ -100,17 +96,17 @@ export async function processOutbox(limit = 20) {
 }
 
 async function sendBatch(limit) {
-  const { rows } = await query("SELECT id, to_email, subject, body, attempts FROM mail_outbox WHERE status = 'pending' ORDER BY id LIMIT ?", [limit]);
+  const rows = await mailModel.listPending(limit);
   let sent = 0;
   let failed = 0;
   for (const m of rows) {
     try {
       await deliver({ to: m.to_email, subject: m.subject, body: m.body });
-      await query("UPDATE mail_outbox SET status = 'sent', sent_at = UTC_TIMESTAMP(3), attempts = attempts + 1 WHERE id = ?", [m.id]);
+      await mailModel.markSent(m.id);
       sent += 1;
     } catch (error) {
       const dead = m.attempts + 1 >= MAX_ATTEMPTS;
-      await query('UPDATE mail_outbox SET status = ?, attempts = attempts + 1, last_error = ? WHERE id = ?', [dead ? 'failed' : 'pending', String(error.message).slice(0, 300), m.id]);
+      await mailModel.markFailed(m.id, error.message, dead);
       failed += 1;
     }
   }

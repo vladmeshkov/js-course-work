@@ -1,27 +1,13 @@
-import { query, withTransaction } from '../../db/pool.js';
+import { withTransaction } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
 import { check, rules } from '../../shared/validate.js';
 import * as userModel from '../auth/user.model.js';
 import * as auditService from '../audit/audit.service.js';
+import * as auditModel from '../audit/audit.model.js';
 import { hashPassword } from '../auth/auth.service.js';
-import { likePattern } from '../../shared/validate.js';
 
-export async function listUsers({ q = '', role = '' } = {}) {
-  const params = [];
-  const where = [];
-  if (q) { params.push(likePattern(q.toLowerCase()), likePattern(q.toLowerCase())); where.push('(lower(u.login) LIKE ? OR lower(c.last_name) LIKE ?)'); }
-  if (role) { params.push(role); where.push('r.code = ?'); }
-  const { rows } = await query(
-    `SELECT u.id, u.login, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name,
-            c.last_name, c.first_name
-     FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN clients c ON c.user_id = u.id
-     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id LIMIT 300`, params);
-  return rows;
-}
-
-export async function listRoles() {
-  return (await query('SELECT code, name FROM roles ORDER BY id')).rows;
-}
+export const listUsers = (filters) => userModel.search(filters);
+export const listRoles = () => userModel.listRoles();
 
 /** Блокировка и разблокировка. Себя заблокировать нельзя. */
 export async function setBlocked(adminId, userId, blocked) {
@@ -55,22 +41,9 @@ export async function changeRole(adminId, userId, roleCode) {
   const user = await userModel.findById(userId);
   if (!user) throw new AppError('Пользователь не найден', 404);
   if ((user.role_code === 'client') !== (roleCode === 'client')) throw new BusinessError('Клиента нельзя сделать сотрудником и наоборот');
-  await query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, userId]);
+  await userModel.setRole(userId, roleCode);
   await auditService.log({ userId: adminId, action: 'user.role', entity: 'user', entityId: userId, details: { from: user.role_code, to: roleCode } });
 }
 
 /** Журнал аудита с фильтрами. */
-export async function auditLog({ login = '', action = '', result = '', days = 0 } = {}, limit = 200) {
-  const params = [];
-  const where = [];
-  if (login) { params.push(likePattern(login.toLowerCase())); where.push('lower(u.login) LIKE ?'); }
-  if (action) { params.push(likePattern(action, { prefix: true })); where.push('a.action LIKE ?'); }
-  if (result) { params.push(result); where.push('a.result = ?'); }
-  if (days) { params.push(days); where.push('a.at >= UTC_TIMESTAMP(3) - INTERVAL ? DAY'); }
-  params.push(limit);
-  const { rows } = await query(
-    `SELECT a.id, a.at, a.action, a.entity, a.entity_id, a.result, a.ip, a.details, u.login
-     FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
-     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY a.id DESC LIMIT ?`, params);
-  return rows;
-}
+export const auditLog = (filters, limit = 200) => auditModel.search(filters, limit);

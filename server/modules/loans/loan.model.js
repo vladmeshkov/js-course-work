@@ -131,3 +131,17 @@ export async function cancelPlanned(db, loanId) {
 export async function deletePlanned(db, loanId) {
   await db.query("DELETE FROM loan_schedule WHERE loan_id = ? AND status = 'planned'", [loanId]);
 }
+
+/** Платежи, до даты которых осталось не больше 3 дней и о которых ещё не напоминали. */
+export async function installmentsToRemind(db, date) {
+  const { rows } = await db.query(
+    `SELECT s.id, s.loan_id, s.due_date, s.principal, s.interest, c.user_id
+     FROM loan_schedule s JOIN loans l ON l.id = s.loan_id JOIN clients c ON c.id = l.client_id
+     WHERE s.status = 'planned' AND NOT s.reminded AND l.status = 'active' AND s.due_date > ? AND s.due_date <= DATE_ADD(?, INTERVAL 3 DAY)
+     ORDER BY s.id`, [date, date]);
+  return rows;
+}
+
+export async function markReminded(db, installmentId) {
+  await db.query('UPDATE loan_schedule SET reminded = true WHERE id = ?', [installmentId]);
+}

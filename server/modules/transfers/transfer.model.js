@@ -62,3 +62,22 @@ export async function sentTodayByn(userId, db = { query }) {
   );
   return Number(rows[0].total);
 }
+
+/** Подтверждён ли уже хотя бы один перевод этому получателю (антифрод: «новый получатель»). */
+export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
+  const { rowCount } = await db.query(
+    "SELECT 1 FROM transfer_intents WHERE user_id = ? AND to_account_id = ? AND status = 'confirmed' LIMIT 1", [userId, toAccountId]);
+  return rowCount > 0;
+}
+
+/** Число переводов клиентам банка за последние minutes минут (антифрод: «частые переводы»). */
+export async function countRecent(userId, minutes, db = { query }) {
+  const { rows: [r] } = await db.query(
+    `SELECT count(*) AS n FROM transfer_intents
+     WHERE user_id = ? AND kind = 'client' AND status <> 'cancelled' AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? MINUTE`,
+    [userId, minutes]);
+  return Number(r.n);
+}
+
+/** Переход заявки, задержанной на проверку, по решению специалиста. Возвращает false, если её уже обработали. */
+export const transitionFromReview = (db, id, to) => transition(id, 'review', to, db);

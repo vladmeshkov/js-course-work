@@ -1,7 +1,6 @@
 import { AppError } from '../../shared/errors.js';
-import * as settingsModel from '../settings/settings.model.js';
 import * as mailService from '../notifications/mail.service.js';
-import * as userModel from './user.model.js';
+import * as authService from './auth.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 import * as twoFactorService from './two-factor.service.js';
 
@@ -9,7 +8,7 @@ import * as twoFactorService from './two-factor.service.js';
 export async function show(req, res) {
   const recoveryCodes = req.session.recoveryCodes ?? null;
   delete req.session.recoveryCodes;
-  const locked = req.user.role_code !== 'client' && (await settingsModel.getNumber('security.require_2fa_staff')) === 1;
+  const locked = await twoFactorService.isMandatoryFor(req.user);
   const email = req.user.role_code === 'client' ? await mailService.emailOf(req.user.id) : null;
   res.json({
     locked, recoveryCodes,
@@ -20,7 +19,7 @@ export async function show(req, res) {
 
 export async function setEmailNotifications(req, res) {
   const enabled = req.body.enabled === true || req.body.enabled === 'on';
-  await userModel.setNotifyEmail(req.user.id, enabled);
+  await authService.setNotifyEmail(req.user.id, enabled);
   res.json({ status: 'ok', enabled, message: enabled ? 'Уведомления будут дублироваться на почту' : 'Дублирование на почту отключено' });
 }
 

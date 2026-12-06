@@ -11,7 +11,7 @@ const PENDING = ['submitted', 'in_review'];
 
 /** Блокирует анкету до конца транзакции и проверяет, что решение по ней ещё не принято. */
 async function lockPending(db, clientId) {
-  const { rows: [client] } = await db.query('SELECT id, user_id, kyc_status FROM clients WHERE id = ? FOR UPDATE', [clientId]);
+  const client = await clientModel.lock(db, clientId);
   if (!client) throw new NotFoundError('Анкета не найдена');
   if (!PENDING.includes(client.kyc_status)) throw new BusinessError('Решение по анкете уже принято');
   return client;

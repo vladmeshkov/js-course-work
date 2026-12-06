@@ -1,6 +1,7 @@
 import { withTransaction, withSavepoint } from '../../db/pool.js';
 import { AppError, ValidationError } from '../../shared/errors.js';
 import { addMonths, addDays } from '../../shared/dates.js';
+import { currentBankDate } from '../../shared/bank-date.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
@@ -122,8 +123,7 @@ export async function createAutopayment(userId, { templateId, amount, day }) {
   if (!Number.isInteger(day) || day < 1 || day > 28) errors.day = 'День месяца от 1 до 28';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
-    const { rows: [state] } = await db.query('SELECT bank_date FROM bank_state');
-    const today = String(state.bank_date).slice(0, 10);
+    const today = await currentBankDate(db);
     // ближайшая дата: в этом месяце, если день ещё не прошёл, иначе в следующем
     const thisMonth = `${today.slice(0, 8)}${String(day).padStart(2, '0')}`;
     const nextDate = thisMonth > today ? thisMonth : addMonths(thisMonth, 1);

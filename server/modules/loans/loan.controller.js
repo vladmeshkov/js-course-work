@@ -1,8 +1,6 @@
 import { config } from '../../config/index.js';
 import { AppError, ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
-import * as clientModel from '../clients/client.model.js';
-import * as loanModel from './loan.model.js';
 import * as accountService from '../accounts/account.service.js';
 import * as mailService from '../notifications/mail.service.js';
 import * as loanService from './loan.service.js';
@@ -17,18 +15,16 @@ function demoCodeFor(req, applicationId) {
  * @returns {{products: object[], loans: object[], applications: object[]}}
  */
 export async function index(req, res) {
-  const products = await loanModel.listProducts();
+  const products = await loanService.listProducts();
   const mine = req.user?.role_code === 'client' ? await loanService.listForClient(req.user.id) : { loans: [], applications: [] };
   res.json({ products, ...mine });
 }
 
 /** Данные страницы заявки: выбранный кредит и счета в BYN для зачисления. */
 export async function showNew(req, res) {
-  const client = await clientModel.findByUserId(req.user.id);
-  const product = await loanModel.findProduct(Number(req.query.product));
+  const product = await loanService.findProduct(Number(req.query.product));
   if (!product) throw new AppError('Кредит не найден', 404);
-  const accounts = (await accountService.listForClient(client.id))
-    .filter((a) => a.currency === 'BYN' && ['current', 'savings'].includes(a.kind))
+  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: 'BYN' }))
     .map((a) => ({ id: a.id, title: a.title, iban: a.iban, balance: a.balance, currency: a.currency }));
   res.json({ product, accounts });
 }

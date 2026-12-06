@@ -1,6 +1,7 @@
 import { pool } from '../../db/pool.js';
 import { roundMinor } from '../../shared/money.js';
 import { BusinessError } from '../../shared/errors.js';
+import * as ratesModel from './rates.model.js';
 
 const FOREIGN = ['USD', 'EUR', 'RUB', 'CNY'];
 
@@ -35,12 +36,7 @@ export async function refreshRates(fetchFn = fetch) {
   }
   const used = rates ?? FALLBACK;
   for (const currency of FOREIGN) {
-    await pool.query(
-      `INSERT INTO exchange_rates (currency, rate_date, rate, scale)
-       VALUES (?, (SELECT bank_date FROM bank_state), ?, ?)
-       AS new ON DUPLICATE KEY UPDATE rate = new.rate, scale = new.scale`,
-      [currency, used[currency].rate, used[currency].scale]
-    );
+    await ratesModel.upsertRate(currency, used[currency]);
   }
   return source;
 }
@@ -50,12 +46,7 @@ export async function refreshRates(fetchFn = fetch) {
  * @returns {Promise<Map<string, {perUnit:number, buyPercent:number, sellPercent:number}>>} BYN за единицу валюты
  */
 async function currentRates(db = pool) {
-  const { rows } = await db.query(
-    `SELECT r.currency, r.rate, r.scale, s.buy_percent, s.sell_percent
-     FROM exchange_rates r JOIN rate_spreads s ON s.currency = r.currency
-     WHERE r.rate_date = (SELECT MAX(e.rate_date) FROM exchange_rates e WHERE e.currency = r.currency)
-     ORDER BY r.currency`
-  );
+  const rows = await ratesModel.latestWithSpreads(db);
   const map = new Map([['BYN', { perUnit: 1, buyPercent: 0, sellPercent: 0 }]]);
   for (const r of rows) {
     map.set(r.currency, { perUnit: Number(r.rate) / r.scale, buyPercent: Number(r.buy_percent), sellPercent: Number(r.sell_percent) });

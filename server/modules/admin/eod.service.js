@@ -1,5 +1,6 @@
 import { withTransaction } from '../../db/pool.js';
 import { addDays } from '../../shared/dates.js';
+import { advanceBankDate } from '../../shared/bank-date.js';
 import { BusinessError } from '../../shared/errors.js';
 import * as auditService from '../audit/audit.service.js';
 import * as depositService from '../deposits/deposit.service.js';
@@ -21,9 +22,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
  */
 export function closeDay(userId) {
   return withTransaction(async (db) => {
-    const { rows: [state] } = await db.query('SELECT bank_date FROM bank_state FOR UPDATE');
-    const date = addDays(state.bank_date, 1);
-    await db.query('UPDATE bank_state SET bank_date = ?', [date]);
+    const date = await advanceBankDate(db, (today) => addDays(today, 1));
 
     const deposits = await depositService.processDeposits(db, date);
     const loans = await loanService.processLoans(db, date);

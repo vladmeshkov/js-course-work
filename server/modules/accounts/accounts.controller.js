@@ -1,27 +1,14 @@
-import { ForbiddenError, NotFoundError } from '../../shared/errors.js';
-import * as accountModel from './account.model.js';
-import * as clientModel from '../clients/client.model.js';
 import * as accountService from './account.service.js';
-
-/** Анкета клиента текущего пользователя (маршруты уже проверили роль через requireClient). */
-async function currentClient(req) {
-  const client = await clientModel.findByUserId(req.user.id);
-  if (!client) throw new ForbiddenError();
-  return client;
-}
 
 /** Список счетов клиента. */
 export async function list(req, res) {
-  const client = await currentClient(req);
+  const client = await accountService.clientOf(req.user.id);
   res.json({ accounts: await accountService.listForClient(client.id) });
 }
 
 /** Счёт и последние операции по нему. */
 export async function show(req, res) {
-  const client = await currentClient(req);
-  const account = await accountModel.findById(Number(req.params.id));
-  if (!account || account.owner_client_id !== client.id) throw new NotFoundError();
-  res.json({ account, operations: await accountModel.operations(account.id) });
+  res.json(await accountService.getWithOperations(req.user.id, Number(req.params.id)));
 }
 
 /** Открытие счёта: возвращает номер нового счёта, переход на его страницу делает клиент. */

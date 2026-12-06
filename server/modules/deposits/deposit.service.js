@@ -1,6 +1,6 @@
 import { withTransaction, withSavepoint, pool } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
-import { addMonths } from '../../shared/dates.js';
+import { addMonths, daysBetween } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
@@ -226,4 +226,27 @@ export function projectIncome({ amount, ratePercent, termMonths, capitalization,
     paidUntil = next;
   }
   return { total: balance - amount + paidOut, maturityAmount: balance + paidOut };
+}
+
+export const listProducts = () => depositModel.listProducts();
+export const findProduct = (id) => depositModel.findProduct(id);
+
+/**
+ * Расчёт калькулятора по продукту: доход и сумма к концу срока при открытии сегодня.
+ * @returns {Promise<{income:number, total:number, currency:string} | null>} null, если продукта нет
+ */
+export async function quoteProduct(productId, amount) {
+  const product = await depositModel.findProduct(productId);
+  if (!product) return null;
+  const r = projectIncome({ amount, ratePercent: Number(product.rate_percent), termMonths: product.term_months, capitalization: product.capitalization, openedDate: await bankDate() });
+  return { income: r.total, total: r.maturityAmount, currency: product.currency };
+}
+
+/** Вклад клиента с долей прошедшего срока (0-100 %) и числом оставшихся дней. */
+export async function getWithProgress(userId, id) {
+  const deposit = await getForClient(userId, id);
+  const opened = String(deposit.opened_date).slice(0, 10);
+  const total = daysBetween(opened, String(deposit.maturity_date).slice(0, 10));
+  const passed = deposit.status === 'active' ? daysBetween(opened, await bankDate()) : total;
+  return { deposit, progress: Math.max(0, Math.min(100, Math.round((passed / total) * 100))), daysLeft: Math.max(0, total - passed) };
 }

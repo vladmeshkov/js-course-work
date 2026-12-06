@@ -1,9 +1,6 @@
-import { AppError, ValidationError } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { clearDemoCode, deliverCode, demoCodeFor } from '../../shared/demo-code.js';
-import * as accountModel from '../accounts/account.model.js';
-import * as clientModel from '../clients/client.model.js';
-import * as transferModel from './transfer.model.js';
 import * as accountService from '../accounts/account.service.js';
 import * as transferService from './transfer.service.js';
 
@@ -12,8 +9,7 @@ const accountView = (a) => ({ id: a.id, title: a.title, iban: a.iban, currency: 
 
 /** Данные формы перевода: счета клиента, выбранный вид перевода и счёт списания из ссылки. */
 export async function showForm(req, res) {
-  const client = await clientModel.findByUserId(req.user.id);
-  if (!client) throw new AppError('Клиент не найден', 404);
+  const client = await accountService.clientOf(req.user.id);
   const accounts = (await accountService.listForClient(client.id)).map(accountView);
   const kind = req.query.kind === 'own' ? 'own' : 'client';
   res.json({ kind, accounts, fromAccountId: req.query.from ? Number(req.query.from) : null });
@@ -38,13 +34,7 @@ export async function submit(req, res) {
   res.status(201).json({ ...base, sentTo, demoCode });
 }
 
-async function loadIntent(req) {
-  const intent = await transferModel.findIntent(req.params.id, req.user.id);
-  if (!intent) throw new AppError('Перевод не найден', 404);
-  const from = await accountModel.findById(intent.from_account_id);
-  const to = await accountModel.findById(intent.to_account_id);
-  return { intent, from, to };
-}
+const loadIntent = (req) => transferService.getIntent(req.user.id, req.params.id);
 
 /** Данные экрана подтверждения. Если перевод уже обработан, клиент уходит на страницу счёта (status != new). */
 export async function showConfirm(req, res) {
