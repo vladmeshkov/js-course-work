@@ -35,6 +35,15 @@ export async function migrate() {
         await connection.query('INSERT INTO schema_migrations (file_name) VALUES (?)', [file]);
         applied.push(file);
       } catch (error) {
+        if (error.errno === 1419) {
+          // двоичный журнал MySQL включён, а создавать триггеры обычному пользователю не разрешено
+          throw new Error(
+            `Ошибка в ${file}: MySQL не разрешает создавать триггеры. Выполните под root: ` +
+              'SET GLOBAL log_bin_trust_function_creators = 1; ' +
+              'и добавьте log_bin_trust_function_creators=1 в раздел [mysqld] файла my.ini (см. docs/install.md)',
+            { cause: error }
+          );
+        }
         throw new Error(`Ошибка в ${file}: ${error.message}`, { cause: error });
       }
     }
