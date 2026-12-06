@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, errorSlot, formError, flash, showAlert } from '../../../lib/ui.js';
+import { asideCard } from '../../../lib/aside.js';
 
 export default async function page({ session, navigate, refreshSession }) {
   const { locked, recoveryCodes, left, mail } = await api.get('/security');
@@ -8,6 +9,8 @@ export default async function page({ session, navigate, refreshSession }) {
   return {
     title: 'Безопасность',
     body: html`<h1 class="h-ico"><img src="/img/3d/shield.webp" alt="" width="64" height="64">Безопасность</h1>
+<div class="with-aside">
+<div class="stack">
 ${
   recoveryCodes
     ? html`<section class="tile tile--soft">
@@ -41,8 +44,8 @@ ${
 </section>
 ${
   user.roleCode === 'client'
-    ? html`<section class="panel">
-  <h2>Письма на почту</h2>
+    ? html`<section class="tile">
+  <h2 class="mb10">Письма на почту</h2>
   ${
     !mail.enabled
       ? html`<p class="muted m0">Отправка писем в этой установке не настроена: коды подтверждения показываются на странице. Администратор включает почту параметрами SMTP в настройках сервера.</p>`
@@ -56,7 +59,22 @@ ${
   }
 </section>`
     : ''
-}`,
+}
+</div>
+${asideCard({
+  heading: 'Как защитить доступ',
+  tips: [
+    ['lock', 'Надёжный пароль', 'Не короче 8 символов, не совпадает с паролями от других сайтов.'],
+    ['phone', 'Код из приложения', 'Даже узнав пароль, злоумышленник не войдёт без вашего телефона.'],
+    ['receipt', 'Резервные коды', 'Храните их отдельно от телефона: они нужны, если телефон потерян.'],
+    ['shield', 'Банк не звонит за кодом', 'Сотрудники никогда не спрашивают пароль и коды подтверждения.']
+  ],
+  links: [
+    ['/notifications', 'Уведомления', 'Входы и операции по счетам'],
+    ['/info/help', 'Помощь', 'Если не получается войти']
+  ]
+})}
+</div>`,
     mount(root) {
       bindForm(root.querySelector('#disable-form'), async (data) => {
         const result = await api.post('/security/2fa/disable', data);

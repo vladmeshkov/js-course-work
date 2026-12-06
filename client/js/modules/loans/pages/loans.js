@@ -15,7 +15,9 @@ const LABELS = {
 };
 
 /** Каталог кредитов (открыт гостю), кредиты и заявки вошедшего клиента. */
-export default async function page() {
+export default async function page({ session }) {
+  // оформление доступно гостю (через вход) и клиенту, сотруднику каталог показывается только для справки
+  const staff = Boolean(session.user && session.user.roleCode !== 'client');
   const { products, loans, applications } = await api.get('/loans');
   const open = applications.filter((a) => a.status !== 'signed');
   return {
@@ -34,7 +36,7 @@ ${catalogHero({
 <section class="offers">
   ${products.map((p, i) =>
     offerCard({
-      href: `/loans/new?product=${p.id}`,
+      href: staff ? null : `/loans/new?product=${p.id}`,
       img: ICONS[i % ICONS.length],
       name: p.name,
       rate: `${percent(p.rate_percent)}%`,

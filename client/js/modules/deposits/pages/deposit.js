@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { crumbs } from '../../../lib/ui.js';
+import { asideCard } from '../../../lib/aside.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Карточка вклада клиента. */
@@ -11,6 +12,7 @@ export default async function page({ params }) {
   return {
     title: `Вклад «${deposit.product_name}»`,
     body: html`${crumbs([['Главная', '/'], ['Вклады', '/deposits'], `Вклад «${deposit.product_name}»`])}
+<div class="with-aside">
 <section class="tile">
   <h1 class="muted2 heading-plain">Вклад «${deposit.product_name}»${suffix}</h1>
   <div class="balance-big">${formatAmount(active ? deposit.balance : deposit.amount)} <small class="muted unit">${deposit.currency}</small></div>
@@ -30,6 +32,25 @@ export default async function page({ params }) {
         : html`<span class="muted2">Вклад безотзывный: досрочное закрытие невозможно.</span>`
       : ''
   }
-</section>`
+</section>
+${asideCard({
+  heading: 'По вкладу',
+  tips: [
+    ['percent', 'Начисление', 'Проценты считаются каждый день по ставке из договора.'],
+    [
+      'coins',
+      deposit.capitalization ? 'Капитализация' : 'Выплата процентов',
+      deposit.capitalization
+        ? 'Начисленные проценты прибавляются к сумме вклада.'
+        : 'Проценты поступают на счёт выплаты.'
+    ],
+    ['wallet', 'Окончание срока', `${dmy(deposit.maturity_date)} сумма с процентами вернётся на счёт выплаты.`]
+  ],
+  links: [
+    [`/accounts/${deposit.account_id}/statement`, 'Выписка по вкладу', 'Взнос и начисления по дням'],
+    ['/deposits', 'Все вклады', 'Условия и калькулятор дохода']
+  ]
+})}
+</div>`
   };
 }

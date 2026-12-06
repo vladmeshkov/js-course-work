@@ -10,7 +10,9 @@ const ICONS = ['deposit', 'safe', 'coins-up', 'coins', 'coin-stand', 'hourglass'
 const STATUS_SUFFIX = { active: '', closed: ' (закрыт)', early_closed: ' (закрыт досрочно)' };
 
 /** Каталог вкладов (открыт гостю) и вклады вошедшего клиента. */
-export default async function page() {
+export default async function page({ session }) {
+  // оформление доступно гостю (через вход) и клиенту, сотруднику каталог показывается только для справки
+  const staff = Boolean(session.user && session.user.roleCode !== 'client');
   const { products, mine } = await api.get('/deposits');
   const byn = products.filter((p) => p.currency === 'BYN');
   const popular = byn.reduce((best, p) => (!best || p.rate_percent > best.rate_percent ? p : best), null)?.id;
@@ -30,7 +32,7 @@ ${catalogHero({
 <section class="offers">
   ${products.map((p, i) =>
     offerCard({
-      href: `/deposits/new?product=${p.id}`,
+      href: staff ? null : `/deposits/new?product=${p.id}`,
       img: ICONS[i % ICONS.length],
       name: `«${p.name}»`,
       rate: `${percent(p.rate_percent)}%`,

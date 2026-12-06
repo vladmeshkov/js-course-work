@@ -17,8 +17,8 @@ export function catalogHero({ title, lead, img, facts }) {
 }
 
 /**
- * Карточка продукта: значок, название, ставка, список условий с точками и кнопка.
- * @param {{href:string, img:string, name:string, rate:string, points:string[], cta:string, popular?:boolean}} p
+ * Карточка продукта: значок, название, ставка, список условий с точками и кнопка (у сотрудника кнопки нет).
+ * @param {{href:string|null, img:string, name:string, rate:string, points:string[], cta:string, popular?:boolean}} p
  */
 export function offerCard({ href, img, name, rate, points, cta, popular = false }) {
   return html`<article class="offer${popular ? ' offer--popular' : ''}">
@@ -27,7 +27,7 @@ export function offerCard({ href, img, name, rate, points, cta, popular = false 
   <h2 class="offer__name">${name}</h2>
   <div class="offer__rate">${rate}<small> годовых</small></div>
   <ul class="dots">${points.map((p) => html`<li>${p}</li>`)}</ul>
-  <a class="btn offer__cta" href="${href}">${cta} →</a>
+  ${href ? html`<a class="btn offer__cta" href="${href}">${cta} →</a>` : ''}
 </article>`;
 }
 

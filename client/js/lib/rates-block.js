@@ -26,8 +26,8 @@ function convSide(id, label, list, selected, input) {
   </div>`;
 }
 
-/** Разметка блока. rates: список из GET /api/home или /api/rates. */
-export function ratesBlock(rates) {
+/** Разметка блока. rates: список из GET /api/home или /api/rates; exchange: показывать ссылку на обмен (не для сотрудника). */
+export function ratesBlock(rates, { exchange = true } = {}) {
   const list = currencies(rates);
   return html`<section class="duo" aria-label="Валюты">
   <div class="panel conv">
@@ -43,7 +43,7 @@ export function ratesBlock(rates) {
       <div class="small muted2">Эта сумма в других валютах</div>
       <div id="conv-also"></div>
     </div>
-    <div class="conv__foot"><span class="small muted">Обмен между своими счетами в интернет-банке без комиссии</span><a class="btn btn--ghost btn--small" href="/transfers/new?kind=own">Обменять</a></div>
+    <div class="conv__foot"><span class="small muted">Обмен между своими счетами в интернет-банке без комиссии</span>${exchange ? html`<a class="btn btn--ghost btn--small" href="/transfers/new?kind=own">Обменять</a>` : ''}</div>
   </div>
   <div class="panel rates">
     <div class="between"><h2>Курсы на сегодня</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>

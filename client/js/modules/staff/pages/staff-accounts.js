@@ -1,7 +1,8 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { formatAmount, formatIban } from '../../../lib/format.js';
-import { flash } from '../../../lib/ui.js';
+import { flash, emptyState } from '../../../lib/ui.js';
+import { asideCard } from '../../../lib/aside.js';
 import { bindChoiceForm } from '../choice-form.js';
 
 export default async function page({ query, navigate }) {
@@ -10,6 +11,8 @@ export default async function page({ query, navigate }) {
   return {
     title: 'Счета клиентов',
     body: html`<h1>Счета клиентов</h1>
+<div class="with-aside">
+<div class="stack">
 <form class="tile search" id="search-form" role="search">
   <input name="q" value="${q}" placeholder="Логин клиента или часть номера счёта" aria-label="Поиск счёта">
   <button class="btn" type="submit">Найти</button>
@@ -31,8 +34,19 @@ ${
     </div>`
   )}
 </section>`
-    : ''
-}`,
+    : html`<section class="tile">${emptyState('magnifier', 'Введите логин клиента или часть номера счёта, чтобы найти счёт и изменить его статус.')}</section>`
+}
+</div>
+${asideCard({
+  heading: 'Блокировка счёта',
+  tips: [
+    ['lock', 'Когда блокировать', 'По заявлению клиента, решению суда или подозрению на мошенничество.'],
+    ['receipt', 'Основание', 'Указывается обязательно и попадает в журнал аудита.'],
+    ['transfer', 'Что меняется', 'Списания со счёта запрещены, зачисления проходят.'],
+    ['check', 'Разблокировка', 'Возвращает счёт в работу сразу, клиент получает уведомление.']
+  ]
+})}
+</div>`,
     mount(root) {
       root.querySelector('#search-form').addEventListener('submit', (event) => {
         event.preventDefault();

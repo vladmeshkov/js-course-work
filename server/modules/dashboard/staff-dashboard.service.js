@@ -4,6 +4,7 @@ import { pool } from '../../db/pool.js';
 import * as staffModel from './staff-dashboard.model.js';
 import { currentBankDate } from '../../shared/bank-date.js';
 import { listBackups } from '../admin/backup.service.js';
+import * as interbankService from '../transfers/interbank.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { navFor } from '../auth/navigation.js';
 
@@ -130,6 +131,8 @@ export async function forUser(user) {
     }
     admin = {
       balanced: trial.every((t) => t.ok),
+      currencies: trial.map((t) => ({ currency: t.currency, ok: t.ok })),
+      clearingQueue: can('eod.run') ? (await interbankService.clearingOverview()).queue.length : 0,
       showTrial: can('eod.run'),
       lastBackup: backups[0] ? new Date(backups[0].createdAt).toISOString().slice(0, 16).replace('T', ' ') : null,
       showBackup: can('backup.manage'),

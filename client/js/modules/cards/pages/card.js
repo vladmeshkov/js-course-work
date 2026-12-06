@@ -3,6 +3,7 @@ import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 import { cardClass, cardFace } from '../card-face.js';
+import { opIcon } from '../../../lib/icons.js';
 
 /** Поле суммы лимита с местом под ошибку. */
 const limitField = (name, label, value) =>
@@ -26,21 +27,26 @@ ${
     : ''
 }
 <h1>Мои карты</h1>
-<section class="card-pick" aria-label="Выбор карты">
-  ${cards.map(
-    (
-      c
-    ) => html`<a class="card-pick__item${c.id === card.id ? ' is-active' : ''}" href="/cards/${c.id}"${c.id === card.id ? ' aria-current="true"' : ''}>
-      <span class="${cardClass(c)}">${cardFace(c, systems)}</span>
-    </a>`
-  )}
-</section>
-<section class="row">
-  <div class="panel grow-2">
+<section class="card-top">
+  <div class="card-top__visual">
+    <span class="${cardClass(card)}">${cardFace(card, systems)}</span>
+    <nav class="card-top__thumbs" aria-label="Выбор карты">
+      ${cards.map(
+        (c) =>
+          html`<a class="card-thumb${c.id === card.id ? ' is-active' : ''}" href="/cards/${c.id}"${c.id === card.id ? ' aria-current="true"' : ''}>${systems[c.system]} •••• ${c.last4}</a>`
+      )}
+      <a class="card-thumb card-thumb--new" href="/cards/new">+ Новая карта</a>
+    </nav>
+  </div>
+  <div class="panel card-top__info">
     <div class="card-status"><h2>Карта ${systems[card.system]} •••• ${card.last4}</h2><span class="card-status__badge card-status__badge--${active ? 'ok' : 'bad'}">${active ? 'Активна' : closed ? 'Закрыта' : 'Заблокирована'}</span></div>
-    <div class="muted2">Счёт карты</div>
-    <div class="account__title">${card.account_title}</div>
-    <div class="account__iban mb14">${formatIban(card.iban)}</div>
+    <dl class="sum-list">
+      <div><dt>Счёт карты</dt><dd>${card.account_title}</dd></div>
+      <div><dt>IBAN</dt><dd>${formatIban(card.iban)}</dd></div>
+      <div><dt>Лимит на операцию</dt><dd>${formatAmount(card.per_op_limit)} ${card.currency}</dd></div>
+      <div><dt>Лимит в сутки</dt><dd>${formatAmount(card.daily_limit)} ${card.currency}</dd></div>
+      <div><dt>Лимит в месяц</dt><dd>${formatAmount(card.monthly_limit)} ${card.currency}</dd></div>
+    </dl>
     ${
       closed
         ? ''
@@ -56,15 +62,6 @@ ${
   closed
     ? ''
     : html`<section class="row">
-  <aside class="dark-tile grow">
-    <div class="dark-tile__lead">Суточный лимит</div>
-    <div class="dark-tile__big">${formatAmount(card.daily_limit)} <small>${card.currency}</small></div>
-    <div class="dark-tile__facts">
-      <div><span>На одну операцию</span><b>${formatAmount(card.per_op_limit)}</b></div>
-      <div><span>В месяц</span><b>${formatAmount(card.monthly_limit)}</b></div>
-    </div>
-    <p class="dark-tile__note">Изменить лимиты можно в форме рядом.</p>
-  </aside>
   <form class="panel form grow" id="limits-form" novalidate>
     <h2>Лимиты</h2>
     ${formError()}
@@ -91,14 +88,11 @@ ${
   ${operations.map(
     (
       o
-    ) => html`<div class="account"><div><div class="account__title">${o.place || 'Покупка'}</div><div class="account__iban">${dmy(o.bank_date)}${o.online ? ', интернет' : ''}</div></div>
-      <div class="amount">−${formatAmount(o.amount)} <small>${card.currency}</small></div></div>`
+    ) => html`<div class="op op--icon">${opIcon('card_purchase', o.place)}<div class="op__main"><div class="op__title">${o.place || 'Покупка'}</div><div class="op__meta">${dmy(o.bank_date)}${o.online ? ', интернет' : ''}</div></div>
+      <div class="op__sum">−${formatAmount(o.amount)} ${card.currency}</div></div>`
   )}
 </section>
-<section class="panel new-card">
-  <div><h2>Выпустить новую карту</h2><p class="muted m0">Привяжем к вашему текущему счёту. Номер и CVV будут показаны один раз сразу после выпуска.</p></div>
-  <a class="btn btn--lg" href="/cards/new">Заказать карту</a>
-</section>`,
+`,
     mount(root) {
       // после действия страница карты перерисовывается с новыми данными и сообщением
       const reload = async (result) => {

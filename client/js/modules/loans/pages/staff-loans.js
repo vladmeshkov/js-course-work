@@ -9,8 +9,10 @@ export default async function page() {
   return {
     title: 'Заявки на кредит',
     body: html`<div class="q-head"><h1>Заявки на кредит</h1><div class="muted">${applications.length ? `В очереди: ${applications.length}` : 'Очередь пуста'}</div></div>
-${!applications.length ? html`<section class="panel">${emptyState('check', 'Заявок на рассмотрении нет. Все решения приняты.')}</section>` : ''}
-<section class="stubs" aria-label="Очередь заявок">
+<section class="tile queue" aria-label="Очередь заявок">
+  <div class="between"><h2>Ожидают решения</h2><span class="muted small">Сначала самые давние</span></div>
+  ${applications.length ? '' : emptyState('check', 'Заявок на рассмотрении нет. Все решения приняты.')}
+  <div class="stubs">
   ${applications.map(
     (a) => html`<a class="stub" href="/staff/loans/${a.id}">
       <span class="stub__top"><span class="muted2">№ ${a.id}, ждёт ${waiting(a.created_at)}</span><span class="stub__st tag tag--accent">на рассмотрении</span></span>
@@ -19,6 +21,7 @@ ${!applications.length ? html`<section class="panel">${emptyState('check', 'За
       <span class="stub__meta">${a.product_name}, балл ${a.score}, нагрузка ${percent(a.dti_percent)}%</span>
     </a>`
   )}
+</div>
 </section>`
   };
 }

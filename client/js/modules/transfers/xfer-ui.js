@@ -17,9 +17,9 @@ export function xferHead(mode, title, perks) {
   return html`<div class="xfer-head">
   <h1 class="h-ico"><img src="/img/3d/${mode === 'interbank' ? 'two-banks' : 'phone-wifi'}.webp" alt="" width="64" height="64">${title}</h1>
   <div class="chips perks">${perks.map((p) => html`<span class="chip">${icon('check', 16)}${p}</span>`)}</div>
-  <nav class="seg" aria-label="Вид перевода">${MODES.map(
+  <nav class="xfer-tabs" aria-label="Вид перевода">${MODES.map(
     ([key, label, href, ico]) =>
-      html`<a class="seg__item" aria-current="${key === mode ? 'page' : 'false'}" href="${href}">${icon(ico, 20)}${label}</a>`
+      html`<a class="xfer-tabs__item" aria-current="${key === mode ? 'page' : 'false'}" href="${href}">${icon(ico, 20)}${label}</a>`
   )}</nav>
 </div>`;
 }

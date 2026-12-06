@@ -8,8 +8,10 @@ export default async function page() {
   return {
     title: 'Антифрод',
     body: html`<div class="q-head"><h1>Антифрод</h1><div class="muted">${cases.length ? `В очереди: ${cases.length}` : 'Очередь пуста'}</div></div>
-${!cases.length ? html`<section class="panel">${emptyState('check', 'Задержанных переводов нет.')}</section>` : ''}
-<section class="stubs" aria-label="Задержанные переводы">
+<section class="tile queue" aria-label="Задержанные переводы">
+  <div class="between"><h2>Задержанные переводы</h2><span class="muted small">Сначала самые давние</span></div>
+  ${cases.length ? '' : emptyState('check', 'Задержанных переводов нет.')}
+  <div class="stubs">
   ${cases.map(
     (c) => html`<a class="stub" href="/staff/fraud/${c.id}">
       <span class="stub__top"><span class="muted2">№ ${c.id}, ждёт ${waiting(c.created_at)}</span><span class="stub__st tag ${c.special_control ? 'tag--bad' : 'tag--accent'}">${c.special_control ? 'особый контроль' : 'задержан'}</span></span>
@@ -18,6 +20,7 @@ ${!cases.length ? html`<section class="panel">${emptyState('check', 'Задер�
       <span class="stub__meta">${c.interbank ? 'Перевод в другой банк' : 'Перевод клиенту банка'}, риск ${c.score} баллов</span>
     </a>`
   )}
+</div>
 </section>
 <section class="tile">
   <h2 class="mb10">Операции особого контроля</h2>
