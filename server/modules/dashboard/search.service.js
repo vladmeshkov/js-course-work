@@ -6,9 +6,38 @@ import * as accountService from '../accounts/account.service.js';
 import * as cardService from '../cards/card.service.js';
 import * as paymentService from '../payments/payment.service.js';
 
+// значки пунктов поиска - имена линейных значков клиента (client/js/lib/icons.js)
+const STAFF_ICONS = {
+  '/workplace': 'home',
+  '/staff/kyc': 'user',
+  '/staff/cash': 'cash',
+  '/staff/incoming': 'in',
+  '/staff/accounts': 'wallet',
+  '/staff/loans': 'percent',
+  '/staff/fraud': 'shield',
+  '/admin/reports': 'news',
+  '/admin/rates': 'swap',
+  '/admin/users': 'user',
+  '/admin/audit': 'receipt',
+  '/admin/backups': 'safe',
+  '/admin/clearing': 'transfer',
+  '/admin/eod': 'check'
+};
+
+/** Значок категории платежей по её названию. */
+function payIcon(name) {
+  const t = String(name);
+  if (/коммун|жку/i.test(t)) return 'home';
+  if (/связ|интернет/i.test(t)) return 'phone';
+  if (/транспорт/i.test(t)) return 'car';
+  if (/благотвор/i.test(t)) return 'heart';
+  if (/образован/i.test(t)) return 'news';
+  return 'receipt';
+}
+
 /**
  * Индекс быстрого поиска из шапки: разделы, действия, каталог платежей, счета и карты клиента.
- * @returns {Promise<{group: string, cat: string, mark: string, title: string, sub: string, hint: string, href: string}[]>}
+ * @returns {Promise<{group: string, cat: string, icon: string, currency?: string, title: string, sub: string, hint: string, href: string}[]>}
  */
 export async function buildIndex(user) {
   if (!user) {
@@ -16,7 +45,7 @@ export async function buildIndex(user) {
       {
         group: 'Разделы',
         cat: 'Действия',
-        mark: 'Вк',
+        icon: 'coins',
         title: 'Вклады',
         sub: 'Ставки и калькулятор дохода',
         hint: 'Вклады',
@@ -25,7 +54,7 @@ export async function buildIndex(user) {
       {
         group: 'Разделы',
         cat: 'Действия',
-        mark: 'Кр',
+        icon: 'percent',
         title: 'Кредиты',
         sub: 'Расчёт платежа и графика',
         hint: 'Кредиты',
@@ -34,7 +63,7 @@ export async function buildIndex(user) {
       {
         group: 'Разделы',
         cat: 'Действия',
-        mark: 'Кв',
+        icon: 'swap',
         title: 'Курсы валют',
         sub: 'Конвертер и курсы банка',
         hint: 'Курсы',
@@ -43,7 +72,7 @@ export async function buildIndex(user) {
       {
         group: 'Разделы',
         cat: 'Действия',
-        mark: 'Вх',
+        icon: 'lock',
         title: 'Войти в интернет-банк',
         sub: 'Логин и пароль',
         hint: 'Вход',
@@ -55,7 +84,7 @@ export async function buildIndex(user) {
     return navFor(user).map((i) => ({
       group: 'Разделы',
       cat: 'Действия',
-      mark: i.label.slice(0, 2),
+      icon: STAFF_ICONS[i.href] ?? 'chevron',
       title: i.label,
       sub: '',
       hint: 'Раздел',
@@ -66,7 +95,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Пр',
+      icon: 'transfer',
       title: 'Перевод клиенту банка',
       sub: 'По номеру счёта, с подтверждением кодом',
       hint: 'Переводы',
@@ -75,7 +104,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Мс',
+      icon: 'swap',
       title: 'Перевод между своими счетами',
       sub: 'Мгновенно, с конвертацией',
       hint: 'Переводы',
@@ -84,7 +113,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Бн',
+      icon: 'out',
       title: 'Перевод в другой банк',
       sub: 'Через клиринг',
       hint: 'Переводы',
@@ -93,7 +122,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Вк',
+      icon: 'coins',
       title: 'Вклады',
       sub: 'Открыть вклад, рассчитать доход',
       hint: 'Вклады',
@@ -102,7 +131,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Кр',
+      icon: 'percent',
       title: 'Кредиты',
       sub: 'Расчёт графика и заявка',
       hint: 'Кредиты',
@@ -111,7 +140,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Сч',
+      icon: 'plus',
       title: 'Открыть счёт',
       sub: 'BYN, USD, EUR, RUB, CNY',
       hint: 'Счета',
@@ -120,7 +149,7 @@ export async function buildIndex(user) {
     {
       group: 'Быстрые действия',
       cat: 'Действия',
-      mark: 'Кв',
+      icon: 'cash',
       title: 'Курсы валют',
       sub: 'Конвертер',
       hint: 'Курсы',
@@ -131,7 +160,7 @@ export async function buildIndex(user) {
     items.push({
       group: 'Каталог платежей',
       cat: 'Каталог',
-      mark: c.name.slice(0, 2),
+      icon: payIcon(c.name),
       title: c.name,
       sub: c.hint,
       hint: 'Платежи',
@@ -142,7 +171,7 @@ export async function buildIndex(user) {
     items.push({
       group: 'Каталог платежей',
       cat: 'Каталог',
-      mark: p.name.slice(0, 2),
+      icon: payIcon(p.category_name),
       title: p.name,
       sub: p.category_name,
       hint: 'Оплатить',
@@ -155,7 +184,8 @@ export async function buildIndex(user) {
       items.push({
         group: 'Мои данные',
         cat: 'Счета',
-        mark: a.currency,
+        icon: 'wallet',
+        currency: a.currency,
         title: a.title,
         sub: formatIban(a.iban),
         hint: `${formatAmount(a.balance)} ${a.currency}`,
@@ -167,7 +197,7 @@ export async function buildIndex(user) {
     items.push({
       group: 'Мои данные',
       cat: 'Карты',
-      mark: 'Кт',
+      icon: 'card',
       title: `Карта ${c.last4}`,
       sub: `${cardService.SYSTEMS[c.system]}, до ${c.expires}`,
       hint: 'Карты',
