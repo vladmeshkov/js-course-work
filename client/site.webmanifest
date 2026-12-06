@@ -1,0 +1,10 @@
+{
+  "name": "ТалерБанк: интернет-банк",
+  "short_name": "ТалерБанк",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EEF0F3",
+  "theme_color": "#DE5B1C",
+  "icons": [{ "src": "/img/emblem.png", "sizes": "256x256", "type": "image/png" }]
+}

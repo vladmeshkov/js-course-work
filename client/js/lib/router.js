@@ -5,6 +5,7 @@ import { html } from './html.js';
 import { headerHtml, bindHeader, resetSearch } from './layout.js';
 import * as motion from './motion.js';
 import { takeFlash, showAlert, flash } from './ui.js';
+import { metaFor } from '../seo.js';
 
 const routes = [];
 let session = null;
@@ -51,6 +52,7 @@ function allowed(access = 'public') {
 function errorPage(status, message) {
   return {
     title: status === 404 ? 'Страница не найдена' : 'Ошибка',
+    error: true,
     body: html`<section class="tile w720">
       <div class="muted2">${status}</div>
       <h1 class="iban-line">${status === 404 ? 'Такой страницы нет' : status === 403 ? 'Нет доступа' : 'Что-то пошло не так'}</h1>
@@ -84,6 +86,21 @@ export function takeReturn() {
   } catch {
     return null;
   }
+}
+
+/** Заголовок вкладки и метаданные страницы (описание, каноническая ссылка, индексация) после перехода. */
+function applyMeta(pathname, page) {
+  const meta = metaFor(pathname, page.title);
+  const indexable = meta.indexable && !page.error;
+  document.title = meta.fullTitle;
+  const set = (selector, attr, value) => document.head.querySelector(selector)?.setAttribute(attr, value);
+  const url = location.origin + pathname;
+  set('meta[name="description"]', 'content', meta.description);
+  set('meta[name="robots"]', 'content', indexable ? 'index, follow' : 'noindex, nofollow');
+  set('link[rel="canonical"]', 'href', url);
+  set('meta[property="og:title"]', 'content', meta.fullTitle);
+  set('meta[property="og:description"]', 'content', meta.description);
+  set('meta[property="og:url"]', 'content', url);
 }
 
 /** Первый показ после загрузки: фокус остаётся у браузера. */
@@ -141,7 +158,7 @@ async function render() {
   // страница могла сменить состояние сессии (вход, выход, уведомления): шапка рисуется после её загрузки
   const show = () => {
     renderHeader(url.pathname);
-    document.title = `${page.title} · ТалерБанк`;
+    applyMeta(url.pathname, page);
     main.innerHTML = page.body.toString();
     const message = takeFlash();
     if (message) showAlert(main, message.type, message.message);

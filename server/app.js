@@ -7,6 +7,7 @@ import { csrf } from './shared/middleware/csrf.js';
 import { loadUser, enforceStaff2fa } from './shared/middleware/auth.js';
 import { notFound, errorHandler } from './shared/middleware/error-handler.js';
 import routes from './routes.js';
+import { renderShell, robotsTxt, sitemapXml } from './shared/page.js';
 import { config } from './config/index.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,10 +50,17 @@ export function createApp() {
   api.use(notFound);
   app.use('/api', api);
 
-  // страницы приложения: клиентский маршрутизатор разбирает адрес сам
+  // файлы для поисковых систем
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt()));
+  app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(sitemapXml()));
+
+  // страницы приложения: клиентский маршрутизатор разбирает адрес сам, сервер подставляет метаданные страницы
+  const shell = path.join(publicDir, 'index.html');
   app.get(/^\/(?!api(\/|$)).*/, (req, res, next) => {
     if (path.extname(req.path)) return next();
-    res.sendFile(path.join(publicDir, 'index.html'));
+    const { html, indexable } = renderShell(shell, req.path);
+    if (!indexable) res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.type('html').send(html);
   });
 
   app.use(errorHandler);
