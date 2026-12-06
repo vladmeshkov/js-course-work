@@ -4,7 +4,7 @@ import { api } from '../../../lib/api.js';
 import { avatar } from '../../../lib/avatar.js';
 import { icon } from '../../../lib/icons.js';
 import { formatAmount, percent, waiting, dateTime } from '../../../lib/format.js';
-import { riskBadge, ageOf } from '../staff-ui.js';
+import { riskBadge, ageText } from '../staff-ui.js';
 
 const DECIDED = {
   approved: ['одобрена', 'tag--good'],
@@ -18,7 +18,7 @@ function row(a, decided) {
   const [stText, stTone] = DECIDED[a.status] ?? ['', ''];
   return html`<a class="lq-row" href="/staff/loans/${a.id}">
   ${avatar({ login: `c${a.client_id}`, lastName: a.last_name, firstName: a.first_name })}
-  <span class="lq-row__who"><b>${name}</b><small>№ ${a.id} · ${a.product_name} · ${ageOf(a.birth_date)} лет</small></span>
+  <span class="lq-row__who"><b>${name}</b><small>№ ${a.id} · ${a.product_name} · ${ageText(a.birth_date)}</small></span>
   <span class="lq-row__sum"><b>${formatAmount(a.amount)} <small>BYN</small></b><small>${a.term_months} мес., ${percent(a.rate_percent)}%</small></span>
   <span class="lq-row__risk">${riskBadge(a)}<span class="lq-dti" title="Долговая нагрузка"><span class="lq-dti__bar"><span class="lq-dti__fill${a.dti_percent > 35 ? ' lq-dti__fill--hi' : ''}" data-progress="${Math.min(100, Math.round(a.dti_percent * 2.5))}"></span></span>нагрузка ${percent(a.dti_percent)}%</span></span>
   ${

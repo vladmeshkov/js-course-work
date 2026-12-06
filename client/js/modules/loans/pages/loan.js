@@ -40,7 +40,7 @@ ${
       <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="partial">Частично досрочно</button>
       <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="full">Полностью</button>
     </div>
-    <form class="panel form" id="repay-next" data-repay-panel="next" novalidate>
+    <form class="panel form" id="repay-next" data-repay-panel="next" data-confirm="Списать очередной платёж сейчас?" novalidate>
       ${
         next
           ? html`<dl class="facts m0">
@@ -79,6 +79,7 @@ ${
         <div><dt>Основной долг</dt><dd>${formatAmount(quote.principal)}</dd></div>
         <div><dt>Проценты на сегодня</dt><dd>${formatAmount(quote.interest)}</dd></div>
         ${quote.penalty > 0 ? html`<div><dt>Пеня</dt><dd>${formatAmount(quote.penalty)}</dd></div>` : ''}
+        ${quote.refund > 0 ? html`<div><dt>Возврат процентов, оплаченных вперёд</dt><dd>−${formatAmount(quote.refund)}</dd></div>` : ''}
       </dl>
       <p class="repay__effect">Кредит будет закрыт сегодня, дальнейших процентов не будет.</p>
       <div class="amount">${formatAmount(quote.total)} <small>BYN</small></div>

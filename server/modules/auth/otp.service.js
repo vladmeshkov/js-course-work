@@ -1,6 +1,6 @@
 import { query, withTransaction } from '../../db/pool.js';
 import { lookupHash, randomCode } from '../../shared/crypto.js';
-import { AppError } from '../../shared/errors.js';
+import { AppError, ValidationError } from '../../shared/errors.js';
 import * as otpModel from './otp.model.js';
 
 const TTL_MINUTES = 5;
@@ -32,6 +32,9 @@ export async function issue(userId, purpose, db = { query }) {
  * @throws {AppError} если код неверный, просрочен или попытки исчерпаны
  */
 export async function verify(userId, purpose, code) {
+  // опечатка в формате (буквы, не та длина) не тратит попытку
+  if (!/^\d{6}$/.test(String(code ?? '').trim()))
+    throw new ValidationError({ code: 'Код состоит из 6 цифр' }, 'Код состоит из 6 цифр');
   const failure = await withTransaction(async (db) => {
     const row = await otpModel.lockActive(db, userId, purpose);
     if (!row) return new AppError('Код недействителен или истёк. Запросите новый', 400, 'otp_expired');

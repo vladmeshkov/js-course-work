@@ -15,6 +15,7 @@ export default async function page({ params, navigate }) {
 <section class="tile">
   <h1 class="muted2 heading-plain">${account.title}</h1>
   <div class="balance-big">${formatAmount(account.balance)} <small class="muted unit">${account.currency}</small></div>
+  ${account.held > 0 ? html`<p class="muted m0">Доступно ${formatAmount(account.balance - account.held)} ${account.currency}: ${formatAmount(account.held)} зарезервировано под операции на проверке или в обработке</p>` : ''}
   <div class="account__iban iban-line">${formatIban(account.iban)}</div>
   <div class="actions">${['current', 'savings'].includes(account.kind) && account.status !== 'closed' ? html`<a class="btn" href="/accounts/topup?to=${account.id}">Пополнить</a>` : ''}<a class="btn btn--ghost" href="/transfers/new?kind=client&from=${account.id}">Перевести</a><a class="btn btn--ghost" href="/accounts/${account.id}/statement">Выписка</a><a class="link" href="/api/accounts/${account.id}/certificate.pdf">Справка об остатке</a>
     ${closable ? html`<form id="close-form" data-confirm="Закрыть счёт? Открыть его снова будет нельзя."><button class="link-button text-bad" type="submit">Закрыть счёт</button></form>` : ''}</div>

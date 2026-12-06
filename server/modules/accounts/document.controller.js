@@ -55,7 +55,7 @@ export async function statementPdf(req, res) {
     to: req.query.to
   });
   const cur = s.account.currency;
-  const doc = createDocument('Выписка по счёту', `за период с ${s.from} по ${s.to}`);
+  const doc = createDocument('Выписка по счёту', `за период с ${formatDate(s.from)} по ${formatDate(s.to)}`);
   fact(doc, 'Владелец', fullName(s.client));
   fact(doc, 'Номер счёта', formatIban(s.account.iban));
   fact(doc, 'Валюта', cur);
@@ -67,16 +67,19 @@ export async function statementPdf(req, res) {
   table(
     doc,
     [
-      { title: 'Дата', width: 62 },
-      { title: 'Операция', width: 223 },
+      { title: 'Дата', width: 70 },
+      { title: 'Операция', width: 215 },
       { title: 'Сумма', width: 105, align: 'right' },
       { title: 'Остаток', width: 105, align: 'right' }
     ],
-    s.operations.map((o) => [o.date, o.description, formatAmount(o.amount), formatAmount(o.balance)])
+    s.operations.map((o) => [formatDate(o.date), o.description, formatAmount(o.amount), formatAmount(o.balance)])
   );
   if (!s.operations.length)
     doc.moveDown(0.5).font('regular').fontSize(10).text('За выбранный период операций не было.');
-  footer(doc, `Документ сформирован автоматически на банковскую дату ${s.today}. Получатель: ${fullName(s.client)}.`);
+  footer(
+    doc,
+    `Документ сформирован автоматически на банковскую дату ${formatDate(s.today)}. Получатель: ${fullName(s.client)}.`
+  );
   res.type('application/pdf').set('Content-Disposition', `inline; filename="vypiska-${s.to}.pdf"`);
   doc.pipe(res);
   doc.end();
@@ -85,12 +88,12 @@ export async function statementPdf(req, res) {
 export async function certificatePdf(req, res) {
   const c = await statementService.getCertificate(req.user.id, Number(req.params.id));
   const cur = c.account.currency;
-  const doc = createDocument('Справка об остатке на счёте', `по состоянию на ${c.date}`);
+  const doc = createDocument('Справка об остатке на счёте', `по состоянию на ${formatDate(c.date)}`);
   doc
     .font('regular')
     .fontSize(11)
     .text(
-      `Настоящая справка выдана ${fullName(c.client)} в том, что на счёте ${formatIban(c.account.iban)} по состоянию на ${c.date} находятся денежные средства.`
+      `Настоящая справка подтверждает, что на счёте ${formatIban(c.account.iban)}, владелец ${fullName(c.client)}, по состоянию на ${formatDate(c.date)} находятся денежные средства.`
     );
   doc.moveDown(0.8);
   fact(doc, 'Остаток на счёте', money(c.balance, cur));

@@ -5,12 +5,20 @@ import * as accountService from '../accounts/account.service.js';
 import * as transferService from './transfer.service.js';
 
 /** Счёт для экрана: только то, что нужно форме и подтверждению. */
-const accountView = (a) => ({ id: a.id, title: a.title, iban: a.iban, currency: a.currency, balance: a.balance });
+const accountView = (a) => ({
+  id: a.id,
+  title: a.title,
+  iban: a.iban,
+  currency: a.currency,
+  balance: a.balance,
+  held: Number(a.held || 0),
+  status: a.status
+});
 
 /** Данные формы перевода: счета клиента, выбранный вид перевода и счёт списания из ссылки. */
 export async function showForm(req, res) {
-  const client = await accountService.clientOf(req.user.id);
-  const accounts = (await accountService.listForClient(client.id)).map(accountView);
+  // вклад и ссудный счёт в переводах не участвуют, их в списке нет
+  const accounts = (await accountService.operationalAccounts(req.user.id)).map(accountView);
   const kind = req.query.kind === 'own' ? 'own' : 'client';
   res.json({ kind, accounts, fromAccountId: req.query.from ? Number(req.query.from) : null });
 }

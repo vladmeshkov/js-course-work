@@ -49,7 +49,7 @@ export default async function page({ navigate }) {
   <fieldset class="reg-form__part">
     <legend>Доступ в кабинет</legend>
     <div class="form-row form-row--3">
-      ${field('login', 'Логин', { autocomplete: 'username', hint: 'Латиница, цифры, точка, дефис' })}
+      ${field('login', 'Логин', { autocomplete: 'username', hint: 'Латиница, цифры, точка, дефис, подчёркивание' })}
       ${field('password', 'Пароль', { type: 'password', autocomplete: 'new-password', hint: 'От 8 символов, буквы и цифры' })}
       ${field('passwordRepeat', 'Повторите пароль', { type: 'password', autocomplete: 'new-password' })}
     </div>

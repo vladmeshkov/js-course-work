@@ -59,7 +59,10 @@ async function executePayment(db, { client, userId, providerId, fromAccountId, a
     from.currency !== 'BYN' ||
     !['current', 'savings'].includes(from.kind)
   ) {
-    errors.fromAccountId = 'Выберите счёт в BYN';
+    errors.fromAccountId =
+      from?.owner_client_id === client.id && from.status === 'frozen'
+        ? 'Счёт заблокирован банком: списания с него запрещены'
+        : 'Выберите счёт в BYN';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
 

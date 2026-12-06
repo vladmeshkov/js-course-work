@@ -22,7 +22,7 @@ export default async function page({ navigate, refreshSession, session }) {
     <h2 class="ls__title">Вход в интернет-банк</h2>
     <p class="ls__sub">Управляйте своими финансами в любое время и в любом месте</p>
     <label class="ls__label ls__label--login" for="login">Логин</label>
-    <span class="ls__input ls__input--login">${icon('user', 18)}<input id="login" name="login" autocomplete="username" placeholder="admin" required autofocus></span>
+    <span class="ls__input ls__input--login">${icon('user', 18)}<input id="login" name="login" autocomplete="username" placeholder="Ваш логин" required autofocus></span>
     <label class="ls__label ls__label--pass" for="password">Пароль</label>
     <button class="ls__show" type="button" id="pw-toggle" aria-controls="password">Показать</button>
     <span class="ls__input ls__input--pass">${icon('lock', 18)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></span>
@@ -42,6 +42,13 @@ export default async function page({ navigate, refreshSession, session }) {
   </nav>
 </section>`,
     mount(root) {
+      // сообщение с прошлой страницы (например, «заявка принята») переносится в карточку: над ней на широком экране
+      const notice = root.querySelector(':scope > .alert[data-flash]');
+      if (notice) {
+        notice.classList.add('ls__notice');
+        root.querySelector('#login-form').prepend(notice);
+        root.querySelector('#login-form').addEventListener('submit', () => notice.remove(), { once: true });
+      }
       const input = root.querySelector('#password');
       const toggle = root.querySelector('#pw-toggle');
       toggle.addEventListener('click', () => {

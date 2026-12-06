@@ -98,7 +98,8 @@ export async function getWithOperations(userId, accountId) {
   const client = await clientOf(userId);
   const account = await accountModel.findById(accountId);
   if (!account || account.owner_client_id !== client.id) throw new NotFoundError();
-  return { account, operations: await accountModel.operations(account.id) };
+  const held = await accountModel.heldAmount(undefined, account.id);
+  return { account: { ...account, held }, operations: await accountModel.operations(account.id) };
 }
 
 /**

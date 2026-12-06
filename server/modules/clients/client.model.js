@@ -89,3 +89,9 @@ export async function since(clientId) {
   const { rows } = await query('SELECT created_at FROM clients WHERE id = ?', [clientId]);
   return rows[0]?.created_at ?? null;
 }
+
+/** Есть ли клиент с таким телефоном. */
+export async function existsByPhone(phone) {
+  const { rows } = await query('SELECT 1 FROM clients WHERE phone = ? LIMIT 1', [phone]);
+  return rows.length > 0;
+}

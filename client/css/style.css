@@ -878,8 +878,8 @@ html.dark .top-bar__actions .btn--ghost {
   }
   /* шапка телефона: одна строка служебных ссылок, логотип и кнопка в строку, меню прокручивается вбок */
   .util-bar__role,
-  .util-bar__rates,
-  .phone-link,
+  .util-bar__links > .util-bar__rates,
+  .util-bar__links > .phone-link,
   .theme-toggle [data-theme-label] {
     display: none;
   }
@@ -3157,6 +3157,17 @@ body:has(.ls) .guest-strip {
     top: calc(100% + calc(10 * var(--u)));
     width: 100%;
   }
+  /* сообщение с прошлой страницы - над карточкой, где свободно */
+  .ls__notice {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10 * var(--u));
+    width: 100%;
+    margin: 0;
+    padding: calc(7 * var(--u)) calc(14 * var(--u));
+    border-radius: calc(12 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
   .ls__safe {
     left: calc(50vw + (73 - 654.5) * var(--u));
     top: calc(50vh + (680 - 368.5) * var(--u));
@@ -3728,6 +3739,25 @@ a.account {
   flex-direction: column;
   gap: 2px;
 }
+/* узкий экран: сумма уходит под название, номер счёта остаётся в одну-две строки */
+@media (max-width: 640px) {
+  .account--row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .account--row .account__main {
+    flex: 1 1 calc(100% - 120px);
+  }
+  .account--row .amount {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 68px;
+    text-align: left;
+  }
+  .account--row .amount__held {
+    text-align: left;
+  }
+}
 .account__go {
   display: flex;
   color: var(--text-subtle);
@@ -3948,6 +3978,18 @@ fieldset.field > legend {
 }
 .chip--btn {
   background: var(--glass-strong);
+}
+.amount__held {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-subtle);
+  text-align: right;
+}
+.chip--btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 .src-cards {
   display: grid;

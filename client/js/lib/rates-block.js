@@ -46,7 +46,7 @@ export function ratesBlock(rates, { exchange = true } = {}) {
     <div class="conv__foot"><span class="small muted">Обмен между своими счетами в интернет-банке без комиссии</span>${exchange ? html`<a class="btn btn--ghost btn--small" href="/transfers/new?kind=own">Обменять</a>` : ''}</div>
   </div>
   <div class="panel rates">
-    <div class="between"><h2>Курсы на сегодня</h2><span class="muted2 small">${rates[0] ? dmy(rates[0].date) : ''}, Минск</span></div>
+    <div class="between"><h2>Курсы банка</h2><span class="muted2 small">${rates[0] ? `на ${dmy(rates[0].date)}, ` : ''}Минск</span></div>
     <div class="rates__head small muted2"><span>Валюта</span><span>НБ РБ</span><span>Покупаем</span><span>Продаём</span></div>
     ${rates.map(
       (r) => html`<div class="rate-row">

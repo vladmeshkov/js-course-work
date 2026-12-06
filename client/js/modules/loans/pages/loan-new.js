@@ -60,7 +60,7 @@ export default async function page({ query, navigate }) {
       <h2 class="loan__sub">О вас</h2>
       <div class="form-grid">
         <div class="field"><label for="income">Доход в месяц, BYN</label><input id="income" name="income" inputmode="decimal">${errorSlot('income')}</div>
-        <div class="field"><label for="obligations">Платежи по другим кредитам в месяц, BYN</label><input id="obligations" name="obligations" inputmode="decimal" placeholder="0">${errorSlot('obligations')}</div>
+        <div class="field"><label for="obligations">Платежи по кредитам в других банках в месяц, BYN</label><input id="obligations" name="obligations" inputmode="decimal" placeholder="0"><span class="field__hint">Кредиты в нашем банке учитываются автоматически</span>${errorSlot('obligations')}</div>
         <div class="field"><label for="experienceMonths">Стаж на текущем месте, месяцев</label><input id="experienceMonths" name="experienceMonths" type="number" min="0">${errorSlot('experienceMonths')}</div>
         <div class="field"><label for="dependents">Иждивенцев</label><input id="dependents" name="dependents" type="number" min="0" value="0">${errorSlot('dependents')}</div>
       </div>

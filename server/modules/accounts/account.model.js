@@ -19,7 +19,9 @@ export async function insert(db, a) {
 
 export async function listByClient(clientId) {
   const { rows } = await query(
-    `SELECT ${COLUMNS} FROM accounts WHERE owner_client_id = ? AND status <> 'closed' ORDER BY id`,
+    `SELECT ${COLUMNS},
+       (SELECT COALESCE(SUM(h.amount), 0) FROM holds h WHERE h.account_id = accounts.id AND h.status = 'active') AS held
+     FROM accounts WHERE owner_client_id = ? AND status <> 'closed' ORDER BY id`,
     [clientId]
   );
   return rows;
@@ -48,7 +50,7 @@ export async function lockAll(db, ids) {
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-export async function heldAmount(db, accountId) {
+export async function heldAmount(db = { query }, accountId) {
   const { rows } = await db.query(
     "SELECT COALESCE(SUM(amount), 0) AS held FROM holds WHERE account_id = ? AND status = 'active'",
     [accountId]

@@ -1,6 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.js';
+import { formatAmount } from '../../../lib/format.js';
 import { accountOptions } from '../../payments/payments-ui.js';
 import { xferHead } from '../xfer-ui.js';
 
@@ -38,10 +39,10 @@ ${xferHead(
         <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>На счёт</h2><div class="muted2">Свой счёт в ТалерБанке</div></div>
         <div class="xfer__box">
           <label for="toAccountId">Счёт зачисления</label>
-          <select id="toAccountId" name="toAccountId">${accountOptions(accounts, null, { withCurrency: true })}</select>
+          <select id="toAccountId" name="toAccountId">${accountOptions(accounts, null, { withCurrency: true, skip: fromAccountId ?? accounts.find((a) => a.status !== 'frozen')?.id })}</select>
         </div>
         ${errorSlot('toAccountId')}
-        <div class="xfer__hint">Если валюты разные, сумма пересчитается по курсу банка.</div>`
+        <div class="xfer__hint" id="own-preview" aria-live="polite">Если валюты разные, сумма пересчитается по курсу банка.</div>`
           : html`
         <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>На счёт</h2><div class="muted2">Клиента ТалерБанка</div></div>
         <div class="xfer__box">
@@ -65,7 +66,11 @@ ${xferHead(
   </div>
   ${errorSlot('amount')}
   <div class="xfer__foot">
-    <p class="xfer__note">Комиссия и лимит показаны на следующем шаге. Операция подтверждается одноразовым кодом. Если зачисление не удастся, деньги останутся на вашем счёте.</p>
+    <p class="xfer__note">${
+      own
+        ? 'Между своими счетами деньги переводятся сразу, без комиссии и без кода. При разных валютах действует курс банка на момент перевода.'
+        : 'Комиссия и лимит показаны на следующем шаге. Крупный перевод подтверждается одноразовым кодом. Если зачисление не удастся, деньги останутся на вашем счёте.'
+    }</p>
     <button class="btn btn--lg xfer__go" type="submit">Перевести</button>
   </div>
 </form>
@@ -80,6 +85,32 @@ ${xferHead(
       };
       select?.addEventListener('change', sync);
       sync();
+
+      // между своими счетами в разных валютах: сколько зачислится по курсу банка
+      const preview = root.querySelector('#own-preview');
+      const target = root.querySelector('#toAccountId');
+      const amount = root.querySelector('#amount');
+      let ask = 0;
+      const update = async () => {
+        if (!preview) return;
+        const from = select.options[select.selectedIndex]?.dataset.currency;
+        const to = target.options[target.selectedIndex]?.dataset.currency;
+        const n = ++ask;
+        if (!from || !to || from === to || !amount.value.trim()) {
+          preview.textContent =
+            from && to && from !== to
+              ? `Сумма пересчитается из ${from} в ${to} по курсу банка.`
+              : 'Если валюты разные, сумма пересчитается по курсу банка.';
+          return;
+        }
+        const r = await api.get('/rates/convert', { from, to, amount: amount.value }).catch(() => null);
+        if (n !== ask) return;
+        preview.textContent = r?.ok
+          ? `Зачислится ${formatAmount(r.result)} ${to} по курсу банка`
+          : 'Введите сумму, например 150,50';
+      };
+      if (preview)
+        [select, target, amount].forEach((el) => el.addEventListener(el === amount ? 'input' : 'change', update));
 
       bindForm(root.querySelector('#transfer-form'), async (data) => {
         const result = await api.post('/transfers', data);

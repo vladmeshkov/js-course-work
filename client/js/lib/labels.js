@@ -70,6 +70,9 @@ const ACTIONS = {
   'loan.partial': 'Частичное погашение',
   'loan.pay_next': 'Очередной платёж досрочно',
   'loan.payoff': 'Полное погашение',
+  'account.topup': 'Пополнение счёта',
+  'cash.in': 'Взнос наличных',
+  'cash.out': 'Выдача наличных',
   'user.create': 'Создан пользователь',
   'user.block': 'Пользователь заблокирован',
   'user.unblock': 'Пользователь разблокирован',
@@ -81,6 +84,31 @@ const ACTIONS = {
   'backup.restore': 'Восстановление из копии',
   'eod.close_day': 'Закрытие дня'
 };
+
+/** Объекты записей журнала. */
+const ENTITIES = {
+  account: 'Счёт',
+  autopayment: 'Автоплатёж',
+  backup: 'Копия',
+  card: 'Карта',
+  client: 'Клиент',
+  currency: 'Валюта',
+  deposit: 'Вклад',
+  fraud_case: 'Проверка',
+  interbank: 'Межбанк',
+  loan: 'Кредит',
+  loan_application: 'Заявка',
+  payment: 'Платёж',
+  setting: 'Настройка',
+  transfer: 'Перевод',
+  user: 'Пользователь'
+};
+
+/** Подпись объекта журнала: «Заявка № 26». */
+export const entityLabel = (entity) => (Object.hasOwn(ENTITIES, entity) ? ENTITIES[entity] : entity);
+
+/** События журнала для выбора в фильтре: [код, подпись] по алфавиту подписи. */
+export const actionChoices = () => Object.entries(ACTIONS).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
 
 /** Подпись вида документа: «Перевод клиенту банка». */
 export const documentLabel = (type) => (Object.hasOwn(DOCUMENTS, type) ? DOCUMENTS[type] : type);

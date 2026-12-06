@@ -13,9 +13,9 @@ export async function forClient(userId) {
   if (!client) return { client: null };
   const accounts = (await accountModel.listByClient(client.id)).filter((a) => a.kind !== 'loan');
 
-  // «Всего на счетах»: текущие и накопительные, валюты по официальному курсу в BYN
+  // «Всего на счетах»: все показанные рядом счета, включая вклады, валюты по официальному курсу в BYN
   let totalByn = 0;
-  for (const a of accounts.filter((x) => ['current', 'savings'].includes(x.kind))) {
+  for (const a of accounts) {
     totalByn += await ratesService.toBynOfficial(a.currency, a.balance);
   }
 

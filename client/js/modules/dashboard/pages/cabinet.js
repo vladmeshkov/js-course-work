@@ -55,7 +55,7 @@ export default async function page() {
       (a) => html`<a class="account account--row" href="/accounts/${a.id}">
         <span class="op-ico">${icon(KIND_ICON[a.kind] ?? 'wallet')}</span>
         <span class="account__main"><span class="account__title">${a.title}</span><span class="account__iban">${formatIban(a.iban)}</span></span>
-        <span class="amount">${formatAmount(a.balance)} <small>${a.currency}</small></span>
+        <span class="amount">${formatAmount(a.balance)} <small>${a.currency}</small>${a.held > 0 ? html`<small class="amount__held">доступно ${formatAmount(a.balance - a.held)}</small>` : ''}</span>
       </a>`
     )}
     ${accounts.length ? '' : html`<p class="muted m0">Счетов пока нет.</p>`}

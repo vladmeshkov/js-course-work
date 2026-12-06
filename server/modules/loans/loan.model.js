@@ -78,6 +78,18 @@ export async function listDecided(limit = 30) {
 }
 
 /** Кредитная история клиента в банке: заявки по статусам, действующие кредиты, долг и просроченные платежи. */
+/** Ежемесячные платежи клиента по действующим кредитам банка: ближайший неоплаченный платёж каждого кредита. */
+export async function monthlyPaymentsInBank(clientId) {
+  const { rows } = await query(
+    `SELECT COALESCE(SUM(s.principal + s.interest), 0) AS total
+     FROM loans l JOIN loan_schedule s ON s.id = (
+       SELECT s2.id FROM loan_schedule s2 WHERE s2.loan_id = l.id AND s2.status IN ('planned', 'overdue') ORDER BY s2.no LIMIT 1)
+     WHERE l.client_id = ? AND l.status = 'active'`,
+    [clientId]
+  );
+  return Number(rows[0].total);
+}
+
 export async function clientCreditHistory(clientId, exceptApplicationId) {
   const apps = await query(
     'SELECT status, COUNT(*) AS n FROM loan_applications WHERE client_id = ? AND id <> ? GROUP BY status',

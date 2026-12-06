@@ -12,7 +12,7 @@ export default async function page({ params, navigate }) {
     title: 'Досрочное закрытие вклада',
     body: html`<h1>Закрыть вклад досрочно</h1>
 <div class="with-aside">
-<form class="tile form" id="close-form">
+<form class="tile form" id="close-form" data-confirm="Закрыть вклад досрочно? Проценты будут пересчитаны, отменить закрытие нельзя.">
   <p class="muted m0">При досрочном закрытии весь срок пересчитывается по ставке «до востребования» (${percent(d.demand_rate_percent)}%). Излишне начисленные проценты удерживаются.</p>
   <dl class="facts">
     <div><dt>Сумма на вкладе</dt><dd>${formatAmount(d.balance)} ${d.currency}</dd></div>

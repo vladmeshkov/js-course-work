@@ -71,7 +71,10 @@ export async function createTransfer(userId, input) {
     from.currency !== 'BYN' ||
     !['current', 'savings'].includes(from.kind)
   ) {
-    errors.fromAccountId = 'Выберите счёт в BYN';
+    errors.fromAccountId =
+      from?.owner_client_id === client.id && from.status === 'frozen'
+        ? 'Счёт заблокирован банком: списания с него запрещены'
+        : 'Выберите счёт в BYN';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
@@ -212,7 +215,7 @@ export async function processClearing(db, date) {
           const { documentId } = await ledgerService.post(
             {
               type: 'interbank_out',
-              description: `Перевод в ${bank.name}: ${t.counterparty_name}${t.purpose ? '. ' + t.purpose : ''}`,
+              description: `Перевод в другой банк (${bank.name}): ${t.counterparty_name}${t.purpose ? '. ' + t.purpose : ''}`,
               initiatedBy: t.user_id,
               entries
             },
@@ -285,7 +288,7 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
     const { documentId } = await ledgerService.post(
       {
         type: 'interbank_in',
-        description: `Поступление из ${bank.name}: ${String(name).trim()}${purpose ? '. ' + String(purpose).trim() : ''}`,
+        description: `Поступление из другого банка (${bank.name}): ${String(name).trim()}${purpose ? '. ' + String(purpose).trim() : ''}`,
         initiatedBy: operatorId,
         entries: [{ debit: correspondent.id, credit: account.id, amount, currency: 'BYN' }]
       },

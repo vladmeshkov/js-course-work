@@ -72,7 +72,9 @@ export async function showPay(req, res) {
       title: a.title,
       iban: a.iban,
       currency: a.currency,
-      balance: a.balance
+      balance: a.balance,
+      held: Number(a.held || 0),
+      status: a.status
     })),
     history: await paymentService.historyFor(req.user.id, provider.id)
   });

@@ -1,3 +1,4 @@
+import { formatDate } from '../../shared/dates.js';
 import { ValidationError } from '../../shared/errors.js';
 import { XLSX_TYPE } from '../../shared/xlsx.js';
 import * as backupService from './backup.service.js';
@@ -24,7 +25,7 @@ export async function runEod(req, res) {
     days,
     bankDate: result.date,
     balance: await ledgerService.trialBalance(),
-    message: `Операционный день закрыт, новая банковская дата: ${result.date}`
+    message: `Операционный день закрыт, новая банковская дата: ${formatDate(result.date)}`
   });
 }
 

@@ -46,9 +46,9 @@ export async function register(form, ip) {
     phone: f.phone.replace(/[\s()-]/g, '')
   };
   const errors = check(values, {
-    lastName: [rules.required, rules.maxLength(100)],
-    firstName: [rules.required, rules.maxLength(100)],
-    patronymic: [rules.maxLength(100)],
+    lastName: [rules.required, rules.personName, rules.maxLength(100)],
+    firstName: [rules.required, rules.personName, rules.maxLength(100)],
+    patronymic: [rules.personName, rules.maxLength(100)],
     birthDate: [rules.adult],
     phone: [rules.phone],
     email: [rules.email, rules.maxLength(254)],
@@ -64,6 +64,9 @@ export async function register(form, ip) {
   const idHash = lookupHash(values.idNumber);
   if (await clientModel.existsByIdHash(idHash)) {
     throw new ValidationError({ idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' });
+  }
+  if (await clientModel.existsByPhone(values.phone)) {
+    throw new ValidationError({ phone: 'Этот номер телефона уже указан у другого клиента' });
   }
 
   const passwordHash = await bcrypt.hash(values.password, BCRYPT_ROUNDS);

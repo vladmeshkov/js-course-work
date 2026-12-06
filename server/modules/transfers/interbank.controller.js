@@ -8,7 +8,15 @@ import * as interbankService from './interbank.service.js';
 /** Числовой идентификатор из адреса; иначе 404. */
 const idOf = (req) => parseId(req.params.id, 'Перевод не найден');
 
-const accountView = (a) => ({ id: a.id, title: a.title, iban: a.iban, currency: a.currency, balance: a.balance });
+const accountView = (a) => ({
+  id: a.id,
+  title: a.title,
+  iban: a.iban,
+  currency: a.currency,
+  balance: a.balance,
+  held: Number(a.held || 0),
+  status: a.status
+});
 
 /** Перевод для списка клиента: без оценки риска, она внутренняя. */
 const transferView = (t) => ({

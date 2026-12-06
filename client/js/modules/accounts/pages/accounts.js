@@ -24,7 +24,7 @@ export default async function page() {
         <span class="account__title">${a.title}${a.status === 'frozen' ? html` <span class="tag tag--bad">заблокирован</span>` : ''}</span>
         <span class="account__iban">${formatIban(a.iban)}</span>
       </span>
-      <span class="amount">${formatAmount(a.balance)} <small>${a.currency}</small></span>
+      <span class="amount">${formatAmount(a.balance)} <small>${a.currency}</small>${a.held > 0 ? html`<small class="amount__held">доступно ${formatAmount(a.balance - a.held)}</small>` : ''}</span>
       <span class="account__go">${icon('chevron', 20)}</span>
     </a>`
   )}

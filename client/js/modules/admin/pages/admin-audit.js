@@ -2,7 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api, query, ApiError } from '../../../lib/api.js';
 import { showAlert, emptyState } from '../../../lib/ui.js';
 import { stamp, replaceUrl } from '../admin-ui.js';
-import { actionLabel } from '../../../lib/labels.js';
+import { actionLabel, actionChoices, entityLabel } from '../../../lib/labels.js';
 
 const PERIODS = [
   [1, 'Сутки'],
@@ -14,7 +14,7 @@ const PERIODS = [
 const objectLabel = (r) => {
   if (!r.entity) return '';
   const id = String(r.entity_id ?? '');
-  return `${r.entity} ${id.length > 12 ? '…' + id.slice(-6) : id}`;
+  return `${entityLabel(r.entity)} ${id.length > 12 ? '…' + id.slice(-6) : `№ ${id}`}`;
 };
 
 /** Таблица записей журнала: строка раскрывается и показывает адрес и подробности. */
@@ -41,7 +41,7 @@ export default async function page({ query: params }) {
     body: html`<div class="q-head"><div><h1 class="h-ico"><img src="/img/3d/journal.webp" alt="" width="64" height="64">Журнал аудита</h1><div class="muted" id="audit-count">Показано записей: ${rows.length}</div></div><a class="btn btn--ghost" href="/admin/backups">Резервные копии</a></div>
 <form class="panel search" id="audit-filter" role="search">
   <input name="login" value="${filters.login}" placeholder="Пользователь" aria-label="Пользователь">
-  <input name="action" value="${filters.action}" placeholder="Событие, например transfer" aria-label="Событие">
+  <select name="action" aria-label="Событие"><option value="">Любое событие</option>${actionChoices().map(([code, name]) => html`<option value="${code}"${filters.action === code ? ' selected' : ''}>${name}</option>`)}</select>
   <select name="days" aria-label="Период"><option value="">Весь период</option>${PERIODS.map(([d, name]) => html`<option value="${d}"${filters.days === d ? ' selected' : ''}>${name}</option>`)}</select>
   <select name="result" aria-label="Результат"><option value="">Любой результат</option><option value="success"${filters.result === 'success' ? ' selected' : ''}>Успех</option><option value="failure"${filters.result === 'failure' ? ' selected' : ''}>Отказ</option></select>
   <button class="btn" type="submit">Показать</button>

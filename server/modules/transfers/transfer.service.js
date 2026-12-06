@@ -42,7 +42,12 @@ export async function createTransfer(userId, input) {
     from.status !== 'open' ||
     !['current', 'savings'].includes(from.kind)
   ) {
-    throw new ValidationError({ fromAccountId: 'Выберите счёт списания' });
+    throw new ValidationError({
+      fromAccountId:
+        from?.owner_client_id === client.id && from.status === 'frozen'
+          ? 'Счёт заблокирован банком: списания с него запрещены'
+          : 'Выберите счёт списания'
+    });
   }
 
   let to;
@@ -60,7 +65,13 @@ export async function createTransfer(userId, input) {
     if (!to || !['current', 'savings'].includes(to.kind) || to.status === 'closed')
       throw new ValidationError({ toIban: 'Счёт получателя не найден в банке' });
   }
-  if (to.id === from.id) throw new ValidationError({ toAccountId: 'Счета списания и зачисления совпадают' });
+  if (to.id === from.id) {
+    throw new ValidationError(
+      input.kind === 'own'
+        ? { toAccountId: 'Счета списания и зачисления совпадают' }
+        : { toIban: 'Это номер счёта списания. Укажите счёт получателя' }
+    );
+  }
 
   const amountByn = await ratesService.toBynOfficial(from.currency, input.amount);
   // сумма в RUB или CNY меньше копейки в пересчёте не учитывается лимитом и не проходит проверку в базе

@@ -51,7 +51,7 @@ ${
       closed
         ? ''
         : html`<div class="actions">
-      <form id="block-form"><input type="hidden" name="action" value="${active ? 'block' : 'unblock'}">
+      <form id="block-form"${active ? html` data-confirm="Заблокировать карту? Оплаты по ней будут отклоняться до разблокировки."` : ''}><input type="hidden" name="action" value="${active ? 'block' : 'unblock'}">
         ${active ? html`<button class="btn btn--ghost btn--bad" type="submit">Заблокировать</button>` : html`<button class="btn btn--good" type="submit">Разблокировать</button>`}</form>
       <form id="close-form" data-confirm="Закрыть карту? Пользоваться ей будет нельзя, для новой карты нужен новый выпуск."><button class="link-button text-bad" type="submit">Закрыть карту</button></form>
     </div>`

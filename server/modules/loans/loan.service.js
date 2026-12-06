@@ -113,10 +113,12 @@ export async function apply(userId, input) {
     type: input.scheduleType,
     dueDates: dueDatesFrom(today, input.termMonths)
   })[0];
+  // к платежам в других банках из анкеты добавляются платежи по кредитам этого банка: их клиент не указывает
+  const obligations = input.obligations + (await loanModel.monthlyPaymentsInBank(client.id));
   const scoringInput = {
     age: ageOn(client.birth_date, today),
     income: input.income,
-    obligations: input.obligations,
+    obligations,
     newPayment: first.total,
     experienceMonths: input.experienceMonths,
     dependents: input.dependents,
@@ -150,7 +152,7 @@ export async function apply(userId, input) {
       scheduleType: input.scheduleType,
       rate,
       income: input.income,
-      obligations: input.obligations,
+      obligations,
       experienceMonths: input.experienceMonths,
       dependents: input.dependents,
       firstPayment: first.total,
@@ -363,7 +365,21 @@ function quoteFull(loan, schedule, today) {
     today
   );
   const penalty = schedule.filter((r) => r.status === 'overdue').reduce((t, r) => t + r.penalty, 0);
-  return { principal: loan.principal_balance, interest, penalty, total: loan.principal_balance + interest + penalty };
+  // проценты, оплаченные «Очередным платежом» вперёд, за непрошедшие дни возвращаются (уменьшают сумму к оплате)
+  const refund = unusedInterest(loan, schedule, today);
+  const total = loan.principal_balance + interest + penalty - refund;
+  return { principal: loan.principal_balance, interest, penalty, refund, total };
+}
+
+/** Неиспользованная часть процентов оплаченного заранее платежа: пропорционально дням от сегодня до его даты. */
+function unusedInterest(loan, schedule, today) {
+  const lastPaid = String(loan.last_paid_date).slice(0, 10);
+  if (lastPaid <= today) return 0;
+  const i = schedule.findIndex((r) => r.status === 'paid' && String(r.due_date).slice(0, 10) === lastPaid);
+  if (i < 0) return 0;
+  const start = i > 0 ? String(schedule[i - 1].due_date).slice(0, 10) : String(loan.opened_date).slice(0, 10);
+  const period = daysBetween(start, lastPaid);
+  return period > 0 ? Math.round((schedule[i].interest * daysBetween(today, lastPaid)) / period) : 0;
 }
 
 async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
@@ -537,6 +553,8 @@ export async function repayFull(userId, loanId) {
         amount: q.interest + q.penalty,
         currency: 'BYN'
       });
+    if (q.refund > 0)
+      entries.push({ debit: income.id, credit: loan.payout_account_id, amount: q.refund, currency: 'BYN' });
     await ledgerService.post(
       {
         type: 'loan_payoff',
@@ -595,12 +613,10 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       throw new ValidationError({ amount: 'Сумма не меньше остатка долга. Выберите полное погашение' });
 
     const today = await bankDate(db);
-    const accrued = interestForPeriod(
-      loan.principal_balance,
-      Number(loan.rate_percent),
-      String(loan.last_paid_date).slice(0, 10),
-      today
-    );
+    // после «Очередного платежа» проценты оплачены вперёд, по дату того платежа: за этот период не берём их снова
+    const lastPaid = String(loan.last_paid_date).slice(0, 10);
+    const paidThrough = lastPaid > today ? lastPaid : today;
+    const accrued = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), lastPaid, today);
     const income = await ensureInternalAccount(db, 'income', 'BYN');
     const entries = [{ debit: loan.payout_account_id, credit: loan.account_id, amount, currency: 'BYN' }];
     if (accrued > 0)
@@ -630,11 +646,11 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       dueDates: remaining.map((r) => String(r.due_date).slice(0, 10)),
       currentPayment,
       firstNo: remaining[0].no,
-      firstInterest: interestForPeriod(newBalance, Number(loan.rate_percent), today, nextDue)
+      firstInterest: interestForPeriod(newBalance, Number(loan.rate_percent), paidThrough, nextDue)
     });
     await loanModel.deletePlanned(db, loan.id);
     await loanModel.insertInstallments(db, loan.id, rows);
-    await loanModel.updateLoan(db, loan.id, { principal_balance: newBalance, last_paid_date: today });
+    await loanModel.updateLoan(db, loan.id, { principal_balance: newBalance, last_paid_date: paidThrough });
     await notify(
       userId,
       {

@@ -4,7 +4,7 @@ import { bindForm, errorSlot, formError, flash, crumbs } from '../../../lib/ui.j
 import { avatar } from '../../../lib/avatar.js';
 import { icon } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent, waiting, dateTime } from '../../../lib/format.js';
-import { riskOf, ageOf } from '../staff-ui.js';
+import { riskOf, ageText } from '../staff-ui.js';
 
 const SCHEDULE = { annuity: 'аннуитетный', differentiated: 'дифференцированный' };
 const STATUS = {
@@ -97,7 +97,7 @@ export default async function page({ params, navigate }) {
     <div>
       <h1 class="lr-hero__name">${fullName}</h1>
       <div class="lr-hero__meta">
-        <span>${icon('user', 16)}${ageOf(a.birth_date)} лет, ${dmy(a.birth_date)}</span>
+        <span>${icon('user', 16)}${ageText(a.birth_date)}, ${dmy(a.birth_date)}</span>
         <span>${icon('receipt', 16)}заявка № ${a.id} от ${dateTime(a.created_at)}</span>
         ${open ? html`<span>${icon('lock', 16)}ждёт ${waiting(a.created_at)}</span>` : ''}
       </div>
@@ -129,7 +129,7 @@ export default async function page({ params, navigate }) {
       </div>
       <dl class="lr-facts">
         <div><dt>Доход в месяц</dt><dd>${formatAmount(a.income)} BYN</dd></div>
-        <div><dt>Платежи по другим кредитам</dt><dd>${formatAmount(a.obligations)} BYN</dd></div>
+        <div><dt>Платежи по другим кредитам, включая наш банк</dt><dd>${formatAmount(a.obligations)} BYN</dd></div>
         <div><dt>Платёж по новому кредиту</dt><dd>${formatAmount(a.first_payment)} BYN</dd></div>
         <div><dt>Остаётся после платежей</dt><dd class="${left < 0 ? 'text-bad' : ''}">${formatAmount(left)} BYN</dd></div>
         <div><dt>Стаж на текущем месте</dt><dd>${a.experience_months} мес.</dd></div>
@@ -168,8 +168,15 @@ export default async function page({ params, navigate }) {
       const comment = form.querySelector('#comment');
       form.querySelectorAll('[data-reason]').forEach((b) =>
         b.addEventListener('click', () => {
+          // повторное нажатие убирает причину из комментария
           const text = b.dataset.reason;
-          comment.value = comment.value.trim() ? `${comment.value.trim()}. ${text}` : text;
+          const parts = comment.value
+            .split(/\.\s*/)
+            .map((x) => x.trim())
+            .filter(Boolean);
+          const has = parts.includes(text);
+          comment.value = (has ? parts.filter((x) => x !== text) : [...parts, text]).join('. ');
+          b.setAttribute('aria-pressed', String(!has));
           comment.focus();
         })
       );
