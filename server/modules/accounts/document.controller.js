@@ -1,7 +1,6 @@
 import { XLSX_TYPE } from '../../shared/xlsx.js';
 import { sendDownload, sendPdf } from '../../shared/respond.js';
 import * as statementService from './statement.service.js';
-import * as paymentService from '../payments/payment.service.js';
 import * as accountService from './account.service.js';
 import * as view from './document.view.js';
 
@@ -26,9 +25,4 @@ export async function statementPdf(req, res) {
 export async function certificatePdf(req, res) {
   const c = await statementService.getCertificate(req.user.id, Number(req.params.id));
   sendPdf(res, view.certificatePdf(c), `spravka-${c.date}.pdf`);
-}
-
-export async function receiptPdf(req, res) {
-  const r = await paymentService.getReceipt(req.user.id, Number(req.params.id));
-  sendPdf(res, view.receiptPdf(r), `kvitanciya-${r.id}.pdf`);
 }

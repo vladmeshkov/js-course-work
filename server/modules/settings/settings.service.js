@@ -2,8 +2,6 @@ import { withTransaction } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import { amountForInput, decimalComma, parseAmount } from '../../shared/money.js';
 import * as auditService from '../audit/audit.service.js';
-import * as ratesService from '../rates/rates.service.js';
-import * as ratesModel from '../rates/rates.model.js';
 import * as settingsModel from './settings.model.js';
 
 /**
@@ -141,39 +139,4 @@ export async function update(userId, values) {
     }
     return changed;
   });
-}
-
-/** @param {Record<string,{buy:string, sell:string}>} values по валютам */
-export async function updateSpreads(userId, values) {
-  const errors = {};
-  const parsed = [];
-  for (const [currency, v] of Object.entries(values)) {
-    const buy = Number(String(v.buy).replace(',', '.'));
-    const sell = Number(String(v.sell).replace(',', '.'));
-    if (Number.isNaN(buy) || buy < 0 || buy > 20) errors[`${currency}_buy`] = 'От 0 до 20 %';
-    if (Number.isNaN(sell) || sell < 0 || sell > 20) errors[`${currency}_sell`] = 'От 0 до 20 %';
-    parsed.push({ currency, buy, sell });
-  }
-  if (Object.keys(errors).length) throw new ValidationError(errors);
-  await withTransaction(async (db) => {
-    for (const p of parsed) {
-      if (await ratesModel.updateSpread(db, p))
-        await auditService.log(
-          {
-            userId,
-            action: 'rates.spread',
-            entity: 'currency',
-            entityId: p.currency,
-            details: { buy: p.buy, sell: p.sell }
-          },
-          db
-        );
-    }
-  });
-}
-
-export async function refreshFromNbrb(userId) {
-  const source = await ratesService.refreshRates();
-  await auditService.log({ userId, action: 'rates.refresh', details: { source } });
-  return source;
 }

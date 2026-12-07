@@ -1,7 +1,9 @@
 import { query, withTransaction } from '../../db/pool.js';
+import { config } from '../../config/index.js';
 import { lookupHash, randomCode } from '../../shared/crypto.js';
 import { AppError, ValidationError } from '../../shared/errors.js';
 import * as otpModel from './otp.model.js';
+import * as mailService from '../notifications/mail.service.js';
 
 const TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 3;
@@ -23,6 +25,21 @@ export async function issue(userId, purpose, db = { query }) {
     ttlMinutes: TTL_MINUTES
   });
   return code;
+}
+
+/**
+ * Доставка кода подтверждения. Если почта настроена (SMTP_HOST) или это production, код уходит только письмом:
+ * не удалось отправить -> ошибка. Без почты в учебной версии код показывается на странице (demo: true).
+ * @param {number} userId
+ * @param {string} code
+ * @param {string} label для чего код, например «подтверждения перевода»
+ * @returns {Promise<{ sentTo: string | null, demo: boolean }>}
+ */
+export async function deliver(userId, code, label) {
+  if (mailService.enabled() || config.isProd) {
+    return { sentTo: await mailService.sendCode(userId, code, label, { required: true }), demo: false };
+  }
+  return { sentTo: null, demo: true };
 }
 
 /**

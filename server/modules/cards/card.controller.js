@@ -1,3 +1,4 @@
+import { oneOf } from '../../shared/validate.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cardService from './card.service.js';
@@ -31,7 +32,7 @@ export async function show(req, res) {
 }
 
 export async function block(req, res) {
-  const unblock = req.body.action === 'unblock';
+  const unblock = oneOf(req.body.action, ['block', 'unblock'], 'action', 'Неизвестное действие') === 'unblock';
   await cardService.setBlocked(req.user.id, Number(req.params.id), !unblock);
   res.json({ message: unblock ? 'Карта разблокирована' : 'Карта заблокирована' });
 }

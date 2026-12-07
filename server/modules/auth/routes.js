@@ -1,34 +1,13 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import { config } from '../../config/index.js';
 import { requireAuth } from '../../shared/middleware/auth.js';
+import { limiter } from '../../shared/middleware/rate-limit.js';
 import * as auth from './auth.controller.js';
 import * as security from './security.controller.js';
 import * as session from './session.controller.js';
 import * as profile from './profile.controller.js';
-import { AppError } from '../../shared/errors.js';
 
-/** Сессия, вход, регистрация, безопасность (2FA, почта) и уведомления. Подключается под /api. */
+/** Сессия, вход, регистрация, личный кабинет и безопасность (2FA, почта). Подключается под /api. */
 const router = Router();
-
-/**
- * Ограничение частоты запросов с одного адреса. Превышение отдаётся как обычная ошибка API (JSON с текстом
- * на русском), иначе библиотека отвечает английским текстом и интерфейс показывает только «Не удалось выполнить запрос».
- * @param {number} windowMs окно, мс
- * @param {number} limit запросов в окне
- * @param {string} message текст для пользователя
- * @param {{ skip?: () => boolean }} [options]
- */
-export function limiter(windowMs, limit, message, { skip = () => config.isTest } = {}) {
-  return rateLimit({
-    windowMs,
-    limit,
-    skip,
-    standardHeaders: true,
-    legacyHeaders: false,
-    handler: (req, res, next) => next(new AppError(message, 429, 'rate_limited'))
-  });
-}
 
 // ограничение частоты попыток входа с одного адреса
 const loginLimiter = limiter(
@@ -59,6 +38,5 @@ router.get('/security/2fa/setup', requireAuth, security.showSetup);
 router.post('/security/2fa/setup', requireAuth, passwordLimiter, security.confirmSetup);
 router.post('/security/email', requireAuth, security.setEmailNotifications);
 router.post('/security/2fa/disable', requireAuth, passwordLimiter, security.disable);
-router.get('/notifications', requireAuth, security.notifications);
 
 export default router;

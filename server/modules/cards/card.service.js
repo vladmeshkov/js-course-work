@@ -8,6 +8,7 @@ import { luhnCheckDigit } from './luhn.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as cardModel from './card.model.js';
 import * as clientModel from '../clients/client.model.js';
+import * as userModel from '../auth/user.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
@@ -53,8 +54,6 @@ export async function issueCard(userId, { accountId, system, pin }) {
     errors.accountId = 'Выберите счёт для карты';
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if ((await cardModel.listByClient(client.id)).length >= MAX_ACTIVE_CARDS)
-    throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
 
   let number;
   do {
@@ -64,6 +63,10 @@ export async function issueCard(userId, { accountId, system, pin }) {
   const [pinHash, cvvHash] = await Promise.all([bcrypt.hash(pin, 10), bcrypt.hash(cvv, 10)]);
 
   return withTransaction(async (db) => {
+    // число карт считается под блокировкой пользователя: два одновременных выпуска не превысят предел
+    await userModel.lock(db, userId);
+    if ((await cardModel.listByClient(client.id, db)).length >= MAX_ACTIVE_CARDS)
+      throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
     const today = await bankDate(db);
     const expires = addMonths(today, 36).slice(5, 7) + '/' + addMonths(today, 36).slice(2, 4);
     const id = await cardModel.insert(db, {

@@ -1,3 +1,4 @@
+import { oneOf } from '../../shared/validate.js';
 import { formatDate } from '../../shared/dates.js';
 import { ValidationError } from '../../shared/errors.js';
 import { XLSX_TYPE } from '../../shared/xlsx.js';
@@ -27,8 +28,7 @@ export async function eod(req, res) {
 
 /** Закрывает один или несколько дней подряд (для показа). Возвращает итог последнего дня и обновлённые данные страницы. */
 export async function runEod(req, res) {
-  const days = Math.min(Math.max(Number(req.body.days) || 1, 1), 400);
-  const result = await eodService.advanceDays(req.user.id, days);
+  const { days, ...result } = await eodService.advanceDays(req.user.id, req.body.days);
   res.json({
     ...result,
     days,
@@ -50,13 +50,13 @@ export async function saveSpreads(req, res) {
     const m = /^(\w{3})_(buy|sell)$/.exec(key);
     if (m) (values[m[1]] ??= {})[m[2]] = req.body[key];
   }
-  await settingsService.updateSpreads(req.user.id, values);
+  await ratesService.updateSpreads(req.user.id, values);
   res.json({ status: 'ok', message: 'Спред сохранён', spreads: await ratesService.spreads() });
 }
 
 /** Обновление курсов с сайта Нацбанка. Если сайт недоступен, остаются запасные курсы. */
 export async function refreshRates(req, res) {
-  const source = await settingsService.refreshFromNbrb(req.user.id);
+  const source = await ratesService.refreshFromNbrb(req.user.id);
   res.json({
     status: 'ok',
     source,
@@ -86,7 +86,7 @@ export async function users(req, res) {
 
 /** Блокировка и разблокировка: в теле action равно «block» или «unblock». */
 export async function blockUser(req, res) {
-  const unblock = req.body.action === 'unblock';
+  const unblock = oneOf(req.body.action, ['block', 'unblock'], 'action', 'Неизвестное действие') === 'unblock';
   await adminService.setBlocked(req.user.id, Number(req.params.id), !unblock);
   res.json({
     status: 'ok',

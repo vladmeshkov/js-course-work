@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import { config } from '../../config/index.js';
-import { withTransaction } from '../../db/pool.js';
+import { isDuplicate, withTransaction } from '../../db/pool.js';
 import { encrypt, lookupHash } from '../../shared/crypto.js';
 import { AppError, ValidationError } from '../../shared/errors.js';
 import { check, rules, text } from '../../shared/validate.js';
@@ -71,6 +71,7 @@ export async function register(form, ip) {
   }
 
   const passwordHash = await bcrypt.hash(values.password, BCRYPT_ROUNDS);
+  // проверки выше не защищают от двух одновременных анкет: окончательно решают уникальные индексы
   return withTransaction(async (db) => {
     const userId = await userModel.create(db, { login: values.login, passwordHash, roleCode: 'client' });
     const clientId = await clientModel.create(db, {
@@ -87,6 +88,13 @@ export async function register(form, ip) {
     });
     await auditService.log({ userId, action: 'client.register', entity: 'client', entityId: clientId, ip }, db);
     return { userId, clientId };
+  }).catch((error) => {
+    if (!isDuplicate(error)) throw error;
+    throw new ValidationError(
+      /id_number_hash/.test(error.sqlMessage)
+        ? { idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' }
+        : { login: 'Этот логин уже занят' }
+    );
   });
 }
 

@@ -1,6 +1,6 @@
 import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
-import { clearDemoCode, deliverCode, demoCodeFor } from '../../shared/demo-code.js';
+import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js';
 import * as accountService from '../accounts/account.service.js';
 import * as transferService from './transfer.service.js';
 

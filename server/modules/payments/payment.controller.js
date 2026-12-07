@@ -2,6 +2,8 @@ import { NotFoundError, ValidationError } from '../../shared/errors.js';
 import { amountForInput, parseAmount } from '../../shared/money.js';
 import { parseId, text } from '../../shared/validate.js';
 import * as accountService from '../accounts/account.service.js';
+import { sendPdf } from '../../shared/respond.js';
+import { receiptPdf as receiptView } from './receipt.view.js';
 import * as paymentService from './payment.service.js';
 
 /** Платежи и переводы: шаблоны, автоплатежи, последние платежи. */
@@ -119,4 +121,10 @@ export async function createAutopay(req, res) {
 export async function cancelAutopay(req, res) {
   await paymentService.cancelAutopayment(req.user.id, parseId(req.params.id, 'Автоплатёж не найден'));
   res.json({ status: 'ok', message: 'Автоплатёж отключён' });
+}
+
+/** Квитанция об оплате в PDF. */
+export async function receiptPdf(req, res) {
+  const r = await paymentService.getReceipt(req.user.id, Number(req.params.id));
+  sendPdf(res, receiptView(r), `kvitanciya-${r.id}.pdf`);
 }

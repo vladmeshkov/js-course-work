@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { requireClient } from '../../shared/middleware/auth.js';
-import * as documents from '../accounts/document.controller.js';
 import * as payments from './payment.controller.js';
 import { idParam } from '../../shared/validate.js';
 
@@ -18,6 +17,6 @@ router.post('/payments/templates/:id/delete', requireClient, payments.deleteTemp
 router.post('/payments/templates/:id/autopay', requireClient, payments.createAutopay);
 router.post('/payments/autopay/:id/cancel', requireClient, payments.cancelAutopay);
 router.get('/payments/:id/receipt', requireClient, payments.receipt);
-router.get('/payments/:id/receipt.pdf', requireClient, documents.receiptPdf);
+router.get('/payments/:id/receipt.pdf', requireClient, payments.receiptPdf);
 
 export default router;

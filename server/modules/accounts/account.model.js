@@ -17,8 +17,8 @@ export async function insert(db, a) {
   return findById(insertId, db);
 }
 
-export async function listByClient(clientId) {
-  const { rows } = await query(
+export async function listByClient(clientId, db = { query }) {
+  const { rows } = await db.query(
     `SELECT ${COLUMNS},
        (SELECT COALESCE(SUM(h.amount), 0) FROM holds h WHERE h.account_id = accounts.id AND h.status = 'active') AS held
      FROM accounts WHERE owner_client_id = ? AND status <> 'closed' ORDER BY id`,

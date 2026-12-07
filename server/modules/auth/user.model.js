@@ -16,9 +16,18 @@ export async function findByLogin(login) {
   return rows[0];
 }
 
-export async function findById(id) {
-  const { rows } = await query(`${SELECT_USER} WHERE u.id = ?`, [id]);
+/** @param {{query: Function}} [db] в транзакции с FOR UPDATE строка пользователя блокируется */
+export async function findById(id, db = { query }, { lock = false } = {}) {
+  const { rows } = await db.query(`${SELECT_USER} WHERE u.id = ?${lock ? ' FOR UPDATE OF u' : ''}`, [id]);
   return rows[0];
+}
+
+/**
+ * Блокирует строку пользователя до конца транзакции: проверки лимитов одного пользователя
+ * (число счетов, карт) идут по очереди, параллельные запросы их не обходят.
+ */
+export async function lock(db, id) {
+  await db.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [id]);
 }
 
 /**
@@ -59,13 +68,13 @@ export async function registerSuccessfulLogin(id) {
   );
 }
 
-export async function setStatus(id, status) {
-  await query('UPDATE users SET status = ? WHERE id = ?', [status, id]);
+export async function setStatus(id, status, db = { query }) {
+  await db.query('UPDATE users SET status = ? WHERE id = ?', [status, id]);
 }
 
 /** Снимает блокировку администратора и временную блокировку после неудачных входов. */
-export async function unlock(id) {
-  await query("UPDATE users SET status = 'active', failed_attempts = 0, locked_until = NULL WHERE id = ?", [id]);
+export async function unlock(id, db = { query }) {
+  await db.query("UPDATE users SET status = 'active', failed_attempts = 0, locked_until = NULL WHERE id = ?", [id]);
 }
 
 export async function setNotifyEmail(id, value) {
@@ -100,8 +109,8 @@ export async function listRoles() {
   return (await query('SELECT code, name FROM roles ORDER BY id')).rows;
 }
 
-export async function setRole(id, roleCode) {
-  await query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
+export async function setRole(id, roleCode, db = { query }) {
+  await db.query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
 }
 
 /** Дата создания учётной записи. */

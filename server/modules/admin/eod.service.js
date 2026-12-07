@@ -42,10 +42,17 @@ export function closeDay(userId) {
 }
 
 /** Для демонстрации: закрывает подряд несколько дней. */
-export async function advanceDays(userId, days) {
+export const MAX_EOD_DAYS = 400;
+
+/**
+ * Закрывает подряд несколько дней (для показа): от 1 до MAX_EOD_DAYS, нечисловое значение -> один день.
+ * @returns итог последнего дня и число закрытых дней (days)
+ */
+export async function advanceDays(userId, count) {
+  const days = Math.min(Math.max(Math.trunc(Number(count)) || 1, 1), MAX_EOD_DAYS);
   let last;
   for (let i = 0; i < days; i++) last = await closeDay(userId);
-  return last;
+  return { ...last, days };
 }
 
 export { currentBankDate } from '../../shared/bank-date.js';

@@ -1,4 +1,4 @@
-import { BusinessError, NotFoundError } from './errors.js';
+import { BusinessError, NotFoundError, ValidationError } from './errors.js';
 
 /** Простые проверки полей форм. Каждая возвращает текст ошибки или null. */
 
@@ -114,4 +114,18 @@ export function idempotencyKey(scope, actorId, key) {
   if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key))
     throw new BusinessError('Обновите страницу и повторите операцию', 'bad_request_key');
   return `${scope}:${actorId}:${key}`;
+}
+
+/**
+ * Значение из списка допустимых (действие, решение): иначе ошибка 422 с текстом для поля.
+ * @template {string} T
+ * @param {unknown} value
+ * @param {readonly T[]} allowed
+ * @param {string} field имя поля в ответе
+ * @param {string} message текст ошибки
+ * @returns {T}
+ */
+export function oneOf(value, allowed, field, message) {
+  if (!allowed.includes(/** @type {T} */ (value))) throw new ValidationError({ [field]: message });
+  return /** @type {T} */ (value);
 }

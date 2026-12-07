@@ -1,4 +1,5 @@
-import { AppError, ValidationError } from '../../shared/errors.js';
+import { oneOf } from '../../shared/validate.js';
+import { AppError } from '../../shared/errors.js';
 import * as loanService from './loan.service.js';
 
 /** Очередь заявок на ручном рассмотрении. */
@@ -15,9 +16,12 @@ export async function review(req, res) {
 
 /** Решение по заявке: decision «approve» или «reject» (при отказе нужен комментарий). */
 export async function decide(req, res) {
-  const decision = req.body.decision;
-  if (!['approve', 'reject'].includes(decision))
-    throw new ValidationError({ decision: 'Выберите решение: одобрить или отказать' });
+  const decision = oneOf(
+    req.body.decision,
+    ['approve', 'reject'],
+    'decision',
+    'Выберите решение: одобрить или отказать'
+  );
   await loanService.decide(req.user.id, Number(req.params.id), {
     approve: decision === 'approve',
     comment: req.body.comment

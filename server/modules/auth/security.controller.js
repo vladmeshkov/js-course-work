@@ -1,7 +1,6 @@
 import { AppError } from '../../shared/errors.js';
 import * as mailService from '../notifications/mail.service.js';
 import * as authService from './auth.service.js';
-import * as notificationService from '../notifications/notification.service.js';
 import * as twoFactorService from './two-factor.service.js';
 
 /** Страница «Безопасность»: состояние двухфакторной защиты и почты. */
@@ -44,10 +43,4 @@ export async function confirmSetup(req, res) {
 export async function disable(req, res) {
   await twoFactorService.disable(req.user, req.body.password, req.body.code);
   res.json({ status: 'ok', message: 'Двухфакторная защита отключена' });
-}
-
-/** Страница уведомлений (?before=id для продолжения). Показанные отмечаются прочитанными, в ответе прежний статус. */
-export async function notifications(req, res) {
-  const before = Number.parseInt(req.query.before, 10);
-  res.json(await notificationService.page(req.user.id, before > 0 ? before : null));
 }

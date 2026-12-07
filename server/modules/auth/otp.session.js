@@ -1,18 +1,20 @@
-import { config } from '../config/index.js';
-import * as mailService from '../modules/notifications/mail.service.js';
+import * as otpService from './otp.service.js';
+
+/*
+ * Код подтверждения в сессии для учебного режима без почты: сервис доставки (otpService.deliver) решает,
+ * уходит ли код письмом, а этот помощник контроллеров запоминает учебный код в сессии и отдаёт его клиенту
+ * в JSON (demoCode), экран подтверждения показывает его вместо письма.
+ */
 
 /**
- * Отправляет код подтверждения письмом. Если почта настроена (SMTP_HOST), код никогда не попадает в ответ:
- * не удалось отправить -> ошибка. Без почты в учебной версии (не production) код запоминается в сессии
- * и отдаётся клиенту в JSON (demoCode), экран подтверждения показывает его вместо письма.
+ * Отправляет код подтверждения пользователю запроса.
  * @param {import('express').Request} req
  * @param {{ intentId: string | number, code: string, label: string }} input
  * @returns {Promise<{ sentTo: string | null, demoCode: string | null }>}
  */
 export async function deliverCode(req, { intentId, code, label }) {
-  if (mailService.enabled() || config.isProd) {
-    return { sentTo: await mailService.sendCode(req.user.id, code, label, { required: true }), demoCode: null };
-  }
+  const { sentTo, demo } = await otpService.deliver(req.user.id, code, label);
+  if (!demo) return { sentTo, demoCode: null };
   req.session.demoOtp = { intentId: String(intentId), code };
   return { sentTo: null, demoCode: code };
 }

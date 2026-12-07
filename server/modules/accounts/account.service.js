@@ -1,8 +1,9 @@
 import { config } from '../../config/index.js';
-import { withTransaction } from '../../db/pool.js';
+import { isDuplicate, withTransaction } from '../../db/pool.js';
 import { buildIban } from '../../shared/iban.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as clientModel from '../clients/client.model.js';
+import * as userModel from '../auth/user.model.js';
 import * as accountModel from './account.model.js';
 import * as auditService from '../audit/audit.service.js';
 import { isCurrency } from '../../shared/currencies.js';
@@ -27,6 +28,9 @@ const CLIENT_KINDS = {
   current: 'Текущий счёт',
   savings: 'Накопительный счёт'
 };
+const CLIENT_KINDS_LIST = Object.keys(CLIENT_KINDS);
+/** Не больше 10 текущих и накопительных счетов у клиента. */
+const MAX_CLIENT_ACCOUNTS = 10;
 
 /**
  * Открывает счёт клиента.
@@ -61,14 +65,20 @@ export async function ensureInternalAccount(db, purpose, currency) {
   const code = BALANCE_CODES[purpose] ?? (purpose.startsWith('provider_') ? BALANCE_CODES.provider : undefined);
   if (!code) throw new Error(`Неизвестное назначение счёта: ${purpose}`);
   const number = await accountModel.nextNumber(db);
-  return accountModel.insert(db, {
-    iban: buildIban(config.bankCode, code, number),
-    balanceCode: code,
-    kind: 'internal',
-    title: `Внутренний счёт: ${purpose}, ${currency}`,
-    purpose,
-    currency
-  });
+  try {
+    return await accountModel.insert(db, {
+      iban: buildIban(config.bankCode, code, number),
+      balanceCode: code,
+      kind: 'internal',
+      title: `Внутренний счёт: ${purpose}, ${currency}`,
+      purpose,
+      currency
+    });
+  } catch (error) {
+    // счёт одновременно открыла другая операция (первый платёж поставщику): берётся её счёт
+    if (!isDuplicate(error)) throw error;
+    return accountModel.findByPurpose(db, purpose, currency);
+  }
 }
 
 export function listForClient(clientId) {
@@ -158,12 +168,13 @@ export async function openForUser(userId, { kind, currency }) {
   if (!Object.hasOwn(CLIENT_KINDS, String(kind))) errors.kind = 'Выберите вид счёта';
   if (!isCurrency(currency)) errors.currency = 'Выберите валюту';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if (
-    (await accountModel.listByClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind)).length >= 10
-  ) {
-    throw new BusinessError('Достигнуто предельное число счетов');
-  }
-  return withTransaction((db) => openClientAccount(db, { clientId: client.id, kind, currency, userId }));
+  return withTransaction(async (db) => {
+    // счёт считается под блокировкой пользователя: два одновременных запроса не превысят предел
+    await userModel.lock(db, userId);
+    const own = (await accountModel.listByClient(client.id, db)).filter((a) => CLIENT_KINDS_LIST.includes(a.kind));
+    if (own.length >= MAX_CLIENT_ACCOUNTS) throw new BusinessError('Достигнуто предельное число счетов');
+    return openClientAccount(db, { clientId: client.id, kind, currency, userId });
+  });
 }
 
 /** Закрытие счёта: только с нулевым остатком и без привязок (карты, вклады, кредиты, холды). */

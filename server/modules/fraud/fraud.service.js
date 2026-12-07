@@ -2,6 +2,8 @@ import { query, withTransaction } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as clientModel from '../clients/client.model.js';
+// модели переводов здесь напрямую: сервисы переводов сами вызывают антифрод, и обратный импорт их сервисов
+// дал бы цикл. Антифрод меняет у перевода только статус проверки (review -> new/rejected, queued/rejected)
 import * as transferModel from '../transfers/transfer.model.js';
 import * as interbankModel from '../transfers/interbank.model.js';
 import * as holdModel from '../ledger/hold.model.js';

@@ -1,3 +1,4 @@
+import { oneOf } from '../../shared/validate.js';
 import { NotFoundError } from '../../shared/errors.js';
 import * as fraudService from './fraud.service.js';
 import * as transferService from '../transfers/transfer.service.js';
@@ -15,7 +16,9 @@ export async function show(req, res) {
 
 /** Решение по случаю: decision = approve (перевод проводится) или reject (нужен комментарий, деньги разблокируются). */
 export async function decide(req, res) {
-  const approve = req.body.decision === 'approve';
+  const approve =
+    oneOf(req.body.decision, ['approve', 'reject'], 'decision', 'Выберите решение: одобрить или отклонить') ===
+    'approve';
   await transferService.reviewHeldTransfer(req.user.id, Number(req.params.id), { approve, comment: req.body.comment });
   res.json({
     status: 'ok',

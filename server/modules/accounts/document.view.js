@@ -5,7 +5,7 @@ import { createDocument, fact, table, footer } from '../../shared/pdf.js';
 import { buildXlsx } from '../../shared/xlsx.js';
 
 /*
- * Представления документов клиента: выписка (PDF и Excel), справка об остатке, квитанция об оплате.
+ * Представления документов по счёту: выписка (PDF и Excel) и справка об остатке.
  * Получают готовые данные от сервисов и только оформляют их, запросов к базе не делают.
  */
 
@@ -87,19 +87,5 @@ export function certificatePdf(c) {
   fact(doc, 'Из них зарезервировано', money(c.held, cur));
   fact(doc, 'Доступно', money(c.balance - c.held, cur));
   footer(doc, 'Справка сформирована автоматически и действительна на указанную дату.');
-  return doc;
-}
-
-/** Квитанция об оплате услуги. */
-export function receiptPdf(r) {
-  const doc = createDocument(`Квитанция об оплате № ${r.id}`, `от ${String(r.bank_date).slice(0, 10)}`);
-  fact(doc, 'Получатель', r.provider_name);
-  fact(doc, 'Категория', r.category_name);
-  fact(doc, r.requisite_label ?? 'Реквизит', r.requisite);
-  fact(doc, 'Со счёта', formatIban(r.iban));
-  fact(doc, 'Сумма', money(r.amount, 'BYN'));
-  fact(doc, 'Комиссия', money(r.fee, 'BYN'));
-  fact(doc, 'Списано', money(r.amount + r.fee, 'BYN'));
-  footer(doc, 'Платёж проведён в системе ТалерБанк.');
   return doc;
 }

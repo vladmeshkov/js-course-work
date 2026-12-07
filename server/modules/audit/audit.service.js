@@ -17,3 +17,8 @@ export function latest(limit) {
 export function recentForUser(userId, actions, limit) {
   return auditModel.recentForUser(userId, actions, limit);
 }
+
+/** Журнал с фильтрами (рабочее место администратора). */
+export function search(filters, limit) {
+  return auditModel.search(filters, limit);
+}

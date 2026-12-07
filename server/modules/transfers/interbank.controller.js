@@ -1,7 +1,7 @@
 import { AppError, ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { parseId } from '../../shared/validate.js';
-import { clearDemoCode, deliverCode, demoCodeFor } from '../../shared/demo-code.js';
+import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js';
 import * as accountService from '../accounts/account.service.js';
 import * as interbankService from './interbank.service.js';
 

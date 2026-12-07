@@ -1,3 +1,4 @@
+import { oneOf } from '../../shared/validate.js';
 import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
@@ -33,7 +34,10 @@ export async function kycShow(req, res) {
 /** Решение по анкете: decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий). */
 export async function kycDecide(req, res) {
   const id = Number(req.params.id);
-  if (req.body.decision === 'approve') {
+  if (
+    oneOf(req.body.decision, ['approve', 'reject'], 'decision', 'Выберите решение: подтвердить или отклонить') ===
+    'approve'
+  ) {
     await kycService.verifyClient(id, req.user.id);
     return res.json({ status: 'ok', decision: 'approve', message: 'Клиент подтверждён, счёт в BYN открыт' });
   }
@@ -71,7 +75,7 @@ export async function accounts(req, res) {
 
 /** Блокировка (action = freeze, нужно основание reason) и разблокировка (action = unfreeze) счёта. */
 export async function freeze(req, res) {
-  const frozen = req.body.action === 'freeze';
+  const frozen = oneOf(req.body.action, ['freeze', 'unfreeze'], 'action', 'Неизвестное действие') === 'freeze';
   await accountService.setFrozen(req.user.id, Number(req.params.id), frozen, req.body.reason);
   res.json({ status: 'ok', frozen, message: frozen ? 'Счёт заблокирован' : 'Счёт разблокирован' });
 }

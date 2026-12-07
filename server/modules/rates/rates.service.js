@@ -1,8 +1,9 @@
-import { pool } from '../../db/pool.js';
+import { pool, withTransaction } from '../../db/pool.js';
 import { decimalComma, roundMinor } from '../../shared/money.js';
-import { BusinessError } from '../../shared/errors.js';
+import { BusinessError, ValidationError } from '../../shared/errors.js';
 import { FOREIGN as NAMES } from '../../shared/currencies.js';
 import * as ratesModel from './rates.model.js';
+import * as auditService from '../audit/audit.service.js';
 
 const FOREIGN = Object.keys(NAMES);
 
@@ -123,4 +124,43 @@ export async function bankRates() {
     sell: rateText(r.rate * (1 + r.sell_percent / 100)),
     date: String(r.rate_date).slice(0, 10)
   }));
+}
+
+/**
+ * Спред банка по валютам (сотрудник, право на курсы и тарифы).
+ * @param {Record<string,{buy:string, sell:string}>} values по валютам
+ */
+export async function updateSpreads(userId, values) {
+  const errors = {};
+  const parsed = [];
+  for (const [currency, v] of Object.entries(values)) {
+    const buy = Number(String(v.buy).replace(',', '.'));
+    const sell = Number(String(v.sell).replace(',', '.'));
+    if (Number.isNaN(buy) || buy < 0 || buy > 20) errors[`${currency}_buy`] = 'От 0 до 20 %';
+    if (Number.isNaN(sell) || sell < 0 || sell > 20) errors[`${currency}_sell`] = 'От 0 до 20 %';
+    parsed.push({ currency, buy, sell });
+  }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  await withTransaction(async (db) => {
+    for (const p of parsed) {
+      if (await ratesModel.updateSpread(db, p))
+        await auditService.log(
+          {
+            userId,
+            action: 'rates.spread',
+            entity: 'currency',
+            entityId: p.currency,
+            details: { buy: p.buy, sell: p.sell }
+          },
+          db
+        );
+    }
+  });
+}
+
+/** Обновление курсов по команде сотрудника, с записью в журнал аудита. */
+export async function refreshFromNbrb(userId) {
+  const source = await refreshRates();
+  await auditService.log({ userId, action: 'rates.refresh', details: { source } });
+  return source;
 }
