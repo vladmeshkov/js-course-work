@@ -53,7 +53,8 @@ export async function previewSchedule({ productId, amount, termMonths, type }) {
   return { product, rows, startDate: date };
 }
 
-function checkTerms(product, amount, termMonths, type) {
+/** Ошибки условий продукта (сумма, срок, вид платежей) по полям формы. */
+function termsErrors(product, amount, termMonths, type) {
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount < product.min_amount || amount > product.max_amount) {
     errors.amount = `Сумма от ${product.min_amount / 100} до ${product.max_amount / 100} BYN`;
@@ -62,6 +63,11 @@ function checkTerms(product, amount, termMonths, type) {
     errors.termMonths = `Срок от ${product.min_term} до ${product.max_term} месяцев`;
   }
   if (!['annuity', 'differentiated'].includes(type)) errors.scheduleType = 'Выберите вид платежей';
+  return errors;
+}
+
+function checkTerms(product, amount, termMonths, type) {
+  const errors = termsErrors(product, amount, termMonths, type);
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
@@ -83,9 +89,8 @@ export async function apply(userId, input) {
   const client = await verifiedClient(userId);
   const product = await loanModel.findProduct(input.productId);
   if (!product) throw new ValidationError({ productId: 'Выберите кредит' });
-  checkTerms(product, input.amount, input.termMonths, input.scheduleType);
 
-  const errors = {};
+  const errors = termsErrors(product, input.amount, input.termMonths, input.scheduleType);
   if (!Number.isSafeInteger(input.income) || input.income <= 0) errors.income = 'Укажите ежемесячный доход';
   if (!Number.isSafeInteger(input.obligations) || input.obligations < 0)
     errors.obligations = 'Укажите платежи по кредитам или 0';

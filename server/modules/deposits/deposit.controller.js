@@ -1,4 +1,3 @@
-import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as depositService from './deposit.service.js';
@@ -33,7 +32,6 @@ export async function calc(req, res) {
 /** Открытие вклада. Возвращает номер вклада, по нему страница переходит к его карточке. */
 export async function create(req, res) {
   const amount = parseAmount(req.body.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 1000,00' });
   const deposit = await depositService.openDeposit(req.user.id, {
     productId: Number(req.body.productId),
     sourceAccountId: Number(req.body.sourceAccountId),

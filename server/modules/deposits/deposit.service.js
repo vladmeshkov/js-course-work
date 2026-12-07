@@ -34,14 +34,15 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
   const client = await verifiedClient(userId);
   const product = await depositModel.findProduct(productId);
   if (!product) throw new ValidationError({ productId: 'Выберите вклад' });
-  if (!Number.isSafeInteger(amount) || amount < product.min_amount) {
-    throw new ValidationError({ amount: `Минимальная сумма вклада: ${product.min_amount / 100} ${product.currency}` });
-  }
+  const errors = {};
+  if (!Number.isSafeInteger(amount) || amount < product.min_amount)
+    errors.amount = `Минимальная сумма вклада: ${product.min_amount / 100} ${product.currency}`;
   const source = await accountModel.findById(sourceAccountId);
   const sourceError =
     debitAccountError(source, client.id) ??
     (source.currency !== product.currency ? `Для этого вклада нужен счёт в ${product.currency}` : null);
-  if (sourceError) throw new ValidationError({ sourceAccountId: sourceError });
+  if (sourceError) errors.sourceAccountId = sourceError;
+  if (Object.keys(errors).length) throw new ValidationError(errors);
 
   return withTransaction(async (db) => {
     const today = await bankDate(db);

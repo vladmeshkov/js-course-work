@@ -1,4 +1,3 @@
-import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js';
 import * as accountService from '../accounts/account.service.js';
@@ -20,7 +19,6 @@ export async function showForm(req, res) {
 export async function submit(req, res) {
   const kind = req.body.kind === 'own' ? 'own' : 'client';
   const amount = parseAmount(req.body.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,50' });
   const result = await transferService.createTransfer(req.user.id, {
     kind,
     amount,

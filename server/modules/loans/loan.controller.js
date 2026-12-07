@@ -45,22 +45,15 @@ export async function calc(req, res) {
 /** Подача заявки. Скоринг выполняется сразу, в ответе номер заявки и её статус. */
 export async function create(req, res) {
   const b = req.body;
-  const income = parseAmount(b.income);
-  const obligations = b.obligations === '' || b.obligations === undefined ? 0 : parseAmount(b.obligations);
-  const amount = parseAmount(b.amount);
-  const errors = {};
-  if (income === null) errors.income = 'Введите доход, например 1500,00';
-  if (obligations === null) errors.obligations = 'Введите сумму или 0';
-  if (amount === null) errors.amount = 'Введите сумму, например 5000,00';
-  if (Object.keys(errors).length) throw new ValidationError(errors);
+  // суммы разбираются здесь, все поля формы проверяет сервис одним списком ошибок
   const application = await loanService.apply(req.user.id, {
     productId: Number(b.productId),
-    amount,
+    amount: parseAmount(b.amount),
     termMonths: Number(b.termMonths),
     scheduleType: b.scheduleType,
     targetAccountId: Number(b.targetAccountId),
-    income,
-    obligations,
+    income: parseAmount(b.income),
+    obligations: b.obligations === '' || b.obligations === undefined ? 0 : parseAmount(b.obligations),
     experienceMonths: Number(b.experienceMonths),
     dependents: Number(b.dependents || 0)
   });

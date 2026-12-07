@@ -1,4 +1,3 @@
-import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { parseId } from '../../shared/validate.js';
 import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js';
@@ -32,7 +31,6 @@ export async function showForm(req, res) {
 export async function create(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
   const r = await interbankService.createTransfer(req.user.id, {
     fromAccountId: Number(b.fromAccountId),
     iban: b.iban,

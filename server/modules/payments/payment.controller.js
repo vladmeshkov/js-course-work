@@ -1,4 +1,3 @@
-import { ValidationError } from '../../shared/errors.js';
 import { amountForInput, parseAmount } from '../../shared/money.js';
 import { parseId, text } from '../../shared/validate.js';
 import * as accountService from '../accounts/account.service.js';
@@ -58,7 +57,6 @@ export async function showPay(req, res) {
 export async function pay(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 25,40' });
   const payment = await paymentService.pay(req.user.id, {
     providerId: Number(b.providerId),
     fromAccountId: Number(b.fromAccountId),
@@ -82,7 +80,6 @@ export async function deleteTemplate(req, res) {
 
 export async function createAutopay(req, res) {
   const amount = parseAmount(req.body.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму' });
   await paymentService.createAutopayment(req.user.id, {
     templateId: parseId(req.params.id, 'Шаблон не найден'),
     amount,

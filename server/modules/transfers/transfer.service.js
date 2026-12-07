@@ -33,8 +33,9 @@ const verifiedClient = (userId) => requireVerified(userId, 'Операции д�
  */
 export async function createTransfer(userId, input) {
   const client = await verifiedClient(userId);
-  if (!Number.isSafeInteger(input.amount) || input.amount <= 0)
-    throw new ValidationError({ amount: 'Введите сумму больше нуля' });
+  // все поля формы проверяются сразу, клиент получает полный список ошибок
+  const errors = {};
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) errors.amount = 'Введите сумму больше нуля';
 
   const from = await accountModel.findById(input.fromAccountId);
   if (
@@ -43,36 +44,33 @@ export async function createTransfer(userId, input) {
     from.status !== 'open' ||
     !['current', 'savings'].includes(from.kind)
   ) {
-    throw new ValidationError({
-      fromAccountId:
-        from?.owner_client_id === client.id && from.status === 'frozen'
-          ? 'Счёт заблокирован банком: списания с него запрещены'
-          : 'Выберите счёт списания'
-    });
+    errors.fromAccountId =
+      from?.owner_client_id === client.id && from.status === 'frozen'
+        ? 'Счёт заблокирован банком: списания с него запрещены'
+        : 'Выберите счёт списания';
   }
 
-  let to;
+  let to = null;
   if (input.kind === 'own') {
     to = await accountModel.findById(input.toAccountId);
     if (!to || to.owner_client_id !== client.id || to.status === 'closed' || !['current', 'savings'].includes(to.kind))
-      throw new ValidationError({ toAccountId: 'Выберите счёт зачисления' });
+      errors.toAccountId = 'Выберите счёт зачисления';
   } else {
     const iban = String(input.toIban ?? '')
       .replace(/\s/g, '')
       .toUpperCase();
-    if (!isValidIban(iban))
-      throw new ValidationError({ toIban: 'Неверный номер счёта: проверьте символы и контрольные цифры' });
-    to = await accountModel.findByIban(iban);
-    if (!to || !['current', 'savings'].includes(to.kind) || to.status === 'closed')
-      throw new ValidationError({ toIban: 'Счёт получателя не найден в банке' });
+    if (!isValidIban(iban)) errors.toIban = 'Неверный номер счёта: проверьте символы и контрольные цифры';
+    else {
+      to = await accountModel.findByIban(iban);
+      if (!to || !['current', 'savings'].includes(to.kind) || to.status === 'closed')
+        errors.toIban = 'Счёт получателя не найден в банке';
+    }
   }
-  if (to.id === from.id) {
-    throw new ValidationError(
-      input.kind === 'own'
-        ? { toAccountId: 'Счета списания и зачисления совпадают' }
-        : { toIban: 'Это номер счёта списания. Укажите счёт получателя' }
-    );
+  if (!errors.fromAccountId && !errors.toAccountId && !errors.toIban && to.id === from.id) {
+    if (input.kind === 'own') errors.toAccountId = 'Счета списания и зачисления совпадают';
+    else errors.toIban = 'Это номер счёта списания. Укажите счёт получателя';
   }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
 
   const amountByn = await ratesService.toBynOfficial(from.currency, input.amount);
   // сумма в RUB или CNY меньше копейки в пересчёте не учитывается лимитом и не проходит проверку в базе
