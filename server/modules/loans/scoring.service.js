@@ -1,3 +1,4 @@
+import { decimalComma } from '../../shared/money.js';
 import { withTransaction } from '../../db/pool.js';
 import * as scoringModel from './scoring.model.js';
 import { FEATURES, featuresOf, predict, train, evaluate, syntheticHistory } from './regression.js';
@@ -33,7 +34,7 @@ export async function ensureModel() {
   return (await activeModel()) ? null : trainAndActivate();
 }
 
-const pct = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const pct = (v) => decimalComma(Math.round(v * 10) / 10);
 
 /** «1 год», «3 года», «31 год», «25 лет»; дробное число лет - «2,5 года». */
 export function yearsWord(n) {

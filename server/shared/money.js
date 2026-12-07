@@ -52,3 +52,21 @@ export function percentOf(minor, percent) {
   const rounded = Number((value + 500000n) / 1000000n);
   return minor < 0 ? -rounded : rounded;
 }
+
+/**
+ * Число с десятичной запятой без группировки разрядов: «12,5».
+ * @param {number | string} value
+ */
+export const decimalComma = (value) => String(value).replace('.', ',');
+
+/**
+ * Копейки в виде значения поля ввода: «1234,5» (без пробелов, чтобы parseAmount принял его обратно).
+ * @param {number} minor
+ */
+export const amountForInput = (minor) => decimalComma(minor / 100);
+
+/**
+ * Копейки с двумя знаками без группировки: «1234,50» (CSV для Excel).
+ * @param {number} minor
+ */
+export const amountPlain = (minor) => decimalComma((minor / 100).toFixed(2));

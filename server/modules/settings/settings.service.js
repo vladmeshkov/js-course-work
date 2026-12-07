@@ -1,6 +1,6 @@
 import { withTransaction } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
-import { parseAmount } from '../../shared/money.js';
+import { amountForInput, decimalComma, parseAmount } from '../../shared/money.js';
 import * as auditService from '../audit/audit.service.js';
 import * as ratesService from '../rates/rates.service.js';
 import * as ratesModel from '../rates/rates.model.js';
@@ -95,7 +95,7 @@ export async function list() {
   for (const [key, meta] of Object.entries(META)) {
     if (!byKey.has(key)) continue;
     const raw = Number(byKey.get(key));
-    const value = meta.money ? String(raw / 100).replace('.', ',') : String(raw).replace('.', ',');
+    const value = meta.money ? amountForInput(raw) : decimalComma(raw);
     if (!groups.has(meta.group)) groups.set(meta.group, []);
     groups.get(meta.group).push({ key, label: meta.label, unit: meta.unit, value });
   }

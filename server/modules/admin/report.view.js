@@ -1,4 +1,5 @@
 import { formatDate } from '../../shared/dates.js';
+import { amountPlain } from '../../shared/money.js';
 import { buildXlsx } from '../../shared/xlsx.js';
 
 /*
@@ -7,7 +8,7 @@ import { buildXlsx } from '../../shared/xlsx.js';
 
 /** CSV ведомости: разделитель «;», числа с десятичной запятой, чтобы файл открывался в Excel. */
 export function trialCsv(report) {
-  const n = (minor) => (minor / 100).toFixed(2).replace('.', ',');
+  const n = amountPlain;
   const rows = [['Счёт', 'Название', 'Остаток на начало', 'Оборот Дт', 'Оборот Кт', 'Остаток на конец']];
   for (const l of report.lines) rows.push([l.code, l.name, n(l.opening), n(l.debit), n(l.credit), n(l.closing)]);
   rows.push([

@@ -1,3 +1,4 @@
+import { decimalComma } from '../../shared/money.js';
 import { withTransaction } from '../../db/pool.js';
 import { config } from '../../config/index.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
@@ -135,9 +136,9 @@ export async function apply(userId, input) {
   const comment =
     result.decision === 'reject'
       ? result.dti > (await limits()).maxDti
-        ? `Долговая нагрузка ${String(result.dti).replace('.', ',')} % выше допустимой (Инструкция Нацбанка № 149)`
+        ? `Долговая нагрузка ${decimalComma(result.dti)} % выше допустимой (Инструкция Нацбанка № 149)`
         : model
-          ? `Высокая вероятность дефолта по модели: ${String(result.pdPercent).replace('.', ',')} %`
+          ? `Высокая вероятность дефолта по модели: ${decimalComma(result.pdPercent)} %`
           : 'Низкий скоринговый балл'
       : null;
 

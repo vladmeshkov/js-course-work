@@ -1,5 +1,5 @@
 import { pool } from '../../db/pool.js';
-import { roundMinor } from '../../shared/money.js';
+import { decimalComma, roundMinor } from '../../shared/money.js';
 import { BusinessError } from '../../shared/errors.js';
 import { FOREIGN as NAMES } from '../../shared/currencies.js';
 import * as ratesModel from './rates.model.js';
@@ -108,7 +108,7 @@ export async function spreads() {
 }
 
 /** Курс с четырьмя знаками и десятичной запятой. */
-const rateText = (value) => value.toFixed(4).replace('.', ',');
+const rateText = (value) => decimalComma(value.toFixed(4));
 
 /** Курсы банка для блока «Конвертер и курсы»: курс Нацбанка, скорректированный на спред, в порядке FOREIGN. */
 export async function bankRates() {
