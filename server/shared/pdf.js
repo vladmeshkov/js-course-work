@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FONT = path.join(root, 'assets/fonts/DejaVuSans.ttf');
 const FONT_BOLD = path.join(root, 'assets/fonts/DejaVuSans-Bold.ttf');
 const EMBLEM = path.join(root, 'client/img/emblem.png');

@@ -1,15 +1,23 @@
 import { formatDate } from '../../shared/dates.js';
 import { ValidationError } from '../../shared/errors.js';
 import { XLSX_TYPE } from '../../shared/xlsx.js';
+import { sendDownload } from '../../shared/respond.js';
+import { isCurrency } from '../../shared/currencies.js';
 import * as backupService from './backup.service.js';
 import * as reportService from './report.service.js';
+import * as reportView from './report.view.js';
 import * as interbankService from '../transfers/interbank.service.js';
 import * as adminService from './admin.service.js';
 import * as eodService from './eod.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import * as settingsService from '../settings/settings.service.js';
 
-const CURRENCIES = ['BYN', 'USD', 'EUR', 'RUB', 'CNY'];
+/** Параметры ведомости из адреса: период и валюта (неизвестная валюта заменяется на BYN). */
+const trialQuery = (req) => ({
+  from: req.query.from,
+  to: req.query.to,
+  currency: isCurrency(req.query.currency) ? req.query.currency : 'BYN'
+});
 
 /** Операционный день: текущая банковская дата и контроль двойной записи по валютам. */
 export async function eod(req, res) {
@@ -127,34 +135,19 @@ export async function restoreBackup(req, res) {
 
 /** Отчёты: оборотно-сальдовая ведомость за период (ошибка периода даёт 422 с полем from) и показатели портфеля. */
 export async function reports(req, res) {
-  const { from, to } = req.query;
-  const currency = CURRENCIES.includes(req.query.currency) ? req.query.currency : 'BYN';
-  const trial = await reportService.trialBalance({ from, to, currency });
-  res.json({ trial, portfolio: await reportService.portfolio(), currency });
+  const query = trialQuery(req);
+  const trial = await reportService.trialBalance(query);
+  res.json({ trial, portfolio: await reportService.portfolio(), currency: query.currency });
 }
 
 export async function trialCsv(req, res) {
-  const report = await reportService.trialBalance({
-    from: req.query.from,
-    to: req.query.to,
-    currency: req.query.currency
-  });
-  res
-    .type('text/csv; charset=utf-8')
-    .set('Content-Disposition', `attachment; filename="osv-${report.to}.csv"`)
-    .send(reportService.trialBalanceCsv(report));
+  const report = await reportService.trialBalance(trialQuery(req));
+  sendDownload(res, 'text/csv; charset=utf-8', `osv-${report.to}.csv`, reportView.trialCsv(report));
 }
 
 export async function trialXlsx(req, res) {
-  const report = await reportService.trialBalance({
-    from: req.query.from,
-    to: req.query.to,
-    currency: CURRENCIES.includes(req.query.currency) ? req.query.currency : 'BYN'
-  });
-  res
-    .type(XLSX_TYPE)
-    .set('Content-Disposition', `attachment; filename="osv-${report.currency}-${report.to}.xlsx"`)
-    .send(reportService.trialBalanceXlsx(report));
+  const report = await reportService.trialBalance(trialQuery(req));
+  sendDownload(res, XLSX_TYPE, `osv-${report.currency}-${report.to}.xlsx`, reportView.trialXlsx(report));
 }
 
 /** Клиринг: очередь на отправку, пакеты и банки-контрагенты. */
