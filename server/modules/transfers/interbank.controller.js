@@ -49,7 +49,11 @@ export async function create(req, res) {
 /** Данные экрана подтверждения. Если перевод уже не ждёт кода, клиент уходит к списку переводов (status != pending_otp). */
 export async function showConfirm(req, res) {
   const transfer = await interbankService.getForUser(req.user.id, idOf(req));
-  res.json({ transfer: transferView(transfer), demoCode: demoCodeFor(req, transfer.id) });
+  res.json({
+    transfer: transferView(transfer),
+    code: await interbankService.codeStatus(req.user.id, transfer.id),
+    demoCode: demoCodeFor(req, transfer.id)
+  });
 }
 
 export async function confirm(req, res) {

@@ -30,12 +30,14 @@ export function xferHead(mode, title, perks) {
 
 /**
  * Страница подтверждения перевода кодом из письма (перевод клиенту, между своими и в другой банк).
- * @param {{amount:number, currency:string, details:any, demoCode?:string, base:string,
- *   done:(result:any) => string, cancelled:string}} p base - адрес API перевода, done - куда перейти после подтверждения
+ * Под полем кода идёт обратный отсчёт срока действия кода и число оставшихся попыток.
+ * @param {{amount:number, currency:string, details:any, code:{secondsLeft:number, attemptsLeft:number}|null,
+ *   demoCode?:string, base:string, statusUrl:string, done:(result:any) => string, cancelled:string}} p
+ *   base - адрес API перевода, statusUrl - откуда перечитать срок и попытки, done - куда перейти после подтверждения
  * @param {{navigate:Function, refreshSession:Function}} ctx
  */
 export function confirmPage(
-  { amount, currency, details, demoCode, base, done, cancelled },
+  { amount, currency, details, code, demoCode, base, statusUrl, done, cancelled },
   { navigate, refreshSession }
 ) {
   return {
@@ -50,6 +52,7 @@ export function confirmPage(
   <div class="field">
     <label for="code">Код из письма</label>
     <input class="otp-input" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus>
+    <span class="field__hint" id="code-timer" aria-live="polite"></span>
   </div>
   ${demoCodeNote(demoCode)}
   ${formError()}
@@ -60,8 +63,16 @@ export function confirmPage(
 </form>`,
     mount(root) {
       root.querySelector('#code')?.focus();
+      const timer = codeTimer(root, code);
       bindForm(root.querySelector('#confirm-form'), async (data) => {
-        const result = await api.post(`${base}/confirm`, data);
+        let result;
+        try {
+          result = await api.post(`${base}/confirm`, data);
+        } catch (error) {
+          // после неверного кода срок и число попыток перечитываются с сервера
+          if (error instanceof ApiError) timer.update((await api.get(statusUrl).catch(() => ({}))).code ?? null);
+          throw error;
+        }
         await refreshSession();
         flash('success', result.message);
         await navigate(done(result));
@@ -82,4 +93,39 @@ export function confirmPage(
       });
     }
   };
+}
+
+/** «4:05»: минуты и секунды. */
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/**
+ * Обратный отсчёт срока кода под полем ввода. Когда срок истёк или попытки кончились, кнопка «Подтвердить»
+ * отключается и клиенту предлагается отменить перевод и оформить его заново.
+ */
+function codeTimer(root, initial) {
+  const out = root.querySelector('#code-timer');
+  const submit = root.querySelector('#confirm-form button[type="submit"]');
+  let deadline = 0;
+  let attempts = 0;
+  let tick = null;
+  const render = () => {
+    if (!out.isConnected) return clearInterval(tick);
+    const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+    if (!left || attempts <= 0) {
+      clearInterval(tick);
+      submit.disabled = true;
+      out.textContent = 'Код больше не действует. Отмените перевод и оформите его заново.';
+      return;
+    }
+    out.textContent = `Код действует ещё ${clock(left)}, осталось попыток: ${attempts}`;
+  };
+  const update = (status) => {
+    clearInterval(tick);
+    deadline = status ? Date.now() + status.secondsLeft * 1000 : 0;
+    attempts = status ? status.attemptsLeft : 0;
+    render();
+    if (deadline) tick = setInterval(render, 1000);
+  };
+  update(initial);
+  return { update };
 }

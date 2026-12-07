@@ -27,6 +27,17 @@ export async function lockActive(db, userId, purpose) {
   return rows[0];
 }
 
+/** Срок и попытки действующего кода операции (без блокировки, для показа клиенту). */
+export async function findActive(db, userId, purpose) {
+  const { rows } = await db.query(
+    `SELECT attempts, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(3), expires_at) AS seconds_left FROM otp_codes
+     WHERE user_id = ? AND purpose = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
+     ORDER BY id DESC LIMIT 1`,
+    [userId, purpose]
+  );
+  return rows[0];
+}
+
 /** Неверная попытка: счётчик растёт, код гасится, если попыток больше не осталось. */
 export async function registerAttempt(db, id, attempts, exhausted) {
   await db.query('UPDATE otp_codes SET used_at = IF(?, UTC_TIMESTAMP(3), NULL), attempts = ? WHERE id = ?', [

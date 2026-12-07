@@ -152,6 +152,9 @@ export async function checkDailyLimit(userId, amountByn, db = pool) {
 }
 
 /** Заявка на перевод пользователя со счетами списания и зачисления (для экрана подтверждения). */
+/** Срок и оставшиеся попытки кода подтверждения перевода (для экрана подтверждения). */
+export const codeStatus = (userId, intentId) => otpService.codeStatus(userId, `transfer:${intentId}`);
+
 export async function getIntent(userId, intentId) {
   const intent = await transferModel.findIntent(intentId, userId);
   if (!intent) throw new NotFoundError('Перевод не найден');

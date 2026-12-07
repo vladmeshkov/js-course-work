@@ -109,6 +109,9 @@ export async function getForUser(userId, id) {
   return transfer;
 }
 
+/** Срок и оставшиеся попытки кода подтверждения перевода в другой банк. */
+export const codeStatus = (userId, id) => otpService.codeStatus(userId, `interbank:${id}`);
+
 /** Подтверждение кодом: деньги резервируются, платёж встаёт в очередь клиринга. */
 export async function confirm(userId, id, code) {
   const transfer = await findForUser(userId, id);

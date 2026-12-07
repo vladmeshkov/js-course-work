@@ -28,6 +28,15 @@ export async function issue(userId, purpose, db = { query }) {
 }
 
 /**
+ * Сколько ещё действует код операции и сколько попыток ввода осталось; null, если действующего кода нет.
+ * @returns {Promise<{secondsLeft:number, attemptsLeft:number} | null>}
+ */
+export async function codeStatus(userId, purpose, db = { query }) {
+  const row = await otpModel.findActive(db, userId, purpose);
+  return row ? { secondsLeft: Number(row.seconds_left), attemptsLeft: MAX_ATTEMPTS - row.attempts } : null;
+}
+
+/**
  * Доставка кода подтверждения. Если почта настроена (SMTP_HOST) или это production, код уходит только письмом:
  * не удалось отправить -> ошибка. Без почты в учебной версии код показывается на странице (demo: true).
  * @param {number} userId

@@ -59,6 +59,7 @@ export async function showConfirm(req, res) {
     },
     from: { id: from.id, iban: from.iban, currency: from.currency },
     to: { id: to.id, iban: to.iban, currency: to.currency },
+    code: await transferService.codeStatus(req.user.id, intent.id),
     demoCode: demoCodeFor(req, intent.id)
   });
 }
