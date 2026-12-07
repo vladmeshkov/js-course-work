@@ -10,7 +10,7 @@ export async function index(req, res) {
 
 /** Данные формы выпуска: счета, к которым можно привязать карту, и платёжные системы. */
 export async function showNew(req, res) {
-  const accounts = await accountService.operationalAccounts(req.user.id);
+  const accounts = await accountService.formAccounts(req.user.id);
   res.json({ accounts, systems: cardService.SYSTEMS });
 }
 

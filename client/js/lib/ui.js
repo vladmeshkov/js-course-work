@@ -13,12 +13,12 @@ export function formError() {
   return html`<div class="alert alert--error" role="alert" data-form-error hidden></div>`;
 }
 
-/** Хлебные крошки: crumbs([['Главная', '/cabinet'], ['Платежи', '/payments'], 'Перевод']). Последний элемент без ссылки. */
 /** Пустое состояние: объёмный значок и короткий текст вместо пустого списка. */
 export function emptyState(icon, text) {
   return html`<div class="empty"><img class="empty__img" src="/img/3d/${icon}.webp" alt="" width="120" height="120" loading="lazy"><p class="empty__text">${text}</p></div>`;
 }
 
+/** Хлебные крошки: crumbs([['Главная', '/cabinet'], ['Платежи', '/payments'], 'Перевод']). Последний элемент без ссылки. */
 export function crumbs(items) {
   return html`<nav class="crumbs" aria-label="Навигационная цепочка">${items.map((item, i) => [
     i ? html` &nbsp;›&nbsp; ` : '',

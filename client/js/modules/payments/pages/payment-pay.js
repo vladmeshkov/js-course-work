@@ -2,7 +2,8 @@ import { html } from '../../../lib/html.js';
 import { api, requestKey } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError } from '../../../lib/ui.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
-import { accountOptions, feeNote } from '../payments-ui.js';
+import { feeNote } from '../payments-ui.js';
+import { accountOptions } from '../../../lib/account-ui.js';
 
 export default async function page({ params, query, navigate, refreshSession }) {
   const { provider, icon, form, accounts, history } = await api.get(`/payments/pay/${params.providerId}`, {

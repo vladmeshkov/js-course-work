@@ -2,7 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api, ApiError } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError, showAlert } from '../../../lib/ui.js';
 import { formatAmount } from '../../../lib/format.js';
-import { accountOptions } from '../../payments/payments-ui.js';
+import { accountOptions } from '../../../lib/account-ui.js';
 import { xferHead } from '../xfer-ui.js';
 
 const STATUS_NAMES = {

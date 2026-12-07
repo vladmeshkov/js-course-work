@@ -1,7 +1,7 @@
 import { html } from '../../../lib/html.js';
+import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError } from '../../../lib/ui.js';
-import { formatAmount } from '../../../lib/format.js';
 import { keepSecret } from '../card-secret.js';
 import { asideCard } from '../../../lib/aside.js';
 
@@ -19,7 +19,7 @@ export default async function page({ navigate }) {
     <select id="system" name="system">${Object.entries(systems).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
     ${errorSlot('system')}</div>
   <div class="field"><label for="accountId">Привязать к счёту</label>
-    <select id="accountId" name="accountId">${accounts.map((a) => html`<option value="${a.id}">${a.title}, ${formatAmount(a.balance)} ${a.currency}</option>`)}</select>
+    <select id="accountId" name="accountId">${accountOptions(accounts, null)}</select>
     ${errorSlot('accountId')}</div>
   <div class="field"><label for="pin">PIN-код (4 цифры)</label>
     <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">${errorSlot('pin')}</div>

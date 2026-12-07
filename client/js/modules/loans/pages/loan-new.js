@@ -1,4 +1,5 @@
 import { html } from '../../../lib/html.js';
+import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
 import { crumbs, bindForm, errorSlot, formError } from '../../../lib/ui.js';
 import { formatAmount, dmy, percent, EMPTY } from '../../../lib/format.js';
@@ -55,7 +56,7 @@ export default async function page({ query, navigate }) {
           </div>
         </fieldset>
         <div class="field"><label for="targetAccountId">Зачислить на счёт</label>
-          <select id="targetAccountId" name="targetAccountId">${accounts.map((a) => html`<option value="${a.id}">${a.title}, ${formatAmount(a.balance)} BYN</option>`)}</select>${errorSlot('targetAccountId')}</div>
+          <select id="targetAccountId" name="targetAccountId">${accountOptions(accounts, null)}</select>${errorSlot('targetAccountId')}</div>
       </div>
       <h2 class="loan__sub">О вас</h2>
       <div class="form-grid">

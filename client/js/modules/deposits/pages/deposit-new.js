@@ -1,4 +1,5 @@
 import { html } from '../../../lib/html.js';
+import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
 import { crumbs, bindForm, errorSlot, formError, flash } from '../../../lib/ui.js';
 import { formatAmount, percent } from '../../../lib/format.js';
@@ -33,7 +34,7 @@ export default async function page({ query, navigate }) {
       <div class="field">
         <label for="sourceAccountId">Списать со счёта</label>
         <select id="sourceAccountId" name="sourceAccountId">
-          ${accounts.map((a) => html`<option value="${a.id}">${a.title}, ${formatAmount(a.balance)} ${a.currency}</option>`)}
+          ${accountOptions(accounts, null)}
         </select>
         ${!accounts.length ? html`<span class="field__hint">Нет счёта в валюте ${product.currency}. Сначала откройте такой счёт.</span>` : ''}
         ${errorSlot('sourceAccountId')}
