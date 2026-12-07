@@ -44,15 +44,15 @@ export const rules = {
   }
 };
 
+/** Строковое значение поля формы: массивы и объекты (подделанный JSON) превращаются в пустую строку. */
+export const text = (v) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+
 /**
  * Прогоняет значения через правила.
  * @param {Record<string, any>} values
  * @param {Record<string, Array<(v:any)=>string|null>>} schema
  * @returns {Record<string, string>} ошибки по полям (пусто, если всё верно)
  */
-/** Строковое значение поля формы: массивы и объекты (подделанный JSON) превращаются в пустую строку. */
-export const text = (v) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
-
 export function check(values, schema) {
   const errors = {};
   for (const [field, list] of Object.entries(schema)) {

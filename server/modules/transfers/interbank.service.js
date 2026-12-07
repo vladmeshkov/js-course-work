@@ -5,7 +5,7 @@ import { idempotencyKey, text } from '../../shared/validate.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as settingsModel from '../settings/settings.model.js';
-import { ensureInternalAccount } from '../accounts/account.service.js';
+import { debitAccountError, ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { notify, notifyAccountOwner, money } from '../notifications/notification.service.js';
@@ -65,18 +65,8 @@ export async function createTransfer(userId, input) {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) errors.amount = 'Введите сумму больше нуля';
   else if (input.amount > max) errors.amount = `Не больше ${max / 100} BYN за один перевод`;
   const from = await accountModel.findById(input.fromAccountId);
-  if (
-    !from ||
-    from.owner_client_id !== client.id ||
-    from.status !== 'open' ||
-    from.currency !== 'BYN' ||
-    !['current', 'savings'].includes(from.kind)
-  ) {
-    errors.fromAccountId =
-      from?.owner_client_id === client.id && from.status === 'frozen'
-        ? 'Счёт заблокирован банком: списания с него запрещены'
-        : 'Выберите счёт в BYN';
-  }
+  const fromError = debitAccountError(from, client.id, { currency: 'BYN' });
+  if (fromError) errors.fromAccountId = fromError;
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
   const fee = await feeFor(input.amount);

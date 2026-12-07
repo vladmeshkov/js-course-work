@@ -4,6 +4,7 @@ import { buildIban } from '../../shared/iban.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as clientModel from '../clients/client.model.js';
 import * as userModel from '../auth/user.model.js';
+import { clientOf } from '../clients/client.service.js';
 import * as accountModel from './account.model.js';
 import * as auditService from '../audit/audit.service.js';
 import { isCurrency } from '../../shared/currencies.js';
@@ -22,6 +23,21 @@ export const BALANCE_CODES = {
   conversion: '1210',
   capital: '5000',
   provider: '3300'
+};
+
+/** Названия балансовых счетов для отчётов (оборотно-сальдовая ведомость). */
+export const BALANCE_NAMES = {
+  [BALANCE_CODES.cash]: 'Касса',
+  [BALANCE_CODES.correspondent]: 'Корреспондентский счёт, расчёты по картам',
+  [BALANCE_CODES.conversion]: 'Счета конвертации',
+  [BALANCE_CODES.loan]: 'Ссудные счета (кредиты клиентов)',
+  [BALANCE_CODES.current]: 'Текущие счета физических лиц',
+  [BALANCE_CODES.savings]: 'Накопительные счета',
+  [BALANCE_CODES.deposit]: 'Вклады физических лиц',
+  [BALANCE_CODES.provider]: 'Расчёты с поставщиками услуг',
+  [BALANCE_CODES.capital]: 'Уставный фонд',
+  [BALANCE_CODES.income]: 'Доходы банка',
+  [BALANCE_CODES.expense]: 'Расходы банка (проценты по вкладам)'
 };
 
 const CLIENT_KINDS = {
@@ -56,6 +72,42 @@ export async function openClientAccount(db, { clientId, kind, currency, userId }
 }
 
 /**
+ * Проверка счёта списания клиента: его собственный текущий или накопительный счёт, открыт, в нужной валюте.
+ * Заблокированный банком счёт получает отдельный текст.
+ * @param {{owner_client_id:number, status:string, currency:string, kind:string} | undefined} account
+ * @param {number} clientId
+ * @param {{ currency?: string, message?: string }} [options] message - текст, когда счёт не подходит
+ * @returns {string | null} текст ошибки для поля формы или null
+ */
+export function debitAccountError(account, clientId, { currency, message } = {}) {
+  const fallback = message ?? (currency ? `Выберите счёт в ${currency}` : 'Выберите счёт списания');
+  if (!account || account.owner_client_id !== clientId || !CLIENT_KINDS_LIST.includes(account.kind)) return fallback;
+  if (account.status === 'frozen') return 'Счёт заблокирован банком: списания с него запрещены';
+  if (account.status !== 'open' || (currency && account.currency !== currency)) return fallback;
+  return null;
+}
+
+/**
+ * Открывает счёт продукта клиента (вклад, ссудный счёт): номер по балансовому счёту вида, без записи в журнал
+ * (её делает операция продукта).
+ * @param {import('../../db/pool.js').Db} db
+ * @param {{clientId:number, kind:'deposit'|'loan', title:string, currency:string}} p
+ */
+export async function openProductAccount(db, { clientId, kind, title, currency }) {
+  const code = BALANCE_CODES[kind];
+  if (!code || CLIENT_KINDS_LIST.includes(kind)) throw new Error(`Неизвестный вид счёта продукта: ${kind}`);
+  const number = await accountModel.nextNumber(db);
+  return accountModel.insert(db, {
+    iban: buildIban(config.bankCode, code, number),
+    ownerClientId: clientId,
+    balanceCode: code,
+    kind,
+    title,
+    currency
+  });
+}
+
+/**
  * Открывает внутренний счёт банка (касса, доходы, расходы) для валюты.
  * Если такой счёт уже есть, возвращает его.
  */
@@ -85,12 +137,7 @@ export function listForClient(clientId) {
   return accountModel.listByClient(clientId);
 }
 
-/** Анкета клиента пользователя. Без анкеты (сотрудник, ошибка данных) ответ 404. */
-export async function clientOf(userId) {
-  const client = await clientModel.findByUserId(userId);
-  if (!client) throw new NotFoundError('Клиент не найден');
-  return client;
-}
+export { clientOf };
 
 /**
  * Счета пользователя, с которых можно платить и переводить: текущие и накопительные, при необходимости в одной валюте.
@@ -102,6 +149,23 @@ export async function operationalAccounts(userId, { currency } = {}) {
   return (await listForClient(client.id)).filter(
     (a) => ['current', 'savings'].includes(a.kind) && (!currency || a.currency === currency)
   );
+}
+
+/**
+ * Счета для выбора в формах (откуда списать, куда зачислить): только поля, нужные странице.
+ * @param {number} userId
+ * @param {{currency?: string}} [filter]
+ */
+export async function formAccounts(userId, filter) {
+  return (await operationalAccounts(userId, filter)).map((a) => ({
+    id: a.id,
+    title: a.title,
+    iban: a.iban,
+    currency: a.currency,
+    balance: a.balance,
+    held: Number(a.held || 0),
+    status: a.status
+  }));
 }
 
 /** Счёт клиента с последними операциями. Чужой счёт выглядит как несуществующий. */

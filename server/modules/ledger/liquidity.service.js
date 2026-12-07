@@ -4,6 +4,7 @@ import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as ratesService from '../rates/rates.service.js';
 import * as settingsModel from '../settings/settings.model.js';
+import { FOREIGN as FOREIGN_CURRENCIES } from '../../shared/currencies.js';
 import { post } from './ledger.service.js';
 
 /*
@@ -18,7 +19,7 @@ import { post } from './ledger.service.js';
  * Касса и корсчёт не могут уйти в минус по смыслу (выдать больше, чем есть): проверку делает ledger.post.
  */
 
-const FOREIGN = ['USD', 'EUR', 'RUB', 'CNY'];
+const FOREIGN = Object.keys(FOREIGN_CURRENCIES);
 
 /** Стартовые средства банка, копейки: уставный фонд, покупка валюты, наличные в кассе. */
 export const START = {

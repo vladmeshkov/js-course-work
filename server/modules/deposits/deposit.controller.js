@@ -17,13 +17,7 @@ export async function index(req, res) {
 export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
   const product = await depositService.productForForm(Number(req.query.product) || null);
-  const accounts = (await accountService.operationalAccounts(req.user.id, { currency: product.currency })).map((a) => ({
-    id: a.id,
-    title: a.title,
-    iban: a.iban,
-    balance: a.balance,
-    currency: a.currency
-  }));
+  const accounts = await accountService.formAccounts(req.user.id, { currency: product.currency });
   const products = (await depositService.listProducts()).filter((p) => p.currency === product.currency);
   res.json({ product, products, accounts });
 }

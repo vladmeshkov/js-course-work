@@ -6,6 +6,19 @@ export async function getNumber(key, db = { query }) {
   return Number(rows[0].value);
 }
 
+/**
+ * Несколько числовых настроек одним запросом.
+ * @param {string[]} keys
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function getNumbers(keys, db = { query }) {
+  const { rows } = await db.query(`SELECT \`key\`, value FROM settings WHERE \`key\` IN (?)`, [keys]);
+  const values = Object.fromEntries(rows.map((r) => [r.key, Number(r.value)]));
+  const missing = keys.find((k) => !(k in values));
+  if (missing) throw new Error(`Нет настройки ${missing}`);
+  return values;
+}
+
 export async function set(key, value, db = { query }) {
   await db.query('UPDATE settings SET value = ?, updated_at = UTC_TIMESTAMP(3) WHERE `key` = ?', [String(value), key]);
 }

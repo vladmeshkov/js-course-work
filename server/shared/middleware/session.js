@@ -2,7 +2,7 @@ import session from 'express-session';
 import { config } from '../../config/index.js';
 import { pool } from '../../db/pool.js';
 
-const MAX_AGE_MS = 1000 * 60 * 60 * 8;
+const MAX_AGE_MS = config.session.absoluteMs;
 
 /** Хранилище сессий express-session в таблице sessions базы данных. */
 class MysqlStore extends session.Store {

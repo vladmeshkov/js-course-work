@@ -1,5 +1,12 @@
-import { BusinessError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError } from '../../shared/errors.js';
 import * as clientModel from './client.model.js';
+
+/** Анкета клиента пользователя. Без анкеты (сотрудник, ошибка данных) ответ 404. */
+export async function clientOf(userId) {
+  const client = await clientModel.findByUserId(userId);
+  if (!client) throw new NotFoundError('Клиент не найден');
+  return client;
+}
 
 /**
  * Клиент пользователя, анкету которого подтвердил сотрудник банка. Банковские продукты доступны только ему.

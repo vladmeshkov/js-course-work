@@ -1,3 +1,4 @@
+import { config } from '../../config/index.js';
 import { withTransaction, isDuplicate } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import { check, rules, text } from '../../shared/validate.js';
@@ -68,7 +69,7 @@ export async function changePassword(user, form, ip) {
       {
         type: 'security',
         title: 'Пароль изменён',
-        body: 'Если это были не вы, срочно обратитесь в банк по номеру 147.',
+        body: `Если это были не вы, срочно обратитесь в банк по номеру ${config.bankPhone}.`,
         link: '/profile'
       },
       db
@@ -128,7 +129,7 @@ export async function changeLogin(user, form, ip) {
         {
           type: 'security',
           title: 'Логин изменён',
-          body: `Теперь для входа используйте логин ${login}. Если это были не вы, обратитесь в банк по номеру 147.`,
+          body: `Теперь для входа используйте логин ${login}. Если это были не вы, обратитесь в банк по номеру ${config.bankPhone}.`,
           link: '/profile'
         },
         db

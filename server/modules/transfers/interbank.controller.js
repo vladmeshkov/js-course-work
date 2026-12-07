@@ -8,16 +8,6 @@ import * as interbankService from './interbank.service.js';
 /** Числовой идентификатор из адреса; иначе 404. */
 const idOf = (req) => parseId(req.params.id, 'Перевод не найден');
 
-const accountView = (a) => ({
-  id: a.id,
-  title: a.title,
-  iban: a.iban,
-  currency: a.currency,
-  balance: a.balance,
-  held: Number(a.held || 0),
-  status: a.status
-});
-
 /** Перевод для списка клиента: без оценки риска, она внутренняя. */
 const transferView = (t) => ({
   id: t.id,
@@ -32,9 +22,8 @@ const transferView = (t) => ({
 
 /** Данные формы: счета в BYN, банки клиринга и история переводов. */
 export async function showForm(req, res) {
-  const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
-    accounts: accounts.map(accountView),
+    accounts: await accountService.formAccounts(req.user.id, { currency: 'BYN' }),
     banks: (await interbankService.banks()).map((b) => ({ code: b.code, name: b.name, active: Boolean(b.active) })),
     history: (await interbankService.listForUser(req.user.id)).map(transferView)
   });

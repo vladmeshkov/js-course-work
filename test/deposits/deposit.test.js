@@ -2,12 +2,8 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { pool, withTransaction } from '../../server/db/pool.js';
 import { addMonths } from '../../server/shared/dates.js';
 import { interestForPeriod } from '../../server/shared/interest.js';
-import {
-  openDeposit,
-  processDeposits,
-  closeEarly,
-  earlyCloseQuote
-} from '../../server/modules/deposits/deposit.service.js';
+import { openDeposit, closeEarly, earlyCloseQuote } from '../../server/modules/deposits/deposit.service.js';
+import { processDeposits } from '../../server/modules/deposits/deposit-servicing.service.js';
 import { createClientWithAccount, getAccount, closePool } from '../helpers.js';
 
 afterAll(closePool);

@@ -45,20 +45,11 @@ export async function showPay(req, res) {
       amount: t.amount ? amountForInput(t.amount) : ''
     };
   }
-  const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
     provider,
     icon: provider.icon,
     form,
-    accounts: accounts.map((a) => ({
-      id: a.id,
-      title: a.title,
-      iban: a.iban,
-      currency: a.currency,
-      balance: a.balance,
-      held: Number(a.held || 0),
-      status: a.status
-    })),
+    accounts: await accountService.formAccounts(req.user.id, { currency: 'BYN' }),
     history: await paymentService.historyFor(req.user.id, provider.id)
   });
 }

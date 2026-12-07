@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { query } from '../../db/pool.js';
 
+/** Сколько минут перевод ждёт подтверждения кодом. */
+export const INTENT_TTL_MINUTES = 10;
+
 export async function insertIntent(db, t) {
   const id = randomUUID();
   await db.query(
     `INSERT INTO transfer_intents (id, user_id, kind, from_account_id, to_account_id, amount, amount_byn, fee, comment, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3) + INTERVAL 10 MINUTE)`,
-    [id, t.userId, t.kind, t.fromAccountId, t.toAccountId, t.amount, t.amountByn, t.fee, t.comment]
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3) + INTERVAL ? MINUTE)`,
+    [id, t.userId, t.kind, t.fromAccountId, t.toAccountId, t.amount, t.amountByn, t.fee, t.comment, INTENT_TTL_MINUTES]
   );
   return (await db.query('SELECT * FROM transfer_intents WHERE id = ?', [id])).rows[0];
 }

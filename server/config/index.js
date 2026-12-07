@@ -53,7 +53,14 @@ export const config = {
   login: {
     maxAttempts: Number(env.LOGIN_MAX_ATTEMPTS || 5),
     lockMinutes: Number(env.LOGIN_LOCK_MINUTES || 15)
-  }
+  },
+  // сессия: абсолютный срок после входа и допустимый простой
+  session: {
+    absoluteMs: 8 * 60 * 60 * 1000,
+    idleMs: 30 * 60 * 1000
+  },
+  // телефон банка в уведомлениях о безопасности
+  bankPhone: '147'
 };
 
 if (config.dataKey.length !== 32) {

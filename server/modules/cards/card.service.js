@@ -13,7 +13,7 @@ import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
-import { requireVerified } from '../clients/client.service.js';
+import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 
 /*
@@ -25,6 +25,8 @@ import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 export const SYSTEMS = { belkart: 'Белкарт', visa: 'Visa', mastercard: 'Mastercard' };
 const BIN = { belkart: '911200', visa: '411111', mastercard: '520000' };
 const MAX_ACTIVE_CARDS = 5;
+/** Срок действия карты, месяцев. */
+const CARD_TERM_MONTHS = 36;
 
 const verifiedClient = (userId) => requireVerified(userId, 'Карты доступны после проверки анкеты сотрудником банка');
 
@@ -68,7 +70,8 @@ export async function issueCard(userId, { accountId, system, pin }) {
     if ((await cardModel.listByClient(client.id, db)).length >= MAX_ACTIVE_CARDS)
       throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
     const today = await bankDate(db);
-    const expires = addMonths(today, 36).slice(5, 7) + '/' + addMonths(today, 36).slice(2, 4);
+    const until = addMonths(today, CARD_TERM_MONTHS);
+    const expires = `${until.slice(5, 7)}/${until.slice(2, 4)}`;
     const id = await cardModel.insert(db, {
       clientId: client.id,
       accountId: account.id,
@@ -92,15 +95,15 @@ export async function listForClient(userId) {
 }
 
 export async function getForClient(userId, cardId) {
-  const client = await clientModel.findByUserId(userId);
-  const card = client ? await cardModel.findForClient(cardId, client.id) : null;
+  const client = await clientOf(userId);
+  const card = await cardModel.findForClient(cardId, client.id);
   if (!card) throw new NotFoundError('Карта не найдена');
   return { card, operations: await cardModel.recentOperations(card.id) };
 }
 
 async function lockOwned(db, userId, cardId) {
-  const client = await clientModel.findByUserId(userId);
-  const card = client ? await cardModel.lock(db, cardId) : null;
+  const client = await clientOf(userId);
+  const card = await cardModel.lock(db, cardId);
   if (!card || card.client_id !== client.id) throw new NotFoundError('Карта не найдена');
   return card;
 }

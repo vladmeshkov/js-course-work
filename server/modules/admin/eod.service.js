@@ -3,7 +3,7 @@ import { addDays } from '../../shared/dates.js';
 import { advanceBankDate } from '../../shared/bank-date.js';
 import { BusinessError } from '../../shared/errors.js';
 import * as auditService from '../audit/audit.service.js';
-import * as depositService from '../deposits/deposit.service.js';
+import * as depositServicing from '../deposits/deposit-servicing.service.js';
 import * as loanServicing from '../loans/loan-servicing.service.js';
 import * as interbankService from '../transfers/interbank.service.js';
 import * as paymentService from '../payments/payment.service.js';
@@ -24,7 +24,7 @@ export function closeDay(userId) {
   return withTransaction(async (db) => {
     const date = await advanceBankDate(db, (today) => addDays(today, 1));
 
-    const deposits = await depositService.processDeposits(db, date);
+    const deposits = await depositServicing.processDeposits(db, date);
     const loans = await loanServicing.processLoans(db, date);
     const autopayments = await paymentService.processAutopayments(db, date);
     const reminders = await loanServicing.sendReminders(db, date);

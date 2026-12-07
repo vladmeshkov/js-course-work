@@ -1,22 +1,20 @@
 import { decimalComma } from '../../shared/money.js';
 import { withTransaction } from '../../db/pool.js';
-import { config } from '../../config/index.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
-import { buildIban } from '../../shared/iban.js';
 import { buildSchedule, dueDatesFrom } from './schedule.js';
 import { scoreApplication } from './scoring-card.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as loanModel from './loan.model.js';
 import * as settingsModel from '../settings/settings.model.js';
-import { BALANCE_CODES } from '../accounts/account.service.js';
+import { openProductAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
 import * as scoringService from './scoring.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import * as otpService from '../auth/otp.service.js';
-import { requireVerified } from '../clients/client.service.js';
+import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import { quoteFull } from './loan-repayment.service.js';
 
@@ -125,6 +123,7 @@ export async function apply(userId, input) {
     amount: input.amount,
     limits: await limits()
   };
+  const { maxDti } = scoringInput.limits;
   const card = scoreApplication(scoringInput);
   // регрессионная модель принимает решение, если она обучена и включена; иначе работает балльная карта
   const model =
@@ -135,7 +134,7 @@ export async function apply(userId, input) {
   const status = { approve: 'approved', manual: 'manual_review', reject: 'rejected' }[result.decision];
   const comment =
     result.decision === 'reject'
-      ? result.dti > (await limits()).maxDti
+      ? result.dti > maxDti
         ? `Долговая нагрузка ${decimalComma(result.dti)} % выше допустимой (Инструкция Нацбанка № 149)`
         : model
           ? `Высокая вероятность дефолта по модели: ${decimalComma(result.pdPercent)} %`
@@ -261,9 +260,9 @@ export async function reviewApplication(id) {
 }
 
 export async function applicationForClient(userId, id) {
-  const client = await clientModel.findByUserId(userId);
+  const client = await clientOf(userId);
   const application = await loanModel.findApplication(id);
-  if (!client || !application || application.client_id !== client.id) throw new NotFoundError('Заявка не найдена');
+  if (!application || application.client_id !== client.id) throw new NotFoundError('Заявка не найдена');
   return application;
 }
 
@@ -283,11 +282,8 @@ export async function sign(userId, applicationId, code) {
     const locked = await loanModel.lockApplication(db, applicationId);
     if (locked.status !== 'approved') throw new BusinessError('Заявка уже обработана');
     const today = await bankDate(db);
-    const number = await accountModel.nextNumber(db);
-    const account = await accountModel.insert(db, {
-      iban: buildIban(config.bankCode, BALANCE_CODES.loan, number),
-      ownerClientId: locked.client_id,
-      balanceCode: BALANCE_CODES.loan,
+    const account = await openProductAccount(db, {
+      clientId: locked.client_id,
       kind: 'loan',
       title: `Ссудный счёт, договор по заявке № ${locked.id}`,
       currency: 'BYN'
@@ -349,8 +345,8 @@ export async function listForClient(userId) {
 
 /** Кредит с графиком и числом дней просрочки. */
 export async function getLoan(userId, id) {
-  const client = await clientModel.findByUserId(userId);
-  const loan = client ? await loanModel.findLoanForClient(id, client.id) : null;
+  const client = await clientOf(userId);
+  const loan = await loanModel.findLoanForClient(id, client.id);
   if (!loan) throw new NotFoundError('Кредит не найден');
   const schedule = await loanModel.schedule(loan.id);
   const today = await bankDate();

@@ -6,24 +6,7 @@ import * as accountService from '../accounts/account.service.js';
 import * as cardService from '../cards/card.service.js';
 import { categoryIcons } from '../payments/catalog.content.js';
 import * as paymentService from '../payments/payment.service.js';
-
-// значки пунктов поиска - имена линейных значков клиента (client/js/lib/icons.js)
-const STAFF_ICONS = {
-  '/workplace': 'home',
-  '/staff/kyc': 'user',
-  '/staff/cash': 'cash',
-  '/staff/incoming': 'in',
-  '/staff/accounts': 'wallet',
-  '/staff/loans': 'percent',
-  '/staff/fraud': 'shield',
-  '/admin/reports': 'news',
-  '/admin/rates': 'swap',
-  '/admin/users': 'user',
-  '/admin/audit': 'receipt',
-  '/admin/backups': 'safe',
-  '/admin/clearing': 'transfer',
-  '/admin/eod': 'check'
-};
+import { CLIENT_ACTIONS, GUEST_ITEMS, STAFF_ICONS } from './search.content.js';
 
 /** Линейный значок категории платежей. */
 const payIcon = (name) => categoryIcons(name).line;
@@ -33,46 +16,7 @@ const payIcon = (name) => categoryIcons(name).line;
  * @returns {Promise<{group: string, cat: string, icon: string, currency?: string, title: string, sub: string, hint: string, href: string}[]>}
  */
 export async function buildIndex(user) {
-  if (!user) {
-    return [
-      {
-        group: 'Разделы',
-        cat: 'Действия',
-        icon: 'coins',
-        title: 'Вклады',
-        sub: 'Ставки и калькулятор дохода',
-        hint: 'Вклады',
-        href: '/deposits'
-      },
-      {
-        group: 'Разделы',
-        cat: 'Действия',
-        icon: 'percent',
-        title: 'Кредиты',
-        sub: 'Расчёт платежа и графика',
-        hint: 'Кредиты',
-        href: '/loans'
-      },
-      {
-        group: 'Разделы',
-        cat: 'Действия',
-        icon: 'swap',
-        title: 'Курсы валют',
-        sub: 'Конвертер и курсы банка',
-        hint: 'Курсы',
-        href: '/rates'
-      },
-      {
-        group: 'Разделы',
-        cat: 'Действия',
-        icon: 'lock',
-        title: 'Войти в интернет-банк',
-        sub: 'Логин и пароль',
-        hint: 'Вход',
-        href: '/login'
-      }
-    ];
-  }
+  if (!user) return GUEST_ITEMS;
   if (user.role_code !== 'client') {
     return navFor(user).map((i) => ({
       group: 'Разделы',
@@ -84,71 +28,7 @@ export async function buildIndex(user) {
       href: i.href
     }));
   }
-  const items = [
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'transfer',
-      title: 'Перевод клиенту банка',
-      sub: 'По номеру счёта, с подтверждением кодом',
-      hint: 'Переводы',
-      href: '/transfers/new?kind=client'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'swap',
-      title: 'Перевод между своими счетами',
-      sub: 'Мгновенно, с конвертацией',
-      hint: 'Переводы',
-      href: '/transfers/new?kind=own'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'out',
-      title: 'Перевод в другой банк',
-      sub: 'Через клиринг',
-      hint: 'Переводы',
-      href: '/transfers/interbank'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'coins',
-      title: 'Вклады',
-      sub: 'Открыть вклад, рассчитать доход',
-      hint: 'Вклады',
-      href: '/deposits'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'percent',
-      title: 'Кредиты',
-      sub: 'Расчёт графика и заявка',
-      hint: 'Кредиты',
-      href: '/loans'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'plus',
-      title: 'Открыть счёт',
-      sub: 'BYN, USD, EUR, RUB, CNY',
-      hint: 'Счета',
-      href: '/accounts/new'
-    },
-    {
-      group: 'Быстрые действия',
-      cat: 'Действия',
-      icon: 'cash',
-      title: 'Курсы валют',
-      sub: 'Конвертер',
-      hint: 'Курсы',
-      href: '/rates'
-    }
-  ];
+  const items = [...CLIENT_ACTIONS];
   for (const c of await paymentService.catalog.categories()) {
     items.push({
       group: 'Каталог платежей',

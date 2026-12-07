@@ -7,12 +7,12 @@ import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as paymentModel from './payment.model.js';
 import { categoryIcons, POPULAR_PROVIDERS } from './catalog.content.js';
-import { ensureInternalAccount } from '../accounts/account.service.js';
+import { debitAccountError, ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { idempotencyKey } from '../../shared/validate.js';
-import { requireVerified } from '../clients/client.service.js';
+import { clientOf, requireVerified } from '../clients/client.service.js';
 
 /*
  * Оплата услуг по каталогу (по образцу ЕРИП): категория -> город -> поставщик -> реквизит и сумма.
@@ -75,18 +75,8 @@ async function executePayment(
     errors.amount = `Сумма от ${provider.min_amount / 100} до ${provider.max_amount / 100} BYN`;
   }
   const from = await accountModel.findById(fromAccountId, db);
-  if (
-    !from ||
-    from.owner_client_id !== client.id ||
-    from.status !== 'open' ||
-    from.currency !== 'BYN' ||
-    !['current', 'savings'].includes(from.kind)
-  ) {
-    errors.fromAccountId =
-      from?.owner_client_id === client.id && from.status === 'frozen'
-        ? 'Счёт заблокирован банком: списания с него запрещены'
-        : 'Выберите счёт в BYN';
-  }
+  const fromError = debitAccountError(from, client.id, { currency: 'BYN' });
+  if (fromError) errors.fromAccountId = fromError;
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
   const fee = percentOf(amount, Number(provider.fee_percent));
@@ -181,8 +171,8 @@ export async function historyFor(userId, providerId) {
 }
 
 export async function getReceipt(userId, id) {
-  const client = await clientModel.findByUserId(userId);
-  const receipt = client ? await paymentModel.receipt(id, client.id) : null;
+  const client = await clientOf(userId);
+  const receipt = await paymentModel.receipt(id, client.id);
   if (!receipt) throw new NotFoundError('Платёж не найден');
   return receipt;
 }

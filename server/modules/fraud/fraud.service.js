@@ -19,6 +19,22 @@ import { notify } from '../notifications/notification.service.js';
  * Отдельно отмечаются операции особого контроля: сумма не ниже порога по Закону № 165-З.
  */
 
+const FRAUD_KEYS = [
+  'large_amount',
+  'new_recipient_amount',
+  'velocity_minutes',
+  'velocity_count',
+  'new_client_amount',
+  'score_review',
+  'score_confirm',
+  'special_control'
+];
+
+/** Баллы риска по правилам; сумма баллов сравнивается с порогами из настроек (fraud.*). */
+const RISK_POINTS = { large_amount: 40, new_recipient: 30, velocity: 30, new_client: 20 };
+/** Клиент считается новым столько дней после регистрации. */
+const NEW_CLIENT_DAYS = 3;
+
 /**
  * Общие правила риска перевода: крупная сумма, новый получатель, частые переводы, новый клиент.
  * Сумма баллов сравнивается с порогами из настроек.
@@ -27,36 +43,36 @@ import { notify } from '../notifications/notification.service.js';
  * @returns {Promise<{score:number, reasons:Array<{rule:string, points:number, text:string}>, decision:'allow'|'confirm'|'review', special:boolean}>}
  */
 async function assess(ctx, history, db) {
-  const s = (key) => settingsModel.getNumber(key, db);
+  const cfg = await settingsModel.getNumbers(
+    FRAUD_KEYS.map((k) => `fraud.${k}`),
+    db
+  );
+  const s = (key) => cfg[key];
   const reasons = [];
   const add = (rule, points, text) => reasons.push({ rule, points, text });
 
-  if (ctx.amountByn >= (await s('fraud.large_amount'))) add('large_amount', 40, 'Крупная сумма перевода');
+  if (ctx.amountByn >= s('fraud.large_amount')) add('large_amount', RISK_POINTS.large_amount, 'Крупная сумма перевода');
 
-  if (ctx.amountByn >= (await s('fraud.new_recipient_amount')) && !(await history.isKnownRecipient())) {
-    add('new_recipient', 30, 'Первый перевод этому получателю на значительную сумму');
+  if (ctx.amountByn >= s('fraud.new_recipient_amount') && !(await history.isKnownRecipient())) {
+    add('new_recipient', RISK_POINTS.new_recipient, 'Первый перевод этому получателю на значительную сумму');
   }
 
-  const minutes = await s('fraud.velocity_minutes');
+  const minutes = s('fraud.velocity_minutes');
   // текущий перевод в базе ещё не создан, поэтому учитываем его отдельно
-  if ((await history.recentCount(minutes)) + 1 >= (await s('fraud.velocity_count')))
-    add('velocity', 30, `Много переводов за ${minutes} минут`);
+  if ((await history.recentCount(minutes)) + 1 >= s('fraud.velocity_count'))
+    add('velocity', RISK_POINTS.velocity, `Много переводов за ${minutes} минут`);
 
   if (
-    ctx.amountByn >= (await s('fraud.new_client_amount')) &&
-    (await clientModel.isRegisteredWithin(ctx.clientId, 3, db))
+    ctx.amountByn >= s('fraud.new_client_amount') &&
+    (await clientModel.isRegisteredWithin(ctx.clientId, NEW_CLIENT_DAYS, db))
   ) {
-    add('new_client', 20, 'Крупный перевод в первые дни после регистрации');
+    add('new_client', RISK_POINTS.new_client, 'Крупный перевод в первые дни после регистрации');
   }
 
   const score = reasons.reduce((t, r) => t + r.points, 0);
   const decision =
-    score >= (await s('fraud.score_review'))
-      ? 'review'
-      : score >= (await s('fraud.score_confirm'))
-        ? 'confirm'
-        : 'allow';
-  return { score, reasons, decision, special: ctx.amountByn >= (await s('fraud.special_control')) };
+    score >= s('fraud.score_review') ? 'review' : score >= s('fraud.score_confirm') ? 'confirm' : 'allow';
+  return { score, reasons, decision, special: ctx.amountByn >= s('fraud.special_control') };
 }
 
 /**

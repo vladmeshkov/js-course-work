@@ -1,4 +1,5 @@
 import { query } from '../../db/pool.js';
+import { INTENT_TTL_MINUTES } from './transfer.model.js';
 
 /* Межбанковские переводы, банки-корреспонденты и клиринговые пакеты. */
 
@@ -44,7 +45,7 @@ export async function insertOutgoing(db, t) {
   const { insertId } = await db.query(
     `INSERT INTO interbank_transfers (user_id, account_id, direction, bank_code, counterparty_name, counterparty_iban, amount, fee, purpose, status, expires_at,
                                       risk_score, risk_reasons, risk_decision, risk_special)
-     VALUES (?, ?, 'out', ?, ?, ?, ?, ?, ?, 'pending_otp', UTC_TIMESTAMP(3) + INTERVAL 10 MINUTE, ?, ?, ?, ?)`,
+     VALUES (?, ?, 'out', ?, ?, ?, ?, ?, ?, 'pending_otp', UTC_TIMESTAMP(3) + INTERVAL ? MINUTE, ?, ?, ?, ?)`,
     [
       t.userId,
       t.accountId,
@@ -54,6 +55,7 @@ export async function insertOutgoing(db, t) {
       t.amount,
       t.fee,
       t.purpose,
+      INTENT_TTL_MINUTES,
       t.risk.score,
       JSON.stringify(t.risk.reasons),
       t.risk.decision,
