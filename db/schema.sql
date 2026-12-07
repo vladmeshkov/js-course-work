@@ -948,3 +948,7 @@ ALTER TABLE users ADD COLUMN session_version INT NOT NULL DEFAULT 0;
 -- Индексы для закрытия дня: выборка действующих вкладов и кредитов
 CREATE INDEX deposits_status_idx ON deposits (status, paid_until);
 CREATE INDEX loans_status_idx ON loans (status);
+
+-- 027_mail_retry.sql
+-- Повтор неудачной отправки письма не раньше назначенного времени (пауза растёт с номером попытки)
+ALTER TABLE mail_outbox ADD COLUMN next_attempt_at DATETIME(3) NULL;

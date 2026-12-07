@@ -12,6 +12,8 @@ import * as mailModel from './mail.model.js';
  */
 
 const MAX_ATTEMPTS = 5;
+/** Пауза перед повтором после 1-й, 2-й, ... неудачной попытки, минуты: сбой SMTP не забивает очередь. */
+const RETRY_MINUTES = [1, 5, 15, 60];
 let transport = null;
 
 export const enabled = () => Boolean(transport || config.mail.host);
@@ -140,7 +142,7 @@ export async function enqueue(userId, { title, body }, db = { query }) {
   if (to) await mailModel.enqueue(db, { userId, to, subject: title, body: body || title });
 }
 
-/** Отправляет накопившиеся письма. Неудачные повторяются, после пяти попыток письмо помечается как неотправленное. */
+/** Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой, после пяти попыток письмо помечается как неотправленное. */
 let processing = false;
 
 export async function processOutbox(limit = 20) {
@@ -166,7 +168,8 @@ async function sendBatch(limit) {
       sent += 1;
     } catch (error) {
       const dead = m.attempts + 1 >= MAX_ATTEMPTS;
-      await mailModel.markFailed(m.id, error.message, dead);
+      const retryMinutes = RETRY_MINUTES[Math.min(m.attempts, RETRY_MINUTES.length - 1)];
+      await mailModel.markFailed(m.id, error.message, { dead, retryMinutes });
       failed += 1;
     }
   }

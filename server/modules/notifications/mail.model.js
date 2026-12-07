@@ -24,7 +24,8 @@ export async function enqueue(db, { userId, to, subject, body }) {
 export async function listPending(limit) {
   return (
     await query(
-      "SELECT id, to_email, subject, body, attempts FROM mail_outbox WHERE status = 'pending' ORDER BY id LIMIT ?",
+      `SELECT id, to_email, subject, body, attempts FROM mail_outbox WHERE status = 'pending'
+       AND (next_attempt_at IS NULL OR next_attempt_at <= UTC_TIMESTAMP(3)) ORDER BY id LIMIT ?`,
       [limit]
     )
   ).rows;
@@ -37,11 +38,14 @@ export async function markSent(id) {
   );
 }
 
-/** Неудачная попытка: письмо остаётся в очереди или (dead) помечается как неотправленное. */
-export async function markFailed(id, error, dead) {
-  await query('UPDATE mail_outbox SET status = ?, attempts = attempts + 1, last_error = ? WHERE id = ?', [
-    dead ? 'failed' : 'pending',
-    String(error).slice(0, 300),
-    id
-  ]);
+/**
+ * Неудачная попытка: письмо остаётся в очереди до следующей попытки через retryMinutes
+ * или (dead) помечается как неотправленное.
+ */
+export async function markFailed(id, error, { dead, retryMinutes }) {
+  await query(
+    `UPDATE mail_outbox SET status = ?, attempts = attempts + 1, last_error = ?,
+       next_attempt_at = UTC_TIMESTAMP(3) + INTERVAL ? MINUTE WHERE id = ?`,
+    [dead ? 'failed' : 'pending', String(error).slice(0, 300), retryMinutes, id]
+  );
 }
