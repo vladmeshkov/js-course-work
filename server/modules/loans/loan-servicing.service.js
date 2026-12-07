@@ -1,0 +1,132 @@
+import { daysBetween, formatDate } from '../../shared/dates.js';
+import { percentOf } from '../../shared/money.js';
+import * as accountModel from '../accounts/account.model.js';
+import * as loanModel from './loan.model.js';
+import * as settingsModel from '../settings/settings.model.js';
+import { ensureInternalAccount } from '../accounts/account.service.js';
+import { notify, money } from '../notifications/notification.service.js';
+import * as ledgerService from '../ledger/ledger.service.js';
+
+/*
+ * Обслуживание кредитов при закрытии операционного дня: списание платежей по графику, просрочка и пеня,
+ * закрытие погашенных кредитов, напоминания о платеже.
+ */
+
+async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
+  const income = await ensureInternalAccount(db, 'income', 'BYN');
+  const entries = [];
+  if (row.principal > 0)
+    entries.push({ debit: loan.payout_account_id, credit: loan.account_id, amount: row.principal, currency: 'BYN' });
+  if (row.interest + penalty > 0)
+    entries.push({ debit: loan.payout_account_id, credit: income.id, amount: row.interest + penalty, currency: 'BYN' });
+  await ledgerService.post(
+    { type: 'loan_payment', description: `Платёж по кредиту, договор № ${loan.id}, № ${row.no}`, initiatedBy, entries },
+    db
+  );
+}
+
+async function canPay(db, accountId, amount) {
+  const account = await accountModel.findById(accountId, db);
+  if (account.status !== 'open') return false;
+  return account.balance - (await accountModel.heldAmount(db, accountId)) - account.min_balance >= amount;
+}
+
+/**
+ * Обслуживание кредитов при закрытии операционного дня.
+ * Платёж, срок которого наступил, списывается со счёта клиента. Если денег не хватает, платёж уходит на просрочку,
+ * по нему каждый день начисляется пеня, а списание повторяется при следующих закрытиях дня.
+ * @param {import('../../db/pool.js').Db} db
+ * @param {string} date
+ * @returns {Promise<{paid:number, overdue:number, closed:number}>}
+ */
+export async function processLoans(db, date) {
+  const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
+  const stats = { paid: 0, overdue: 0, closed: 0 };
+  for (const loan of await loanModel.lockActiveLoans(db)) {
+    let paidLast = null;
+    // платежи гасятся строго по порядку: если на ранний платёж денег не хватило, поздние не списываются,
+    // иначе проценты по раннему платежу никогда не будут взысканы (last_paid_date ушла бы вперёд)
+    let blocked = false;
+    for (const row of await loanModel.dueInstallments(db, loan.id, date)) {
+      const due = String(row.due_date).slice(0, 10);
+      let penalty = row.penalty;
+      if (row.status === 'overdue') {
+        const from = row.penalty_from ? String(row.penalty_from).slice(0, 10) : due;
+        const days = daysBetween(from, date);
+        if (days > 0) penalty += percentOf((row.principal + row.interest) * days, penaltyPercent);
+      }
+      const total = row.principal + row.interest + penalty;
+      if (!blocked && (await canPay(db, loan.payout_account_id, total))) {
+        await chargeInstallment(db, loan, row, penalty);
+        await loanModel.markInstallment(db, row.id, { status: 'paid', paid_date: date, penalty, penalty_from: null });
+        loan.principal_balance -= row.principal;
+        paidLast = due;
+        stats.paid += 1;
+        await notify(
+          loan.user_id,
+          {
+            type: 'loan',
+            title: 'Списан платёж по кредиту',
+            body: `Договор № ${loan.id}: ${money(total)}${penalty ? `, в том числе пеня ${money(penalty)}` : ''}`,
+            link: `/loans/${loan.id}`
+          },
+          db
+        );
+      } else {
+        blocked = true;
+        await loanModel.markInstallment(db, row.id, { status: 'overdue', penalty, penalty_from: date });
+        if (row.status === 'planned') {
+          await notify(
+            loan.user_id,
+            {
+              type: 'loan',
+              title: 'Просрочен платёж по кредиту',
+              body: `Договор № ${loan.id}: на счёте не хватило ${money(total)}. Пополните счёт, начисляется пеня.`,
+              link: `/loans/${loan.id}`
+            },
+            db
+          );
+        }
+        stats.overdue += 1;
+      }
+    }
+    if (paidLast) {
+      const patch = { principal_balance: loan.principal_balance, last_paid_date: paidLast };
+      const left = (await loanModel.schedule(loan.id, db)).filter(
+        (r) => r.status === 'planned' || r.status === 'overdue'
+      );
+      if (!left.length && loan.principal_balance === 0) {
+        patch.status = 'closed';
+        patch.closed_date = date;
+        await accountModel.close(db, loan.account_id);
+        stats.closed += 1;
+      }
+      await loanModel.updateLoan(db, loan.id, patch);
+    }
+  }
+  return stats;
+}
+
+/**
+ * Напоминания о предстоящих платежах: за 3 дня до даты платежа, один раз по каждому платежу.
+ * @returns {Promise<number>} сколько напоминаний отправлено
+ */
+export async function sendReminders(db, date) {
+  const rows = await loanModel.installmentsToRemind(db, date);
+  for (const r of rows) {
+    await notify(
+      r.user_id,
+      {
+        type: 'loan',
+        title: 'Скоро платёж по кредиту',
+        body: `Договор № ${r.loan_id}: ${money(r.principal + r.interest)} до ${formatDate(r.due_date)}. Проверьте остаток на счёте.`,
+        link: `/loans/${r.loan_id}`
+      },
+      db
+    );
+    await loanModel.markReminded(db, r.id);
+  }
+  return rows.length;
+}
+
+export { canPay, chargeInstallment };

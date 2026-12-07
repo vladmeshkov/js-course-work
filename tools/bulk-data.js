@@ -64,6 +64,7 @@ const { openForUser } = await import('../server/modules/accounts/account.service
 const { issueCard, purchase } = await import('../server/modules/cards/card.service.js');
 const { openDeposit, closeEarly } = await import('../server/modules/deposits/deposit.service.js');
 const loanService = await import('../server/modules/loans/loan.service.js');
+const repaymentService = await import('../server/modules/loans/loan-repayment.service.js');
 const { pay, createAutopayment } = await import('../server/modules/payments/payment.service.js');
 const transferService = await import('../server/modules/transfers/transfer.service.js');
 const interbankService = await import('../server/modules/transfers/interbank.service.js');
@@ -654,7 +655,7 @@ async function clientDay(actor, day, date) {
   }
   if (actor.loanId && chance(0.004)) {
     await op('частичное досрочное погашение', () =>
-      loanService.repayPartial(actor.user.id, actor.loanId, {
+      repaymentService.repayPartial(actor.user.id, actor.loanId, {
         amount: money(100, 600),
         mode: chance(0.5) ? 'term' : 'payment'
       })

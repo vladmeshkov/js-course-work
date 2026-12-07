@@ -3,6 +3,7 @@ import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import { deliverCode, demoCodeFor, clearDemoCode } from '../../shared/demo-code.js';
 import * as loanService from './loan.service.js';
+import * as repaymentService from './loan-repayment.service.js';
 
 /**
  * Каталог кредитов: открыт гостю. У вошедшего клиента к каталогу добавляются его кредиты и заявки.
@@ -102,16 +103,16 @@ export async function show(req, res) {
 
 /** Полное досрочное погашение: возвращает расчёт (долг, проценты, пеня, итог). */
 export async function payNext(req, res) {
-  res.json(await loanService.payNext(req.user.id, Number(req.params.id)));
+  res.json(await repaymentService.payNext(req.user.id, Number(req.params.id)));
 }
 
 export async function repayFull(req, res) {
-  res.json(await loanService.repayFull(req.user.id, Number(req.params.id)));
+  res.json(await repaymentService.repayFull(req.user.id, Number(req.params.id)));
 }
 
 /** Частичное досрочное погашение: mode «term» сокращает срок, «payment» снижает платёж. */
 export async function repayPartial(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 500,00' });
-  res.json(await loanService.repayPartial(req.user.id, Number(req.params.id), { amount, mode: req.body.mode }));
+  res.json(await repaymentService.repayPartial(req.user.id, Number(req.params.id), { amount, mode: req.body.mode }));
 }

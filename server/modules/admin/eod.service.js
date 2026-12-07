@@ -4,7 +4,7 @@ import { advanceBankDate } from '../../shared/bank-date.js';
 import { BusinessError } from '../../shared/errors.js';
 import * as auditService from '../audit/audit.service.js';
 import * as depositService from '../deposits/deposit.service.js';
-import * as loanService from '../loans/loan.service.js';
+import * as loanServicing from '../loans/loan-servicing.service.js';
 import * as interbankService from '../transfers/interbank.service.js';
 import * as paymentService from '../payments/payment.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
@@ -25,9 +25,9 @@ export function closeDay(userId) {
     const date = await advanceBankDate(db, (today) => addDays(today, 1));
 
     const deposits = await depositService.processDeposits(db, date);
-    const loans = await loanService.processLoans(db, date);
+    const loans = await loanServicing.processLoans(db, date);
     const autopayments = await paymentService.processAutopayments(db, date);
-    const reminders = await loanService.sendReminders(db, date);
+    const reminders = await loanServicing.sendReminders(db, date);
     const clearing = await interbankService.processClearing(db, date);
 
     for (const row of await ledgerService.trialBalance(db)) {

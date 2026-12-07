@@ -18,7 +18,7 @@ ROOT = os.path.abspath(os.path.join(KURS, '..', '..'))
 # (подпись листинга, файл, функции по порядку)
 LISTINGS = [
     ('Перевод клиенту банка', 'server/modules/transfers/transfer.service.js', ['createTransfer', 'confirmTransfer', 'executeIntentIn']),
-    ('Обслуживание кредитов при закрытии операционного дня', 'server/modules/loans/loan.service.js', ['canPay', 'chargeInstallment', 'processLoans']),
+    ('Обслуживание кредитов при закрытии операционного дня', 'server/modules/loans/loan-servicing.service.js', ['canPay', 'chargeInstallment', 'processLoans']),
     ('Начисление процентов и возврат вкладов', 'server/modules/deposits/deposit.service.js', ['processDeposits']),
 ]
 # таблицы ER-диаграммы (рисунок 1.10) - в приложение В идут только они
