@@ -60,6 +60,9 @@ async function postInTransaction(db, request) {
     const debit = accounts.get(e.debit);
     const credit = accounts.get(e.credit);
     if (!debit || !credit) throw new BusinessError('Счёт не найден');
+    // ошибка вызывающего кода: проводка в чужой валюте разбалансировала бы учёт по валютам
+    if (debit.currency !== e.currency || credit.currency !== e.currency)
+      throw new Error(`Валюта проводки ${e.currency} не совпадает с валютой счёта`);
     if (debit.status === 'closed' || credit.status === 'closed') throw new BusinessError('Счёт закрыт');
     if (debit.status === 'frozen') throw new BusinessError('Счёт заблокирован: списание запрещено');
     delta.set(e.debit, (delta.get(e.debit) ?? 0) - e.amount);

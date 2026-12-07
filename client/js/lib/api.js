@@ -70,3 +70,12 @@ export const api = {
   put: (url, body = {}) => request('PUT', `/api${url}`, body),
   delete: (url) => request('DELETE', `/api${url}`)
 };
+
+/**
+ * Ключ повтора для денежной формы: одна отправка формы = один ключ, повтор после сбоя сети не проведёт
+ * операцию дважды. crypto.getRandomValues работает и по HTTP (randomUUID - только в защищённом контексте).
+ */
+export function requestKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}

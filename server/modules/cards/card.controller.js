@@ -13,24 +13,21 @@ export async function showNew(req, res) {
   res.json({ accounts, systems: cardService.SYSTEMS });
 }
 
-/** Выпуск карты. Номер и CVV запоминаются в сессии и показываются один раз на странице карты. */
+/** Выпуск карты. Номер и CVV отдаются один раз в этом ответе и нигде на сервере не сохраняются в открытом виде. */
 export async function create(req, res) {
   const card = await cardService.issueCard(req.user.id, {
     accountId: Number(req.body.accountId),
     system: req.body.system,
     pin: req.body.pin
   });
-  req.session.cardSecret = { id: card.id, number: card.number, cvv: card.cvv };
-  res.status(201).json({ id: card.id });
+  res.status(201).json({ id: card.id, secret: { id: card.id, number: card.number, cvv: card.cvv } });
 }
 
-/** Карта, её операции, остальные карты клиента и (однократно после выпуска) номер с CVV. */
+/** Карта, её операции и остальные карты клиента. */
 export async function show(req, res) {
   const id = Number(req.params.id);
   const data = await cardService.getForClient(req.user.id, id);
-  const secret = req.session.cardSecret?.id === id ? req.session.cardSecret : null;
-  if (secret) delete req.session.cardSecret;
-  res.json({ ...data, systems: cardService.SYSTEMS, secret, cards: await cardService.listForClient(req.user.id) });
+  res.json({ ...data, systems: cardService.SYSTEMS, cards: await cardService.listForClient(req.user.id) });
 }
 
 export async function block(req, res) {

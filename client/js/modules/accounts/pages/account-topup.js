@@ -1,5 +1,5 @@
 import { html } from '../../../lib/html.js';
-import { api } from '../../../lib/api.js';
+import { api, requestKey } from '../../../lib/api.js';
 import { icon } from '../../../lib/icons.js';
 import { bindForm, crumbs, errorSlot, flash, formError, showErrors } from '../../../lib/ui.js';
 import { formatAmount, formatIban, parseAmount } from '../../../lib/format.js';
@@ -81,7 +81,7 @@ ${asideCard({
       select.addEventListener('change', recalc);
       amount.addEventListener('input', recalc);
       recalc();
-      const key = crypto.randomUUID();
+      const key = requestKey();
       bindForm(form, async (data) => {
         const minor = parseAmount(data.amount);
         if (minor === null) {

@@ -105,17 +105,20 @@ export async function login(loginName, password, ip) {
     await auditService.log({ action: 'auth.login', result: 'failure', ip, details: { login: name.slice(0, 32) } });
     throw generic;
   }
-  // сначала проверяется пароль: состояние учётной записи (блокировка) узнаёт только тот, кто знает пароль
   const ok = await bcrypt.compare(text(password), user.password_hash);
+  // во время временной блокировки ответ одинаковый при любом пароле: иначе по разнице 401 и 429
+  // перебор продолжался бы и под блокировкой
+  if (user.locked_until && new Date(user.locked_until) > new Date()) {
+    await auditService.log({ userId: user.id, action: 'auth.login', result: 'failure', ip, details: { locked: true } });
+    throw new AppError('Слишком много неудачных попыток входа. Повторите позже', 429, 'locked');
+  }
   if (!ok) {
     await userModel.registerFailedLogin(user.id, config.login.maxAttempts, config.login.lockMinutes);
     await auditService.log({ userId: user.id, action: 'auth.login', result: 'failure', ip });
     throw generic;
   }
+  // о блокировке администратором узнаёт только тот, кто знает пароль
   if (user.status === 'blocked') throw new AppError('Учётная запись заблокирована. Обратитесь в банк', 403, 'blocked');
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    throw new AppError('Слишком много неудачных попыток входа. Повторите позже', 429, 'locked');
-  }
   // счётчик неудач сбрасывается только после полного входа (completeLogin), иначе второй фактор можно перебирать
   await auditService.log({ userId: user.id, action: 'auth.login', ip });
   return user;

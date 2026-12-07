@@ -2,6 +2,7 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError } from '../../../lib/ui.js';
 import { formatAmount } from '../../../lib/format.js';
+import { keepSecret } from '../card-secret.js';
 import { asideCard } from '../../../lib/aside.js';
 
 /** Выпуск карты: платёжная система, счёт и PIN-код. */
@@ -39,6 +40,7 @@ ${asideCard({
       bindForm(root.querySelector('#card-form'), async (data, form) => {
         form.elements.pin.value = '';
         const result = await api.post('/cards', data);
+        keepSecret(result.secret);
         await navigate(`/cards/${result.id}`);
       });
     }

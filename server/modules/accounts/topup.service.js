@@ -1,4 +1,5 @@
 import { withTransaction } from '../../db/pool.js';
+import { formatAmount } from '../../shared/money.js';
 import { BusinessError, ValidationError } from '../../shared/errors.js';
 import * as accountModel from './account.model.js';
 import { clientOf, ensureInternalAccount } from './account.service.js';
@@ -24,9 +25,12 @@ export const TOPUP_LIMIT = 500_000_00;
 export async function topup(userId, accountId, { amount, source, key }) {
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
-  else if (amount > TOPUP_LIMIT) errors.amount = 'Не больше 500 000 за одну операцию';
+  else if (amount > TOPUP_LIMIT) errors.amount = `Не больше ${formatAmount(TOPUP_LIMIT)} за одну операцию`;
   if (!Object.hasOwn(TOPUP_SOURCES, String(source))) errors.source = 'Выберите способ пополнения';
   if (Object.keys(errors).length) throw new ValidationError(errors);
+  // ключ повтора приходит от клиента: только короткая строка без спецсимволов (столбец idempotency_key 120 символов)
+  if (key !== undefined && (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key)))
+    throw new BusinessError('Обновите страницу и повторите пополнение');
   const client = await clientOf(userId);
   const account = await accountModel.findById(accountId);
   if (!account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
@@ -35,7 +39,7 @@ export async function topup(userId, accountId, { amount, source, key }) {
 
   return withTransaction(async (db) => {
     const corr = await ensureInternalAccount(db, 'correspondent', account.currency);
-    const { documentId } = await ledgerService.post(
+    const { documentId, duplicate } = await ledgerService.post(
       {
         type: 'topup',
         description: `Пополнение счёта: ${TOPUP_SOURCES[source]}`,
@@ -45,6 +49,8 @@ export async function topup(userId, accountId, { amount, source, key }) {
       },
       db
     );
+    // повтор той же отправки формы: деньги уже зачислены, журнал и уведомление второй раз не пишутся
+    if (duplicate) return { documentId, accountId: account.id, duplicate: true };
     await auditService.log(
       { userId, action: 'account.topup', entity: 'account', entityId: account.id, details: { amount, source } },
       db

@@ -4,6 +4,7 @@ import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.j
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 import { cardClass, cardFace } from '../card-face.js';
 import { opIcon } from '../../../lib/icons.js';
+import { takeSecret } from '../card-secret.js';
 
 /** Поле суммы лимита с местом под ошибку. */
 const limitField = (name, label, value) =>
@@ -11,7 +12,8 @@ const limitField = (name, label, value) =>
 
 /** Карточка карты: статус, лимиты, имитация покупки и операции. Номер и CVV показываются один раз после выпуска. */
 export default async function page({ params, navigate }) {
-  const { card, operations, systems, secret, cards } = await api.get(`/cards/${params.id}`);
+  const { card, operations, systems, cards } = await api.get(`/cards/${params.id}`);
+  const secret = takeSecret(card.id);
   const active = card.status === 'active';
   // закрытая карта открывается по прямой ссылке (из истории): только сведения и операции, без действий
   const closed = card.status === 'closed';
