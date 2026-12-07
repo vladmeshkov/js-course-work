@@ -45,7 +45,7 @@ export async function overdueLoans() {
   return rows.map((r) => ({
     id: r.id,
     principal: Number(r.principal_balance),
-    firstDue: String(r.first_due).slice(0, 10)
+    firstDue: r.first_due
   }));
 }
 

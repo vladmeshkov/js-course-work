@@ -50,7 +50,8 @@ function createServer(app) {
 }
 
 const scheme = config.https ? 'https' : 'http';
-createServer(createApp()).listen(config.port, () => {
+const server = createServer(createApp());
+server.listen(config.port, () => {
   console.log(`ТалерБанк запущен: ${scheme}://localhost:${config.port}`);
   if (!config.https) console.log('HTTPS выключен: для шифрования соединения выполните npm run cert');
   if (scheduleOutbox()) {
@@ -80,3 +81,22 @@ if (config.https && config.tls.redirectPort) {
       console.log(`Перенаправление http://localhost:${config.tls.redirectPort} -> HTTPS`)
     );
 }
+
+// остановка (Ctrl+C, служба Windows, SIGTERM): новые соединения не принимаются, текущие запросы
+// завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит через 10 секунд
+let stopping = false;
+function shutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  console.log(`Остановка сервера (${signal})`);
+  setTimeout(() => process.exit(1), 10_000).unref();
+  server.close(() =>
+    pool
+      .end()
+      .catch(() => {})
+      .finally(() => process.exit(0))
+  );
+  server.closeIdleConnections?.();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

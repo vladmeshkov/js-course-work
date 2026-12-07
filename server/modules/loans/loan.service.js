@@ -351,7 +351,7 @@ export async function getLoan(userId, id) {
   const schedule = await loanModel.schedule(loan.id);
   const today = await bankDate();
   const overdue = schedule.filter((r) => r.status === 'overdue');
-  const dpd = overdue.length ? daysBetween(String(overdue[0].due_date).slice(0, 10), today) : 0;
+  const dpd = overdue.length ? daysBetween(overdue[0].due_date, today) : 0;
   const next = schedule.find((r) => r.status === 'planned' || r.status === 'overdue') ?? null;
   const quote = loan.status === 'active' ? quoteFull(loan, schedule, today) : null;
   return { loan, schedule, dpd, next, quote, today };

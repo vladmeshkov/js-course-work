@@ -252,8 +252,8 @@ export async function quoteProduct(productId, amount) {
 /** Вклад клиента с долей прошедшего срока (0-100 %) и числом оставшихся дней. */
 export async function getWithProgress(userId, id) {
   const deposit = await getForClient(userId, id);
-  const opened = String(deposit.opened_date).slice(0, 10);
-  const total = daysBetween(opened, String(deposit.maturity_date).slice(0, 10));
+  const opened = deposit.opened_date;
+  const total = daysBetween(opened, deposit.maturity_date);
   const passed = deposit.status === 'active' ? daysBetween(opened, await bankDate()) : total;
   return {
     deposit,

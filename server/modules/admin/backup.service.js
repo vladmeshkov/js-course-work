@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -95,12 +95,15 @@ async function encryptFile(source, target) {
 async function decryptFile(source, target) {
   const { size } = await stat(source);
   if (size < 28) throw new BusinessError('Файл копии повреждён');
-  const fd = fs.openSync(source, 'r');
   const iv = Buffer.alloc(12);
   const tag = Buffer.alloc(16);
-  fs.readSync(fd, iv, 0, 12, 0);
-  fs.readSync(fd, tag, 0, 16, size - 16);
-  fs.closeSync(fd);
+  const handle = await open(source, 'r');
+  try {
+    await handle.read(iv, 0, 12, 0);
+    await handle.read(tag, 0, 16, size - 16);
+  } finally {
+    await handle.close();
+  }
   const decipher = crypto.createDecipheriv('aes-256-gcm', config.dataKey, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   try {
@@ -122,7 +125,8 @@ async function privateTempFile() {
 /** Создаёт зашифрованную копию базы данных. @returns {Promise<{name:string, size:number}>} */
 export async function createBackup(userId = null) {
   await mkdir(dir(), { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  // с миллисекундами: две копии подряд (кнопка и расписание) не перезапишут друг друга
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 23);
   const name = `talerbank-${stamp}${EXT}`;
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
@@ -184,7 +188,7 @@ function safeName(name) {
 /** Восстанавливает базу из копии. Текущие данные заменяются данными из копии. */
 export async function restoreBackup(userId, name) {
   const file = path.join(dir(), safeName(name));
-  if (!fs.existsSync(file)) throw new NotFoundError('Копия не найдена');
+  if (!(await stat(file).catch(() => null))) throw new NotFoundError('Копия не найдена');
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
   // журнал аудита неизменяем: перед восстановлением он сохраняется, потом новые записи возвращаются

@@ -62,9 +62,7 @@ export async function nextLoanPayment(clientId) {
      WHERE l.client_id = ? AND l.status = 'active' AND s.status IN ('planned', 'overdue') ORDER BY s.due_date LIMIT 1`,
     [clientId]
   );
-  return r
-    ? { dueDate: String(r.due_date).slice(0, 10), total: Number(r.total), overdue: r.status === 'overdue' }
-    : null;
+  return r ? { dueDate: r.due_date, total: Number(r.total), overdue: r.status === 'overdue' } : null;
 }
 
 /** Лучшие ставки действующих продуктов: максимальная по вкладам и минимальная по кредитам. */

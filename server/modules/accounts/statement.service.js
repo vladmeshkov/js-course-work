@@ -35,7 +35,7 @@ export async function getStatement(userId, accountId, period = {}) {
   const operations = rows.map((r) => {
     running += r.signed;
     return {
-      date: String(r.bank_date).slice(0, 10),
+      date: r.bank_date,
       type: r.type,
       description: r.description || r.type,
       amount: r.signed,

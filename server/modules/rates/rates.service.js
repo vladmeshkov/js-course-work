@@ -83,6 +83,15 @@ export async function toBynOfficial(currency, amount, db = pool) {
 }
 
 /**
+ * Пересчёт многих сумм в BYN по официальному курсу: курсы читаются один раз (сводки по всем счетам).
+ * @returns {Promise<(currency: string, amount: number) => number>}
+ */
+export async function officialConverter(db = pool) {
+  const rates = await currentRates(db);
+  return (currency, amount) => roundMinor(amount * need(rates, currency).perUnit);
+}
+
+/**
  * Конвертация по курсам банка: клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
  * Курс банка = курс Нацбанка со спредом. Округление один раз, в конце.
  * @param {{from:string, to:string, amount:number}} p amount в копейках валюты from
@@ -122,7 +131,7 @@ export async function bankRates() {
     nb: rateText(r.rate),
     buy: rateText(r.rate * (1 - r.buy_percent / 100)),
     sell: rateText(r.rate * (1 + r.sell_percent / 100)),
-    date: String(r.rate_date).slice(0, 10)
+    date: r.rate_date
   }));
 }
 

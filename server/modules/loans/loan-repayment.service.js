@@ -24,12 +24,7 @@ const verifiedClient = (userId) => requireVerified(userId, 'Кредиты до�
 
 /** Сумма полного досрочного погашения: долг, проценты с даты последней оплаты и начисленная пеня. */
 export function quoteFull(loan, schedule, today) {
-  const interest = interestForPeriod(
-    loan.principal_balance,
-    Number(loan.rate_percent),
-    String(loan.last_paid_date).slice(0, 10),
-    today
-  );
+  const interest = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), loan.last_paid_date, today);
   const penalty = schedule.filter((r) => r.status === 'overdue').reduce((t, r) => t + r.penalty, 0);
   // проценты, оплаченные «Очередным платежом» вперёд, за непрошедшие дни возвращаются (уменьшают сумму к оплате)
   const refund = unusedInterest(loan, schedule, today);
@@ -39,11 +34,11 @@ export function quoteFull(loan, schedule, today) {
 
 /** Неиспользованная часть процентов оплаченного заранее платежа: пропорционально дням от сегодня до его даты. */
 function unusedInterest(loan, schedule, today) {
-  const lastPaid = String(loan.last_paid_date).slice(0, 10);
+  const lastPaid = loan.last_paid_date;
   if (lastPaid <= today) return 0;
-  const i = schedule.findIndex((r) => r.status === 'paid' && String(r.due_date).slice(0, 10) === lastPaid);
+  const i = schedule.findIndex((r) => r.status === 'paid' && r.due_date === lastPaid);
   if (i < 0) return 0;
-  const start = i > 0 ? String(schedule[i - 1].due_date).slice(0, 10) : String(loan.opened_date).slice(0, 10);
+  const start = i > 0 ? schedule[i - 1].due_date : loan.opened_date;
   const period = daysBetween(start, lastPaid);
   return period > 0 ? Math.round((schedule[i].interest * daysBetween(today, lastPaid)) / period) : 0;
 }
@@ -65,11 +60,11 @@ export async function payNext(userId, loanId) {
     const schedule = await loanModel.schedule(loan.id, db);
     const row = schedule.find((r) => r.status === 'overdue' || r.status === 'planned');
     if (!row) throw new BusinessError('Неоплаченных платежей нет');
-    const due = String(row.due_date).slice(0, 10);
+    const due = row.due_date;
     let penalty = row.penalty;
     if (row.status === 'overdue') {
       const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
-      const days = daysBetween(row.penalty_from ? String(row.penalty_from).slice(0, 10) : due, today);
+      const days = daysBetween(row.penalty_from ? row.penalty_from : due, today);
       if (days > 0) penalty += percentOf((row.principal + row.interest) * days, penaltyPercent);
     }
     const total = row.principal + row.interest + penalty;
@@ -86,7 +81,7 @@ export async function payNext(userId, loanId) {
       await accountModel.close(db, loan.account_id);
     }
     await loanModel.updateLoan(db, loan.id, patch);
-    const next = left[0] ? String(left[0].due_date).slice(0, 10) : null;
+    const next = left[0] ? left[0].due_date : null;
     await notify(
       userId,
       {
@@ -185,7 +180,7 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
 
     const today = await bankDate(db);
     // после «Очередного платежа» проценты оплачены вперёд, по дату того платежа: за этот период не берём их снова
-    const lastPaid = String(loan.last_paid_date).slice(0, 10);
+    const lastPaid = loan.last_paid_date;
     const paidThrough = lastPaid > today ? lastPaid : today;
     const accrued = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), lastPaid, today);
     const income = await ensureInternalAccount(db, 'income', 'BYN');
@@ -204,7 +199,7 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
 
     const remaining = schedule.filter((r) => r.status === 'planned');
     const newBalance = loan.principal_balance - amount;
-    const nextDue = String(remaining[0].due_date).slice(0, 10);
+    const nextDue = remaining[0].due_date;
     const currentPayment =
       loan.schedule_type === 'annuity'
         ? remaining[0].principal + remaining[0].interest
@@ -214,7 +209,7 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       annualPercent: Number(loan.rate_percent),
       type: loan.schedule_type,
       mode,
-      dueDates: remaining.map((r) => String(r.due_date).slice(0, 10)),
+      dueDates: remaining.map((r) => r.due_date),
       currentPayment,
       firstNo: remaining[0].no,
       firstInterest: interestForPeriod(newBalance, Number(loan.rate_percent), paidThrough, nextDue)

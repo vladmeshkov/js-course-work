@@ -108,11 +108,12 @@ export async function ensureFunded() {
  */
 export async function checkFxPosition(db, changes) {
   const limit = await settingsModel.getNumber('fx.position_limit', db);
+  const toByn = await ratesService.officialConverter(db);
   for (const { currency, change } of changes) {
     if (currency === 'BYN' || !change) continue;
     const conv = await accountModel.findByPurpose(db, 'conversion', currency);
     const position = (conv?.balance ?? 0) + change;
-    const positionByn = await ratesService.toBynOfficial(currency, Math.abs(position), db);
+    const positionByn = toByn(currency, Math.abs(position));
     // позицию, которая уменьшается по модулю, не запрещаем: обмен в обратную сторону всегда возможен
     if (positionByn > limit && Math.abs(position) > Math.abs(conv?.balance ?? 0)) {
       throw new BusinessError(
@@ -131,6 +132,7 @@ export async function checkFxPosition(db, changes) {
  */
 export async function overview(db = pool) {
   const limit = await settingsModel.getNumber('fx.position_limit', db);
+  const toByn = await ratesService.officialConverter(db);
   const rows = [];
   for (const currency of ['BYN', ...FOREIGN]) {
     const corr = await accountModel.findByPurpose(db, 'correspondent', currency);
@@ -140,7 +142,7 @@ export async function overview(db = pool) {
     let positionByn = null;
     if (position !== null) {
       try {
-        positionByn = await ratesService.toBynOfficial(currency, position, db);
+        positionByn = toByn(currency, position);
       } catch {
         positionByn = null;
       }

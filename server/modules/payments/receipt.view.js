@@ -6,7 +6,7 @@ const money = (minor, currency) => `${formatAmount(minor)} ${currency}`;
 
 /** Квитанция об оплате услуги (данные от paymentService.getReceipt). */
 export function receiptPdf(r) {
-  const doc = createDocument(`Квитанция об оплате № ${r.id}`, `от ${String(r.bank_date).slice(0, 10)}`);
+  const doc = createDocument(`Квитанция об оплате № ${r.id}`, `от ${r.bank_date}`);
   fact(doc, 'Получатель', r.provider_name);
   fact(doc, 'Категория', r.category_name);
   fact(doc, r.requisite_label ?? 'Реквизит', r.requisite);

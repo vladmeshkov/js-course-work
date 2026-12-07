@@ -76,11 +76,11 @@ export function pending2fa(req, res) {
 
 export async function logout(req, res) {
   const userId = req.session.userId;
-  await auditService.log({ userId, action: 'auth.logout', ip: req.ip });
-  req.session.destroy(() => {
-    res.clearCookie('sid');
-    res.json({ status: 'ok' });
-  });
+  // выход без входа (истёкшая сессия, повторное нажатие) в журнал не пишется
+  if (userId) await auditService.log({ userId, action: 'auth.logout', ip: req.ip });
+  await new Promise((resolve, reject) => req.session.destroy((e) => (e ? reject(e) : resolve())));
+  res.clearCookie('sid');
+  res.json({ status: 'ok' });
 }
 
 export async function register(req, res) {
