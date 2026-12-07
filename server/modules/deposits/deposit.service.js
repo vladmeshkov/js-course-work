@@ -177,7 +177,7 @@ export async function closeEarly(userId, depositId) {
         db
       );
     }
-    await depositModel.closeAccount(db, locked.account_id);
+    await accountModel.close(db, locked.account_id);
     await depositModel.close(db, locked.id, 'early_closed', today, quote.demandInterest);
     await notify(
       userId,

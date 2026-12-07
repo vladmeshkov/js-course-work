@@ -1,3 +1,4 @@
+import { withSavepoint } from '../../db/pool.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
@@ -25,6 +26,16 @@ async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
   );
 }
 
+/**
+ * Пеня по платежу на дату: к уже начисленной добавляется процент в день от суммы платежа
+ * за дни просрочки с последнего начисления (или с даты платежа).
+ */
+export function penaltyOn(row, date, percentPerDay) {
+  if (row.status !== 'overdue') return row.penalty;
+  const days = daysBetween(row.penalty_from ?? row.due_date, date);
+  return days > 0 ? row.penalty + percentOf((row.principal + row.interest) * days, percentPerDay) : row.penalty;
+}
+
 async function canPay(db, accountId, amount) {
   const account = await accountModel.findById(accountId, db);
   if (account.status !== 'open') return false;
@@ -37,74 +48,83 @@ async function canPay(db, accountId, amount) {
  * по нему каждый день начисляется пеня, а списание повторяется при следующих закрытиях дня.
  * @param {import('../../db/pool.js').Db} db
  * @param {string} date
- * @returns {Promise<{paid:number, overdue:number, closed:number}>}
+ * @returns {Promise<{paid:number, overdue:number, closed:number, failed:number}>}
  */
 export async function processLoans(db, date) {
   const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
-  const stats = { paid: 0, overdue: 0, closed: 0 };
+  const stats = { paid: 0, overdue: 0, closed: 0, failed: 0 };
   for (const loan of await loanModel.lockActiveLoans(db)) {
-    let paidLast = null;
-    // платежи гасятся строго по порядку: если на ранний платёж денег не хватило, поздние не списываются,
-    // иначе проценты по раннему платежу никогда не будут взысканы (last_paid_date ушла бы вперёд)
-    let blocked = false;
-    for (const row of await loanModel.dueInstallments(db, loan.id, date)) {
-      const due = String(row.due_date).slice(0, 10);
-      let penalty = row.penalty;
-      if (row.status === 'overdue') {
-        const from = row.penalty_from ? String(row.penalty_from).slice(0, 10) : due;
-        const days = daysBetween(from, date);
-        if (days > 0) penalty += percentOf((row.principal + row.interest) * days, penaltyPercent);
-      }
-      const total = row.principal + row.interest + penalty;
-      if (!blocked && (await canPay(db, loan.payout_account_id, total))) {
-        await chargeInstallment(db, loan, row, penalty);
-        await loanModel.markInstallment(db, row.id, { status: 'paid', paid_date: date, penalty, penalty_from: null });
-        loan.principal_balance -= row.principal;
-        paidLast = due;
-        stats.paid += 1;
+    // каждый кредит в своей точке сохранения: ошибка по одному кредиту (например, счёт заблокирован)
+    // не отменяет закрытие дня, кредит обрабатывается при следующем закрытии
+    const result = await withSavepoint(db, () => serviceLoan(db, loan, date, penaltyPercent));
+    if (!result.ok) {
+      stats.failed += 1;
+      continue;
+    }
+    for (const key of ['paid', 'overdue', 'closed']) stats[key] += result.value[key];
+  }
+  return stats;
+}
+
+/** Платежи одного кредита, срок которых наступил к дате закрытия дня. */
+async function serviceLoan(db, loan, date, penaltyPercent) {
+  const counts = { paid: 0, overdue: 0, closed: 0 };
+  let principalBalance = loan.principal_balance;
+  let paidLast = null;
+  // платежи гасятся строго по порядку: если на ранний платёж денег не хватило, поздние не списываются,
+  // иначе проценты по раннему платежу никогда не будут взысканы (last_paid_date ушла бы вперёд)
+  let blocked = false;
+  for (const row of await loanModel.dueInstallments(db, loan.id, date)) {
+    const penalty = penaltyOn(row, date, penaltyPercent);
+    const total = row.principal + row.interest + penalty;
+    if (!blocked && (await canPay(db, loan.payout_account_id, total))) {
+      await chargeInstallment(db, loan, row, penalty);
+      await loanModel.markInstallment(db, row.id, { status: 'paid', paid_date: date, penalty, penalty_from: null });
+      principalBalance -= row.principal;
+      paidLast = row.due_date;
+      counts.paid += 1;
+      await notify(
+        loan.user_id,
+        {
+          type: 'loan',
+          title: 'Списан платёж по кредиту',
+          body: `Договор № ${loan.id}: ${money(total)}${penalty ? `, в том числе пеня ${money(penalty)}` : ''}`,
+          link: `/loans/${loan.id}`
+        },
+        db
+      );
+    } else {
+      blocked = true;
+      await loanModel.markInstallment(db, row.id, { status: 'overdue', penalty, penalty_from: date });
+      if (row.status === 'planned') {
         await notify(
           loan.user_id,
           {
             type: 'loan',
-            title: 'Списан платёж по кредиту',
-            body: `Договор № ${loan.id}: ${money(total)}${penalty ? `, в том числе пеня ${money(penalty)}` : ''}`,
+            title: 'Просрочен платёж по кредиту',
+            body: `Договор № ${loan.id}: на счёте не хватило ${money(total)}. Пополните счёт, начисляется пеня.`,
             link: `/loans/${loan.id}`
           },
           db
         );
-      } else {
-        blocked = true;
-        await loanModel.markInstallment(db, row.id, { status: 'overdue', penalty, penalty_from: date });
-        if (row.status === 'planned') {
-          await notify(
-            loan.user_id,
-            {
-              type: 'loan',
-              title: 'Просрочен платёж по кредиту',
-              body: `Договор № ${loan.id}: на счёте не хватило ${money(total)}. Пополните счёт, начисляется пеня.`,
-              link: `/loans/${loan.id}`
-            },
-            db
-          );
-        }
-        stats.overdue += 1;
       }
-    }
-    if (paidLast) {
-      const patch = { principal_balance: loan.principal_balance, last_paid_date: paidLast };
-      const left = (await loanModel.schedule(loan.id, db)).filter(
-        (r) => r.status === 'planned' || r.status === 'overdue'
-      );
-      if (!left.length && loan.principal_balance === 0) {
-        patch.status = 'closed';
-        patch.closed_date = date;
-        await accountModel.close(db, loan.account_id);
-        stats.closed += 1;
-      }
-      await loanModel.updateLoan(db, loan.id, patch);
+      counts.overdue += 1;
     }
   }
-  return stats;
+  if (paidLast) {
+    const patch = { principal_balance: principalBalance, last_paid_date: paidLast };
+    const left = (await loanModel.schedule(loan.id, db)).filter(
+      (r) => r.status === 'planned' || r.status === 'overdue'
+    );
+    if (!left.length && principalBalance === 0) {
+      patch.status = 'closed';
+      patch.closed_date = date;
+      await accountModel.close(db, loan.account_id);
+      counts.closed += 1;
+    }
+    await loanModel.updateLoan(db, loan.id, patch);
+  }
+  return counts;
 }
 
 /**

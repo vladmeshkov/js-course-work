@@ -18,7 +18,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
 
 /**
  * @param {number} userId
- * @returns {Promise<{date:string, deposits:{payouts:number, matured:number}, loans:{paid:number, overdue:number, closed:number}}>}
+ * @returns {Promise<{date:string, deposits:{payouts:number, matured:number, failed:number}, loans:{paid:number, overdue:number, closed:number, failed:number}}>}
  */
 export function closeDay(userId) {
   return withTransaction(async (db) => {

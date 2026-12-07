@@ -1,6 +1,6 @@
 import { checkFxPosition } from '../ledger/liquidity.service.js';
 import { withTransaction, pool } from '../../db/pool.js';
-import { AppError, BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { isValidIban } from '../../shared/iban.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
@@ -166,7 +166,7 @@ export async function getIntent(userId, intentId) {
 /** Подтверждение перевода кодом. */
 export async function confirmTransfer(userId, intentId, code) {
   const intent = await transferModel.findIntent(intentId, userId);
-  if (!intent) throw new AppError('Перевод не найден', 404);
+  if (!intent) throw new NotFoundError('Перевод не найден');
   if (intent.status !== 'new') throw new BusinessError('Перевод уже обработан');
   if (new Date(intent.expires_at) < new Date()) {
     await transferModel.transition(intent.id, 'new', 'expired');
@@ -198,7 +198,7 @@ export function executeIntent(userId, intentId) {
  */
 export async function executeIntentIn(db, userId, intentId) {
   const intent = await transferModel.lockIntent(db, intentId, userId);
-  if (!intent) throw new AppError('Перевод не найден', 404);
+  if (!intent) throw new NotFoundError('Перевод не найден');
   if (intent.status === 'confirmed') return { documentId: intent.document_id, duplicate: true, intent };
   if (intent.status !== 'new') throw new BusinessError('Перевод уже обработан');
   if (intent.kind === 'client') {
@@ -208,28 +208,33 @@ export async function executeIntentIn(db, userId, intentId) {
 
   const from = await accountModel.findById(intent.from_account_id, db);
   const to = await accountModel.findById(intent.to_account_id, db);
+  const exchange = from.currency !== to.currency;
+  // конвертация идёт через счета конвертации банка в каждой валюте
+  const convFrom = exchange ? await ensureInternalAccount(db, 'conversion', from.currency) : null;
+  const convTo = exchange ? await ensureInternalAccount(db, 'conversion', to.currency) : null;
+  const income = intent.fee > 0 ? await ensureInternalAccount(db, 'income', from.currency) : null;
+  // все счета операции блокируются сразу и по возрастанию id: лимит валютной позиции проверяется
+  // по остаткам, которые не изменит параллельная конвертация
+  await accountModel.lockAll(
+    db,
+    [from, to, convFrom, convTo, income].filter(Boolean).map((a) => a.id)
+  );
   const entries = [];
   let received = intent.amount;
-  if (from.currency === to.currency) {
+  if (!exchange) {
     entries.push({ debit: from.id, credit: to.id, amount: intent.amount, currency: from.currency });
   } else {
-    // конвертация идёт через счета конвертации банка в каждой валюте
     const target = await ratesService.convert({ from: from.currency, to: to.currency, amount: intent.amount }, db);
     if (target <= 0) throw new BusinessError('Сумма слишком мала для конвертации');
     await checkFxPosition(db, [
       { currency: from.currency, change: intent.amount },
       { currency: to.currency, change: -target }
     ]);
-    const convFrom = await ensureInternalAccount(db, 'conversion', from.currency);
-    const convTo = await ensureInternalAccount(db, 'conversion', to.currency);
     received = target;
     entries.push({ debit: from.id, credit: convFrom.id, amount: intent.amount, currency: from.currency });
     entries.push({ debit: convTo.id, credit: to.id, amount: target, currency: to.currency });
   }
-  if (intent.fee > 0) {
-    const income = await ensureInternalAccount(db, 'income', from.currency);
-    entries.push({ debit: from.id, credit: income.id, amount: intent.fee, currency: from.currency });
-  }
+  if (income) entries.push({ debit: from.id, credit: income.id, amount: intent.fee, currency: from.currency });
 
   const description =
     intent.comment || (intent.kind === 'own' ? 'Перевод между своими счетами' : 'Перевод клиенту банка');

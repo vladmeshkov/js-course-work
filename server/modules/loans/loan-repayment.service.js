@@ -2,7 +2,6 @@ import { withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
-import { percentOf } from '../../shared/money.js';
 import { rebuildAfterPrepayment } from './schedule.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as loanModel from './loan.model.js';
@@ -13,7 +12,7 @@ import { notify, money } from '../notifications/notification.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
-import { canPay, chargeInstallment } from './loan-servicing.service.js';
+import { canPay, chargeInstallment, penaltyOn } from './loan-servicing.service.js';
 
 /*
  * Погашение кредита по инициативе клиента: очередной платёж раньше срока, частичное и полное досрочное погашение.
@@ -61,12 +60,7 @@ export async function payNext(userId, loanId) {
     const row = schedule.find((r) => r.status === 'overdue' || r.status === 'planned');
     if (!row) throw new BusinessError('Неоплаченных платежей нет');
     const due = row.due_date;
-    let penalty = row.penalty;
-    if (row.status === 'overdue') {
-      const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
-      const days = daysBetween(row.penalty_from ? row.penalty_from : due, today);
-      if (days > 0) penalty += percentOf((row.principal + row.interest) * days, penaltyPercent);
-    }
+    const penalty = penaltyOn(row, today, await settingsModel.getNumber('loan.penalty_percent_day', db));
     const total = row.principal + row.interest + penalty;
     if (!(await canPay(db, loan.payout_account_id, total)))
       throw new BusinessError(`На счёте не хватает денег: нужно ${money(total)}`, 'insufficient_funds');

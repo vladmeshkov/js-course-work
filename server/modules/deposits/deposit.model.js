@@ -84,7 +84,3 @@ export async function close(db, id, status, closedDate, interestTotal) {
     id
   ]);
 }
-
-export async function closeAccount(db, accountId) {
-  await db.query("UPDATE accounts SET status = 'closed', closed_at = UTC_TIMESTAMP(3) WHERE id = ?", [accountId]);
-}

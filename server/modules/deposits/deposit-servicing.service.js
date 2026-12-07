@@ -83,7 +83,7 @@ export async function processDeposits(db, date) {
             },
             db
           );
-          await depositModel.closeAccount(db, deposit.account_id);
+          await accountModel.close(db, deposit.account_id);
           await depositModel.close(db, deposit.id, 'closed', eventDate, total);
           await notify(
             deposit.user_id,
