@@ -1,11 +1,12 @@
 import { withTransaction, withSavepoint } from '../../db/pool.js';
-import { AppError, ValidationError } from '../../shared/errors.js';
+import { NotFoundError, ValidationError } from '../../shared/errors.js';
 import { addMonths, addDays } from '../../shared/dates.js';
 import { currentBankDate } from '../../shared/bank-date.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as paymentModel from './payment.model.js';
+import { categoryIcons, POPULAR_PROVIDERS } from './catalog.content.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
@@ -21,12 +22,30 @@ import { requireVerified } from '../clients/client.service.js';
 
 const verifiedClient = (userId) => requireVerified(userId, 'Платежи доступны после проверки анкеты сотрудником банка');
 
+const withIcon = (row, name) => ({ ...row, icon: categoryIcons(name).icon });
+
+/** Каталог платежей: категории и получатели со значком категории. */
 export const catalog = {
-  categories: paymentModel.categories,
-  category: paymentModel.category,
+  categories: async () => (await paymentModel.categories()).map((c) => withIcon(c, c.name)),
+  async category(id) {
+    const c = await paymentModel.category(id);
+    if (!c) throw new NotFoundError();
+    return withIcon(c, c.name);
+  },
   cities: paymentModel.cities,
-  providers: paymentModel.providers,
-  provider: paymentModel.provider
+  providers: async (filters) => (await paymentModel.providers(filters)).map((p) => withIcon(p, p.category_name)),
+  async provider(id) {
+    const p = await paymentModel.provider(id);
+    if (!p) throw new NotFoundError();
+    return withIcon(p, p.category_name);
+  },
+  /** Популярные получатели в порядке списка POPULAR_PROVIDERS. */
+  async popular() {
+    const all = await paymentModel.providers({});
+    return POPULAR_PROVIDERS.map((name) => all.find((p) => p.name === name))
+      .filter(Boolean)
+      .map((p) => withIcon(p, p.category_name));
+  }
 };
 
 /** Проверяет реквизит по маске поставщика. Возвращает текст ошибки или null. */
@@ -164,14 +183,14 @@ export async function historyFor(userId, providerId) {
 export async function getReceipt(userId, id) {
   const client = await clientModel.findByUserId(userId);
   const receipt = client ? await paymentModel.receipt(id, client.id) : null;
-  if (!receipt) throw new AppError('Платёж не найден', 404);
+  if (!receipt) throw new NotFoundError('Платёж не найден');
   return receipt;
 }
 
 export async function getTemplate(userId, id) {
   const client = await verifiedClient(userId);
   const template = await paymentModel.template(id, client.id);
-  if (!template) throw new AppError('Шаблон не найден', 404);
+  if (!template) throw new NotFoundError('Шаблон не найден');
   return template;
 }
 
@@ -187,7 +206,7 @@ export async function removeTemplate(userId, id) {
 export async function createAutopayment(userId, { templateId, amount, day }) {
   const client = await verifiedClient(userId);
   const template = await paymentModel.template(templateId, client.id);
-  if (!template) throw new AppError('Шаблон не найден', 404);
+  if (!template) throw new NotFoundError('Шаблон не найден');
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
   if (!Number.isInteger(day) || day < 1 || day > 28) errors.day = 'День месяца от 1 до 28';

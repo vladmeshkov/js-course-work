@@ -189,7 +189,7 @@ export default async function page({ params, navigate }) {
       );
       bindForm(form, async (data) => {
         const result = await api.post(`/staff/loans/${a.id}`, { ...data, decision });
-        flash('success', result.status === 'approved' ? `Заявка № ${a.id} одобрена` : `По заявке № ${a.id} отказано`);
+        flash('success', result.decision === 'approve' ? `Заявка № ${a.id} одобрена` : `По заявке № ${a.id} отказано`);
         await navigate('/staff/loans');
       });
     }

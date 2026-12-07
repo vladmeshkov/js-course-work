@@ -1,4 +1,4 @@
-import { AppError, ValidationError } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import { parseId } from '../../shared/validate.js';
 import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js';
@@ -61,8 +61,7 @@ export async function create(req, res) {
 
 /** Данные экрана подтверждения. Если перевод уже не ждёт кода, клиент уходит к списку переводов (status != pending_otp). */
 export async function showConfirm(req, res) {
-  const transfer = await interbankService.findForUser(req.user.id, idOf(req));
-  if (!transfer) throw new AppError('Перевод не найден', 404);
+  const transfer = await interbankService.getForUser(req.user.id, idOf(req));
   res.json({ transfer: transferView(transfer), demoCode: demoCodeFor(req, transfer.id) });
 }
 

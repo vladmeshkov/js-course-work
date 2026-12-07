@@ -1,7 +1,7 @@
 import { decimalComma } from '../../shared/money.js';
 import { withTransaction } from '../../db/pool.js';
 import { config } from '../../config/index.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
 import { buildIban } from '../../shared/iban.js';
 import { buildSchedule, dueDatesFrom } from './schedule.js';
@@ -198,7 +198,7 @@ export async function apply(userId, input) {
 export function decide(officerId, applicationId, { approve, comment }) {
   return withTransaction(async (db) => {
     const application = await loanModel.lockApplication(db, applicationId);
-    if (!application) throw new AppError('Заявка не найдена', 404);
+    if (!application) throw new NotFoundError('Заявка не найдена');
     if (application.status !== 'manual_review') throw new BusinessError('Заявка уже рассмотрена');
     if (!approve && !String(comment ?? '').trim()) throw new ValidationError({ comment: 'Укажите причину отказа' });
     await loanModel.decideApplication(db, applicationId, {
@@ -231,7 +231,12 @@ export function decide(officerId, applicationId, { approve, comment }) {
 }
 
 export const listProducts = () => loanModel.listProducts();
-export const findProduct = (id) => loanModel.findProduct(id);
+/** Кредит для формы заявки: выбранный (id) или первый из каталога. */
+export async function productForForm(id) {
+  const product = id ? await loanModel.findProduct(id) : (await listProducts())[0];
+  if (!product) throw new NotFoundError('Кредит не найден');
+  return product;
+}
 /** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
 export async function queue() {
   return { applications: await loanModel.listByStatus('manual_review'), decided: await loanModel.listDecided(30) };
@@ -243,7 +248,7 @@ export async function queue() {
  */
 export async function reviewApplication(id) {
   const application = await loanModel.findApplication(id);
-  if (!application) return null;
+  if (!application) throw new NotFoundError('Заявка не найдена');
   return {
     application,
     history: await loanModel.clientCreditHistory(application.client_id, application.id),
@@ -258,7 +263,7 @@ export async function reviewApplication(id) {
 export async function applicationForClient(userId, id) {
   const client = await clientModel.findByUserId(userId);
   const application = await loanModel.findApplication(id);
-  if (!client || !application || application.client_id !== client.id) throw new AppError('Заявка не найдена', 404);
+  if (!client || !application || application.client_id !== client.id) throw new NotFoundError('Заявка не найдена');
   return application;
 }
 
@@ -346,7 +351,7 @@ export async function listForClient(userId) {
 export async function getLoan(userId, id) {
   const client = await clientModel.findByUserId(userId);
   const loan = client ? await loanModel.findLoanForClient(id, client.id) : null;
-  if (!loan) throw new AppError('Кредит не найден', 404);
+  if (!loan) throw new NotFoundError('Кредит не найден');
   const schedule = await loanModel.schedule(loan.id);
   const today = await bankDate();
   const overdue = schedule.filter((r) => r.status === 'overdue');

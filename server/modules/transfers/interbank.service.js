@@ -1,5 +1,5 @@
 import { pool, withTransaction, withSavepoint } from '../../db/pool.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { isValidIban } from '../../shared/iban.js';
 import { idempotencyKey, text } from '../../shared/validate.js';
 import { percentOf } from '../../shared/money.js';
@@ -111,10 +111,17 @@ export async function createTransfer(userId, input) {
 
 export const findForUser = (userId, id) => interbankModel.findForUser(userId, id);
 
+/** Перевод клиента; чужой перевод не отличается от несуществующего (404). */
+export async function getForUser(userId, id) {
+  const transfer = await findForUser(userId, id);
+  if (!transfer) throw new NotFoundError('Перевод не найден');
+  return transfer;
+}
+
 /** Подтверждение кодом: деньги резервируются, платёж встаёт в очередь клиринга. */
 export async function confirm(userId, id, code) {
   const transfer = await findForUser(userId, id);
-  if (!transfer) throw new AppError('Перевод не найден', 404);
+  if (!transfer) throw new NotFoundError('Перевод не найден');
   if (transfer.status !== 'pending_otp') throw new BusinessError('Перевод уже обработан');
   if (new Date(transfer.expires_at) < new Date())
     throw new BusinessError('Время подтверждения истекло. Оформите перевод заново');
@@ -181,7 +188,7 @@ export async function confirm(userId, id, code) {
 export async function cancel(userId, id) {
   return withTransaction(async (db) => {
     const t = await interbankModel.lock(db, id, userId);
-    if (!t) throw new AppError('Перевод не найден', 404);
+    if (!t) throw new NotFoundError('Перевод не найден');
     if (!['pending_otp', 'queued'].includes(t.status)) throw new BusinessError('Этот перевод уже нельзя отменить');
     if (t.hold_id) await holdModel.close(db, t.hold_id, 'released');
     await interbankModel.setStatus(db, id, 'cancelled');

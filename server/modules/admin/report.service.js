@@ -1,5 +1,4 @@
-import { ValidationError } from '../../shared/errors.js';
-import { addDays } from '../../shared/dates.js';
+import { addDays, parsePeriod } from '../../shared/dates.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import * as reportModel from './report.model.js';
 
@@ -23,12 +22,10 @@ const BALANCE_NAMES = {
  * Контроль: итоги оборотов по Дт и по Кт равны, сумма входящих остатков равна сумме исходящих.
  */
 export async function trialBalance({ from, to, currency = 'BYN' } = {}) {
-  const today = await bankDate();
-  to = to || today;
-  from = from || `${to.slice(0, 8)}01`;
-  const re = /^\d{4}-\d{2}-\d{2}$/;
-  if (!re.test(from) || !re.test(to)) throw new ValidationError({ from: 'Укажите период в формате ГГГГ-ММ-ДД' });
-  if (from > to) throw new ValidationError({ from: 'Дата начала позже даты окончания' });
+  ({ from, to } = parsePeriod(
+    { from, to },
+    { to: await bankDate(), from: (to) => `${to.slice(0, 8)}01`, maxDays: 731 }
+  ));
   const lines = (await reportModel.turnoversByBalanceCode({ from, to, currency })).map((r) => ({
     ...r,
     name: BALANCE_NAMES[r.code] ?? 'Прочие счета',

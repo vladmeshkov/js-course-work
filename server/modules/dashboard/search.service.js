@@ -4,6 +4,7 @@ import { formatIban } from '../../shared/iban.js';
 import * as clientModel from '../clients/client.model.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cardService from '../cards/card.service.js';
+import { categoryIcons } from '../payments/catalog.content.js';
 import * as paymentService from '../payments/payment.service.js';
 
 // значки пунктов поиска - имена линейных значков клиента (client/js/lib/icons.js)
@@ -24,16 +25,8 @@ const STAFF_ICONS = {
   '/admin/eod': 'check'
 };
 
-/** Значок категории платежей по её названию. */
-function payIcon(name) {
-  const t = String(name);
-  if (/коммун|жку/i.test(t)) return 'home';
-  if (/связ|интернет/i.test(t)) return 'phone';
-  if (/транспорт/i.test(t)) return 'car';
-  if (/благотвор/i.test(t)) return 'heart';
-  if (/образован/i.test(t)) return 'news';
-  return 'receipt';
-}
+/** Линейный значок категории платежей. */
+const payIcon = (name) => categoryIcons(name).line;
 
 /**
  * Индекс быстрого поиска из шапки: разделы, действия, каталог платежей, счета и карты клиента.

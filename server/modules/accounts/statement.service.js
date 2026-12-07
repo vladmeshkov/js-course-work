@@ -1,7 +1,10 @@
 import { pool } from '../../db/pool.js';
 import { currentBankDate } from '../../shared/bank-date.js';
-import { AppError, ValidationError } from '../../shared/errors.js';
-import { addDays } from '../../shared/dates.js';
+import { NotFoundError } from '../../shared/errors.js';
+import { addDays, parsePeriod } from '../../shared/dates.js';
+
+/** Выписка не длиннее года. */
+const MAX_PERIOD_DAYS = 366;
 import * as accountModel from './account.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as documentModel from '../ledger/document.model.js';
@@ -16,15 +19,14 @@ import * as documentModel from '../ledger/document.model.js';
 export async function getStatement(userId, accountId, period = {}) {
   const client = await clientModel.findByUserId(userId);
   const account = client ? await accountModel.findById(accountId) : null;
-  if (!account || account.owner_client_id !== client.id) throw new AppError('Счёт не найден', 404);
+  if (!account || account.owner_client_id !== client.id) throw new NotFoundError('Счёт не найден');
 
   const today = await currentBankDate();
-  const to = period.to || today;
-  const from = period.from || addDays(to, -30);
-  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRe.test(from) || !dateRe.test(to))
-    throw new ValidationError({ from: 'Укажите период в формате ГГГГ-ММ-ДД' });
-  if (from > to) throw new ValidationError({ from: 'Дата начала позже даты окончания' });
+  const { from, to } = parsePeriod(period, {
+    to: today,
+    from: (to) => addDays(to, -30),
+    maxDays: MAX_PERIOD_DAYS
+  });
 
   const opening = await documentModel.balanceFromPostings(pool, accountId, from);
   const rows = await documentModel.postingsForPeriod(pool, accountId, from, to);

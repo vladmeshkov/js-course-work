@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import { withTransaction } from '../../db/pool.js';
 import { encrypt, lookupHash, randomCode } from '../../shared/crypto.js';
 import { addMonths, addDays } from '../../shared/dates.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { luhnCheckDigit } from './luhn.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as cardModel from './card.model.js';
@@ -94,14 +94,14 @@ export async function listForClient(userId) {
 export async function getForClient(userId, cardId) {
   const client = await clientModel.findByUserId(userId);
   const card = client ? await cardModel.findForClient(cardId, client.id) : null;
-  if (!card) throw new AppError('Карта не найдена', 404);
+  if (!card) throw new NotFoundError('Карта не найдена');
   return { card, operations: await cardModel.recentOperations(card.id) };
 }
 
 async function lockOwned(db, userId, cardId) {
   const client = await clientModel.findByUserId(userId);
   const card = client ? await cardModel.lock(db, cardId) : null;
-  if (!card || card.client_id !== client.id) throw new AppError('Карта не найдена', 404);
+  if (!card || card.client_id !== client.id) throw new NotFoundError('Карта не найдена');
   return card;
 }
 

@@ -127,7 +127,7 @@ export async function setFrozen(operatorId, accountId, frozen, reason) {
     .slice(0, 300);
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
-    if (!account || account.kind === 'internal') throw new BusinessError('Счёт не найден');
+    if (!account || account.kind === 'internal') throw new NotFoundError('Счёт не найден');
     if (account.status === 'closed') throw new BusinessError('Счёт закрыт');
     await accountModel.setStatus(db, accountId, frozen ? 'frozen' : 'open');
     await auditService.log(
@@ -183,7 +183,7 @@ export async function closeForUser(userId, accountId) {
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
     if (!client || !account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
-      throw new BusinessError('Счёт не найден');
+      throw new NotFoundError('Счёт не найден');
     if (account.status !== 'open') throw new BusinessError('Закрыть можно только действующий счёт');
     if (account.balance !== 0) throw new BusinessError('Закрыть можно только счёт с нулевым остатком');
     const blocker = await accountModel.closeBlocker(db, accountId);

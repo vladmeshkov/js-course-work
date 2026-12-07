@@ -1,7 +1,7 @@
 import { html } from '../../../lib/html.js';
 import { api, requestKey } from '../../../lib/api.js';
 import { icon } from '../../../lib/icons.js';
-import { bindForm, crumbs, errorSlot, flash, formError, showErrors } from '../../../lib/ui.js';
+import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.js';
 import { formatAmount, formatIban, parseAmount } from '../../../lib/format.js';
 import { asideCard } from '../../../lib/aside.js';
 
@@ -83,12 +83,11 @@ ${asideCard({
       recalc();
       const key = requestKey();
       bindForm(form, async (data) => {
-        const minor = parseAmount(data.amount);
-        if (minor === null) {
-          showErrors(form, { fields: { amount: 'Введите сумму, например 150 или 150,50' } });
-          return;
-        }
-        const result = await api.post(`/accounts/${data.account}/topup`, { amount: minor, source: data.source, key });
+        const result = await api.post(`/accounts/${data.account}/topup`, {
+          amount: data.amount,
+          source: data.source,
+          key
+        });
         flash('success', result.message);
         await navigate(`/accounts/${data.account}`);
       });

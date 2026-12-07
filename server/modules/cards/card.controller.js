@@ -34,12 +34,12 @@ export async function show(req, res) {
 export async function block(req, res) {
   const unblock = oneOf(req.body.action, ['block', 'unblock'], 'action', 'Неизвестное действие') === 'unblock';
   await cardService.setBlocked(req.user.id, Number(req.params.id), !unblock);
-  res.json({ message: unblock ? 'Карта разблокирована' : 'Карта заблокирована' });
+  res.json({ status: 'ok', message: unblock ? 'Карта разблокирована' : 'Карта заблокирована' });
 }
 
 export async function close(req, res) {
   await cardService.closeCard(req.user.id, Number(req.params.id));
-  res.json({ message: 'Карта закрыта' });
+  res.json({ status: 'ok', message: 'Карта закрыта' });
 }
 
 export async function limits(req, res) {
@@ -51,7 +51,7 @@ export async function limits(req, res) {
     online: b.online === 'on' || b.online === true
   };
   await cardService.updateLimits(req.user.id, Number(req.params.id), parsed);
-  res.json({ message: 'Лимиты сохранены' });
+  res.json({ status: 'ok', message: 'Лимиты сохранены' });
 }
 
 export async function purchase(req, res) {
@@ -61,5 +61,5 @@ export async function purchase(req, res) {
     online: req.body.online === 'on' || req.body.online === true,
     place: req.body.place
   });
-  res.json({ message: 'Операция выполнена' });
+  res.json({ status: 'ok', message: 'Операция выполнена' });
 }

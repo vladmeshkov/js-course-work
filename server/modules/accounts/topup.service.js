@@ -1,6 +1,6 @@
 import { withTransaction } from '../../db/pool.js';
 import { formatAmount } from '../../shared/money.js';
-import { BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as accountModel from './account.model.js';
 import { clientOf, ensureInternalAccount } from './account.service.js';
 import * as auditService from '../audit/audit.service.js';
@@ -33,7 +33,7 @@ export async function topup(userId, accountId, { amount, source, key }) {
   const client = await clientOf(userId);
   const account = await accountModel.findById(accountId);
   if (!account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
-    throw new BusinessError('Счёт не найден');
+    throw new NotFoundError('Счёт не найден');
   if (account.status === 'closed') throw new BusinessError('Счёт закрыт');
 
   return withTransaction(async (db) => {

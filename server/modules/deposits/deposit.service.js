@@ -1,5 +1,5 @@
 import { withTransaction, withSavepoint, pool } from '../../db/pool.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { addMonths, daysBetween, formatDate } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
 import * as accountModel from '../accounts/account.model.js';
@@ -231,7 +231,7 @@ export function quoteEarlyClose(deposit, accountBalance, today) {
 export async function earlyCloseQuote(userId, depositId) {
   const client = await verifiedClient(userId);
   const deposit = await depositModel.findForClient(depositId, client.id);
-  if (!deposit) throw new AppError('Вклад не найден', 404);
+  if (!deposit) throw new NotFoundError('Вклад не найден');
   const today = await bankDate(pool);
   return { deposit, today, ...quoteEarlyClose(deposit, deposit.balance, today) };
 }
@@ -243,7 +243,7 @@ export async function closeEarly(userId, depositId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
     const locked = await depositModel.lock(db, depositId);
-    if (!locked || locked.client_id !== client.id) throw new AppError('Вклад не найден', 404);
+    if (!locked || locked.client_id !== client.id) throw new NotFoundError('Вклад не найден');
     if (locked.status !== 'active') throw new BusinessError('Вклад уже закрыт');
     if (!locked.revocable) throw new BusinessError('Этот вклад безотзывный: досрочно закрыть его нельзя');
     const today = await bankDate(db);
@@ -317,7 +317,7 @@ export async function listForClient(userId) {
 export async function getForClient(userId, id) {
   const client = await clientModel.findByUserId(userId);
   const deposit = client ? await depositModel.findForClient(id, client.id) : null;
-  if (!deposit) throw new AppError('Вклад не найден', 404);
+  if (!deposit) throw new NotFoundError('Вклад не найден');
   return deposit;
 }
 
@@ -337,7 +337,12 @@ export function projectIncome({ amount, ratePercent, termMonths, capitalization,
 }
 
 export const listProducts = () => depositModel.listProducts();
-export const findProduct = (id) => depositModel.findProduct(id);
+/** Вклад для формы открытия: выбранный (id) или первый из каталога. */
+export async function productForForm(id) {
+  const product = id ? await depositModel.findProduct(id) : (await listProducts())[0];
+  if (!product) throw new NotFoundError('Вклад не найден');
+  return product;
+}
 
 /**
  * Расчёт калькулятора по продукту: доход и сумма к концу срока при открытии сегодня.

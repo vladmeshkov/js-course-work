@@ -7,7 +7,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { config } from '../../config/index.js';
-import { AppError, BusinessError } from '../../shared/errors.js';
+import { AppError, BusinessError, NotFoundError } from '../../shared/errors.js';
 import * as backupModel from './backup.model.js';
 import * as auditService from '../audit/audit.service.js';
 
@@ -184,7 +184,7 @@ function safeName(name) {
 /** Восстанавливает базу из копии. Текущие данные заменяются данными из копии. */
 export async function restoreBackup(userId, name) {
   const file = path.join(dir(), safeName(name));
-  if (!fs.existsSync(file)) throw new AppError('Копия не найдена', 404);
+  if (!fs.existsSync(file)) throw new NotFoundError('Копия не найдена');
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
   // журнал аудита неизменяем: перед восстановлением он сохраняется, потом новые записи возвращаются

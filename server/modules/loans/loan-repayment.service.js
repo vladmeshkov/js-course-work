@@ -1,5 +1,5 @@
 import { withTransaction } from '../../db/pool.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
 import { interestForPeriod } from '../../shared/interest.js';
 import { percentOf } from '../../shared/money.js';
@@ -59,7 +59,7 @@ export async function payNext(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
     const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new AppError('Кредит не найден', 404);
+    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
     if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
     const today = await bankDate(db);
     const schedule = await loanModel.schedule(loan.id, db);
@@ -110,7 +110,7 @@ export async function repayFull(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
     const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new AppError('Кредит не найден', 404);
+    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
     if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
     const today = await bankDate(db);
     const schedule = await loanModel.schedule(loan.id, db);
@@ -174,7 +174,7 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
     throw new ValidationError({ mode: 'Выберите, что уменьшить: срок или платёж' });
   return withTransaction(async (db) => {
     const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new AppError('Кредит не найден', 404);
+    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
     if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
     const schedule = await loanModel.schedule(loan.id, db);
     if (schedule.some((r) => r.status === 'overdue')) throw new BusinessError('Сначала погасите просроченные платежи');

@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import { amountForInput, parseAmount } from '../../shared/money.js';
 import { parseId, text } from '../../shared/validate.js';
 import * as accountService from '../accounts/account.service.js';
@@ -11,38 +11,22 @@ export async function hub(req, res) {
   res.json(await paymentService.overview(req.user.id));
 }
 
-/** Трёхмерная иконка категории по её названию. */
-function iconFor(name) {
-  const n = String(name).toLowerCase();
-  if (n.includes('жиль') || n.includes('коммун')) return 'house';
-  if (n.includes('налог') || n.includes('штраф')) return 'tax';
-  if (n.includes('образ')) return 'edu';
-  if (n.includes('транспорт')) return 'bus';
-  if (n.includes('благотвор')) return 'heart';
-  return 'phone';
-}
-
 /** Каталог: категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи. */
 export async function catalog(req, res) {
   const q = String(req.query.q ?? '').trim();
   const city = String(req.query.city ?? '');
-  const categories = (await paymentService.catalog.categories()).map((c) => ({ ...c, icon: iconFor(c.name) }));
-  const found = q
-    ? (await paymentService.catalog.providers({ q, city })).map((p) => ({ ...p, icon: iconFor(p.category_name) }))
-    : [];
-  const all = await paymentService.catalog.providers({});
-  const POPULAR = ['Энергосбыт', 'Мобильный оператор «Синий»', 'Интернет-провайдер «Сеть»', 'Налоговая инспекция'];
-  const popular = POPULAR.map((name) => all.find((p) => p.name === name)).filter(Boolean);
+  const categories = await paymentService.catalog.categories();
+  const found = q ? await paymentService.catalog.providers({ q, city }) : [];
+  const popular = await paymentService.catalog.popular();
   const { templates, autopayments } = await paymentService.overview(req.user.id);
   res.json({ categories, found, q, city, popular, templates, autopayments });
 }
 
 export async function category(req, res) {
   const category = await paymentService.catalog.category(parseId(req.params.id));
-  if (!category) throw new NotFoundError();
   const city = String(req.query.city ?? '');
   res.json({
-    category: { ...category, icon: iconFor(category.name) },
+    category,
     city,
     cities: await paymentService.catalog.cities(),
     providers: await paymentService.catalog.providers({ categoryId: category.id, city })
@@ -52,7 +36,6 @@ export async function category(req, res) {
 /** Данные формы оплаты: получатель, счета в BYN, прошлые платежи и (если открыт шаблон) предзаполненные значения. */
 export async function showPay(req, res) {
   const provider = await paymentService.catalog.provider(parseId(req.params.providerId));
-  if (!provider) throw new NotFoundError();
   let form = {};
   if (req.query.template) {
     const t = await paymentService.getTemplate(req.user.id, parseId(req.query.template, 'Шаблон не найден'));
@@ -65,7 +48,7 @@ export async function showPay(req, res) {
   const accounts = await accountService.operationalAccounts(req.user.id, { currency: 'BYN' });
   res.json({
     provider,
-    icon: iconFor(provider.category_name),
+    icon: provider.icon,
     form,
     accounts: accounts.map((a) => ({
       id: a.id,
@@ -98,8 +81,7 @@ export async function pay(req, res) {
 }
 
 export async function receipt(req, res) {
-  const r = await paymentService.getReceipt(req.user.id, parseId(req.params.id, 'Платёж не найден'));
-  res.json({ r });
+  res.json({ receipt: await paymentService.getReceipt(req.user.id, parseId(req.params.id, 'Платёж не найден')) });
 }
 
 export async function deleteTemplate(req, res) {

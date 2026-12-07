@@ -1,4 +1,5 @@
 /** Работа с датами вида «ГГГГ-ММ-ДД» без часовых поясов. */
+import { ValidationError } from './errors.js';
 
 function parse(date) {
   const [y, m, d] = date.split('-').map(Number);
@@ -61,4 +62,25 @@ export function formatDate(value) {
   const iso = value instanceof Date ? value.toISOString() : String(value);
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}.${m}.${y}`;
+}
+
+/** Настоящая ли дата вида ГГГГ-ММ-ДД (2026-13-45 не проходит). */
+export function isDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && format(parse(value)) === value;
+}
+
+/**
+ * Период отчёта или выписки из запроса: пустые границы берутся по умолчанию, даты проверяются на существование,
+ * начало не позже конца, длина не больше maxDays.
+ * @param {{from?: unknown, to?: unknown}} period
+ * @param {{ to: string, from: (to: string) => string, maxDays: number }} defaults
+ * @returns {{from: string, to: string}}
+ */
+export function parsePeriod(period, { to: defaultTo, from: defaultFrom, maxDays }) {
+  const to = period.to || defaultTo;
+  const from = period.from || defaultFrom(to);
+  if (!isDate(from) || !isDate(to)) throw new ValidationError({ from: 'Укажите период в формате ГГГГ-ММ-ДД' });
+  if (from > to) throw new ValidationError({ from: 'Дата начала позже даты окончания' });
+  if (daysBetween(from, to) > maxDays) throw new ValidationError({ from: `Период не длиннее ${maxDays} дней` });
+  return { from, to };
 }

@@ -1,4 +1,4 @@
-import { AppError, ValidationError } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as depositService from './deposit.service.js';
@@ -16,10 +16,7 @@ export async function index(req, res) {
 /** Данные страницы открытия вклада: выбранный вклад, вклады той же валюты и подходящие счета списания. */
 export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
-  const product = req.query.product
-    ? await depositService.findProduct(Number(req.query.product))
-    : (await depositService.listProducts())[0];
-  if (!product) throw new AppError('Вклад не найден', 404);
+  const product = await depositService.productForForm(Number(req.query.product) || null);
   const accounts = (await accountService.operationalAccounts(req.user.id, { currency: product.currency })).map((a) => ({
     id: a.id,
     title: a.title,

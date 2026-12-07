@@ -1,6 +1,6 @@
 import { checkFxPosition } from '../ledger/liquidity.service.js';
 import { withTransaction, pool } from '../../db/pool.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { AppError, BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { isValidIban } from '../../shared/iban.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
@@ -155,7 +155,7 @@ export async function checkDailyLimit(userId, amountByn, db = pool) {
 /** Заявка на перевод пользователя со счетами списания и зачисления (для экрана подтверждения). */
 export async function getIntent(userId, intentId) {
   const intent = await transferModel.findIntent(intentId, userId);
-  if (!intent) throw new AppError('Перевод не найден', 404);
+  if (!intent) throw new NotFoundError('Перевод не найден');
   const [from, to] = await Promise.all([
     accountModel.findById(intent.from_account_id),
     accountModel.findById(intent.to_account_id)

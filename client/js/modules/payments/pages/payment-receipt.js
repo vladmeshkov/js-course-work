@@ -4,7 +4,7 @@ import { bindPrint } from '../../../lib/ui.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 
 export default async function page({ params }) {
-  const { r } = await api.get(`/payments/${params.id}/receipt`);
+  const { receipt: r } = await api.get(`/payments/${params.id}/receipt`);
   return {
     title: `Квитанция № ${r.id}`,
     body: html`<nav class="crumbs no-print" aria-label="Навигационная цепочка"><a href="/payments">Платежи и переводы</a> &nbsp;›&nbsp; Квитанция</nav>

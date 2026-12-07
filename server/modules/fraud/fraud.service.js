@@ -1,5 +1,5 @@
 import { query, withTransaction } from '../../db/pool.js';
-import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as clientModel from '../clients/client.model.js';
 // модели переводов здесь напрямую: сервисы переводов сами вызывают антифрод, и обратный импорт их сервисов
@@ -116,7 +116,7 @@ export async function review(officerId, caseId, { approve, comment }, executeIn)
   const text = String(comment ?? '').trim();
   await withTransaction(async (db) => {
     const fraudCase = await fraudModel.lockCase(db, caseId);
-    if (!fraudCase) throw new AppError('Случай не найден', 404);
+    if (!fraudCase) throw new NotFoundError('Случай не найден');
     if (fraudCase.status !== 'open') throw new BusinessError('Случай уже рассмотрен');
     if (!approve && !text) throw new ValidationError({ comment: 'Укажите причину отказа' });
 
