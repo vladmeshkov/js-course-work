@@ -14,10 +14,10 @@ const CASE_SELECT = `
 const withFlag = (r) => r && { ...r, interbank: Boolean(r.interbank) };
 
 /**
- * Новый случай. Для задержанных переводов статус open (в очереди специалиста), для остальных auto.
+ * Новый случай антифрода.
  * @param {{query: Function}} db
  * @param {{intentId?:string, interbankId?:number, userId:number, amountByn:number}} target
- * @param {{score:number, reasons:any[], decision:string, special:boolean}} risk
+ * @param {{score:number, reasons:any[], decision:string, status:string, special:boolean}} risk
  */
 export async function insertCase(db, target, risk) {
   const { insertId } = await db.query(
@@ -29,8 +29,8 @@ export async function insertCase(db, target, risk) {
       target.userId,
       risk.score,
       JSON.stringify(risk.reasons),
-      risk.decision === 'allow' ? 'special' : risk.decision,
-      risk.decision === 'review' ? 'open' : 'auto',
+      risk.decision,
+      risk.status,
       risk.special,
       target.amountByn
     ]

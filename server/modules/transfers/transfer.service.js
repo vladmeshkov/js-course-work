@@ -13,7 +13,8 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import * as otpService from '../auth/otp.service.js';
 import * as ratesService from '../rates/rates.service.js';
 import * as fraudService from '../fraud/fraud.service.js';
-import { notify, notifyAccountOwner, money } from '../notifications/notification.service.js';
+import { notify, notifyAccountOwner } from '../notifications/notification.service.js';
+import { money } from '../../shared/money.js';
 import { requireVerified } from '../clients/client.service.js';
 
 /*

@@ -108,13 +108,31 @@ export function evaluateInterbank(ctx, db = { query }) {
   );
 }
 
+/**
+ * Решение и статус записи случая: задержанный перевод идёт в очередь специалиста (open), остальные
+ * случаи только сохраняются (auto); пропущенный перевод записывается лишь как операция особого контроля.
+ */
+const caseRecord = (risk) => ({
+  ...risk,
+  decision: risk.decision === 'allow' ? 'special' : risk.decision,
+  status: risk.decision === 'review' ? 'open' : 'auto'
+});
+
 /** Записывает случай по переводу клиенту банка. */
 export const recordCase = (db, intent, risk) =>
-  fraudModel.insertCase(db, { intentId: intent.id, userId: intent.user_id, amountByn: intent.amount_byn }, risk);
+  fraudModel.insertCase(
+    db,
+    { intentId: intent.id, userId: intent.user_id, amountByn: intent.amount_byn },
+    caseRecord(risk)
+  );
 
 /** Записывает случай по переводу в другой банк. */
 export const recordInterbankCase = (db, transfer, risk) =>
-  fraudModel.insertCase(db, { interbankId: transfer.id, userId: transfer.user_id, amountByn: transfer.amount }, risk);
+  fraudModel.insertCase(
+    db,
+    { interbankId: transfer.id, userId: transfer.user_id, amountByn: transfer.amount },
+    caseRecord(risk)
+  );
 
 export const queue = () => fraudModel.listOpen();
 export const findCase = (id) => fraudModel.findCase(id);

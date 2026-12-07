@@ -1,4 +1,4 @@
-import { query } from '../../db/pool.js';
+import { query, setClause } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 
 export const categories = async () =>
@@ -144,12 +144,12 @@ export async function dueAutopayments(db, date) {
   return rows;
 }
 
+const AUTOPAYMENT_FIELDS = ['next_date', 'fail_count', 'last_result', 'active'];
+
+/** Итог автоплатежа: меняются только столбцы из AUTOPAYMENT_FIELDS. */
 export async function saveAutopayment(db, id, fields) {
-  const keys = Object.keys(fields);
-  await db.query(`UPDATE autopayments SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [
-    ...keys.map((k) => fields[k]),
-    id
-  ]);
+  const set = setClause(fields, AUTOPAYMENT_FIELDS);
+  await db.query(`UPDATE autopayments SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
 /** Платёж по документу проводки (повтор оплаты с тем же ключом). */

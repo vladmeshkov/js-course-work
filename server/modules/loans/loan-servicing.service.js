@@ -5,7 +5,8 @@ import * as accountModel from '../accounts/account.model.js';
 import * as loanModel from './loan.model.js';
 import * as settingsModel from '../settings/settings.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
-import { notify, money } from '../notifications/notification.service.js';
+import { notify } from '../notifications/notification.service.js';
+import { money } from '../../shared/money.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
 /*

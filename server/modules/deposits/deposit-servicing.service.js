@@ -4,7 +4,8 @@ import { interestForPeriod } from '../../shared/interest.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as depositModel from './deposit.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
-import { notify, money } from '../notifications/notification.service.js';
+import { notify } from '../notifications/notification.service.js';
+import { money } from '../../shared/money.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
 /*

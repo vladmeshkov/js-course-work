@@ -5,6 +5,7 @@ import { api } from './api.js';
 import { avatar } from './avatar.js';
 import { icon } from './icons.js';
 import { flag } from './flags.js';
+import { formatAmount, formatIban } from './format.js';
 
 const LOGO = html`<img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="54" height="54">
         <span>Талер<span class="logo__bank">Банк</span></span>`;
@@ -145,7 +146,10 @@ async function openSearch() {
   document.getElementById('search-q').focus();
   if (!index) {
     try {
-      index = await api.get('/search/index');
+      // у счетов сервер отдаёт номер и остаток как есть, подпись и подсказка собираются здесь
+      index = (await api.get('/search/index')).map((it) =>
+        it.iban ? { ...it, sub: formatIban(it.iban), hint: `${formatAmount(it.balance)} ${it.currency}` } : it
+      );
     } catch {
       index = [];
     }

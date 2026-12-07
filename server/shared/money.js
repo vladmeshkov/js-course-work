@@ -70,3 +70,6 @@ export const amountForInput = (minor) => decimalComma(minor / 100);
  * @param {number} minor
  */
 export const amountPlain = (minor) => decimalComma((minor / 100).toFixed(2));
+
+/** Сумма с валютой для текстов уведомлений и сообщений: «1 234,56 BYN». */
+export const money = (minor, currency = 'BYN') => `${formatAmount(minor)} ${currency}`;

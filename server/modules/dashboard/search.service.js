@@ -1,6 +1,4 @@
 import { navFor } from '../auth/navigation.js';
-import { formatAmount } from '../../shared/money.js';
-import { formatIban } from '../../shared/iban.js';
 import * as clientModel from '../clients/client.model.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cardService from '../cards/card.service.js';
@@ -60,8 +58,9 @@ export async function buildIndex(user) {
         icon: 'wallet',
         currency: a.currency,
         title: a.title,
-        sub: formatIban(a.iban),
-        hint: `${formatAmount(a.balance)} ${a.currency}`,
+        // номер и остаток форматирует клиент
+        iban: a.iban,
+        balance: a.balance,
         href: `/accounts/${a.id}`
       });
     }

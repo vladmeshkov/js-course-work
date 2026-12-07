@@ -1,5 +1,4 @@
 import { query } from '../../db/pool.js';
-import { formatAmount } from '../../shared/money.js';
 import * as mailService from './mail.service.js';
 import * as notificationModel from './notification.model.js';
 import * as accountModel from '../accounts/account.model.js';
@@ -9,8 +8,6 @@ import * as accountModel from '../accounts/account.model.js';
  * поэтому уведомление не появится, если операция откатилась.
  * Если настроена почта (SMTP_HOST), уведомление ставится в очередь писем mailService.enqueue в той же транзакции.
  */
-
-export const money = (minor, currency = 'BYN') => `${formatAmount(minor)} ${currency}`;
 
 /**
  * @param {number | null} userId получатель (null: ничего не делаем)

@@ -124,3 +124,17 @@ export async function withSavepoint(db, work) {
 
 /** Нарушение уникальности (повторная запись с тем же значением). */
 export const isDuplicate = (error) => error?.code === 'ER_DUP_ENTRY';
+
+/**
+ * Часть SET запроса UPDATE по объекту полей. Имена столбцов сверяются с белым списком модели,
+ * поэтому в текст SQL не попадает ничего, кроме известных столбцов.
+ * @param {Record<string, any>} fields
+ * @param {string[]} allowed столбцы, которые можно менять
+ * @returns {{sql:string, values:any[]}}
+ */
+export function setClause(fields, allowed) {
+  const keys = Object.keys(fields);
+  const unknown = keys.find((k) => !allowed.includes(k));
+  if (unknown || !keys.length) throw new Error(`Недопустимый столбец для изменения: ${unknown ?? '(пусто)'}`);
+  return { sql: keys.map((k) => `${k} = ?`).join(', '), values: keys.map((k) => fields[k]) };
+}

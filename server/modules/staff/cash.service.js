@@ -4,7 +4,8 @@ import { isValidIban } from '../../shared/iban.js';
 import * as accountModel from '../accounts/account.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
-import { notifyAccountOwner, money } from '../notifications/notification.service.js';
+import { notifyAccountOwner } from '../notifications/notification.service.js';
+import { money } from '../../shared/money.js';
 import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 

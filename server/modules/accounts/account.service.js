@@ -217,7 +217,13 @@ export async function setFrozen(operatorId, accountId, frozen, reason) {
   });
 }
 
-export const searchAccounts = (text) => accountModel.search(text);
+/** Поиск счетов сотрудником: пробелы в номере не важны, короче двух символов не ищем. */
+export function searchAccounts(text) {
+  const clean = String(text ?? '')
+    .replace(/\s/g, '')
+    .toLowerCase();
+  return clean.length < 2 ? [] : accountModel.search(clean);
+}
 
 /**
  * Открытие дополнительного счёта по заявке клиента.
@@ -241,6 +247,15 @@ export async function openForUser(userId, { kind, currency }) {
   });
 }
 
+/** Тексты для клиента по коду причины, мешающей закрыть счёт (accountModel.closeBlocker). */
+const CLOSE_BLOCKER_TEXT = {
+  holds: 'На счёте есть зарезервированные суммы',
+  card: 'К счёту привязана карта: сначала закройте её',
+  deposit: 'Счёт связан с действующим вкладом',
+  loan: 'Счёт связан с действующим кредитом',
+  autopayment: 'К счёту привязан автоплатёж'
+};
+
 /** Закрытие счёта: только с нулевым остатком и без привязок (карты, вклады, кредиты, холды). */
 export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
@@ -251,7 +266,7 @@ export async function closeForUser(userId, accountId) {
     if (account.status !== 'open') throw new BusinessError('Закрыть можно только действующий счёт');
     if (account.balance !== 0) throw new BusinessError('Закрыть можно только счёт с нулевым остатком');
     const blocker = await accountModel.closeBlocker(db, accountId);
-    if (blocker) throw new BusinessError(blocker);
+    if (blocker) throw new BusinessError(CLOSE_BLOCKER_TEXT[blocker]);
     await accountModel.close(db, accountId);
     await auditService.log({ userId, action: 'account.close', entity: 'account', entityId: accountId }, db);
   });

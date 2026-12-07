@@ -80,13 +80,9 @@ export async function operations(accountId, limit = 50) {
   return rows;
 }
 
-/** Поиск клиентских счетов по IBAN (часть номера) или логину владельца. */
+/** Поиск клиентских счетов по части IBAN или логина владельца (text уже без пробелов, в нижнем регистре). */
 export async function search(text, limit = 30) {
-  const clean = String(text ?? '')
-    .replace(/\s/g, '')
-    .toLowerCase();
-  if (clean.length < 2) return [];
-  const like = likePattern(clean);
+  const like = likePattern(text);
   const { rows } = await query(
     `SELECT a.id, a.iban, a.kind, a.title, a.currency, a.status, a.balance, u.login, c.last_name, c.first_name
      FROM accounts a JOIN clients c ON c.id = a.owner_client_id JOIN users u ON u.id = c.user_id
@@ -110,21 +106,21 @@ export async function close(db, id) {
   await db.query("UPDATE accounts SET status = 'closed', closed_at = UTC_TIMESTAMP(3) WHERE id = ?", [id]);
 }
 
-// что мешает закрыть счёт: проверки идут по порядку, первая сработавшая даёт сообщение клиенту
+// что мешает закрыть счёт: проверки идут по порядку, первая сработавшая даёт код причины
 const CLOSE_BLOCKERS = [
-  ["SELECT 1 FROM holds WHERE account_id = ? AND status = 'active'", 'На счёте есть зарезервированные суммы'],
-  ["SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'", 'К счёту привязана карта: сначала закройте её'],
-  ["SELECT 1 FROM deposits WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим вкладом'],
-  ["SELECT 1 FROM loans WHERE payout_account_id = ? AND status = 'active'", 'Счёт связан с действующим кредитом'],
+  ['holds', "SELECT 1 FROM holds WHERE account_id = ? AND status = 'active'"],
+  ['card', "SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'"],
+  ['deposit', "SELECT 1 FROM deposits WHERE payout_account_id = ? AND status = 'active'"],
+  ['loan', "SELECT 1 FROM loans WHERE payout_account_id = ? AND status = 'active'"],
   [
-    'SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active',
-    'К счёту привязан автоплатёж'
+    'autopayment',
+    'SELECT 1 FROM autopayments a JOIN payment_templates t ON t.id = a.template_id WHERE t.from_account_id = ? AND a.active'
   ]
 ];
 
-/** Причина, по которой счёт нельзя закрыть, или null. */
+/** Код причины, по которой счёт нельзя закрыть ('holds', 'card', 'deposit', 'loan', 'autopayment'), или null. */
 export async function closeBlocker(db, id) {
-  for (const [sql, message] of CLOSE_BLOCKERS) if ((await db.query(sql, [id])).rowCount) return message;
+  for (const [code, sql] of CLOSE_BLOCKERS) if ((await db.query(sql, [id])).rowCount) return code;
   return null;
 }
 

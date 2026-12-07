@@ -4,7 +4,8 @@ import { BusinessError, NotFoundError, ValidationError } from '../../shared/erro
 import * as accountModel from './account.model.js';
 import { clientOf, ensureInternalAccount } from './account.service.js';
 import * as auditService from '../audit/audit.service.js';
-import { notifyAccountOwner, money } from '../notifications/notification.service.js';
+import { notifyAccountOwner } from '../notifications/notification.service.js';
+import { money } from '../../shared/money.js';
 import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
