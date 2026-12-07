@@ -11,6 +11,7 @@ import * as adminService from './admin.service.js';
 import * as eodService from './eod.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import * as settingsService from '../settings/settings.service.js';
+import * as ratesService from '../rates/rates.service.js';
 
 /** Параметры ведомости из адреса: период и валюта (неизвестная валюта заменяется на BYN). */
 const trialQuery = (req) => ({
@@ -39,7 +40,7 @@ export async function runEod(req, res) {
 
 /** Курсы и тарифы: спреды по валютам и настройки лимитов, комиссий и порогов по группам. */
 export async function rates(req, res) {
-  res.json({ spreads: await settingsService.spreads(), groups: await settingsService.list() });
+  res.json({ spreads: await ratesService.spreads(), groups: await settingsService.list() });
 }
 
 /** Сохранение спредов. Поля тела запроса называются «USD_buy», «USD_sell» и т. д. */
@@ -50,7 +51,7 @@ export async function saveSpreads(req, res) {
     if (m) (values[m[1]] ??= {})[m[2]] = req.body[key];
   }
   await settingsService.updateSpreads(req.user.id, values);
-  res.json({ status: 'ok', message: 'Спред сохранён', spreads: await settingsService.spreads() });
+  res.json({ status: 'ok', message: 'Спред сохранён', spreads: await ratesService.spreads() });
 }
 
 /** Обновление курсов с сайта Нацбанка. Если сайт недоступен, остаются запасные курсы. */
@@ -61,7 +62,7 @@ export async function refreshRates(req, res) {
     source,
     level: source === 'nbrb' ? 'success' : 'info',
     message: source === 'nbrb' ? 'Курсы обновлены с сайта Нацбанка' : 'Нацбанк недоступен, оставлены запасные курсы',
-    spreads: await settingsService.spreads()
+    spreads: await ratesService.spreads()
   });
 }
 

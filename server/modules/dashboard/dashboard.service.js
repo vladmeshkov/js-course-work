@@ -2,7 +2,20 @@ import * as accountModel from '../accounts/account.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as dashboardModel from './dashboard.model.js';
 import * as ratesService from '../rates/rates.service.js';
-import * as settingsService from '../settings/settings.service.js';
+import * as depositService from '../deposits/deposit.service.js';
+import * as loanService from '../loans/loan.service.js';
+import { CURRENCIES } from '../../shared/currencies.js';
+
+/** Главная гостя: лучшая ставка по вкладам, самая низкая по кредитам и курсы банка. */
+export async function forGuest() {
+  const deposits = await depositService.listProducts();
+  const loans = await loanService.listProducts();
+  return {
+    maxDepositRate: Math.max(...deposits.map((d) => Number(d.rate_percent))),
+    minLoanRate: Math.min(...loans.map((l) => Number(l.rate_percent))),
+    rates: await ratesService.bankRates()
+  };
+}
 
 /**
  * Данные главной страницы клиента: остатки, последние операции, сводки по продуктам, курсы.
@@ -30,10 +43,8 @@ export async function forClient(userId) {
     loans: await dashboardModel.loansSummary(client.id),
     nextPayment: await dashboardModel.nextLoanPayment(client.id),
     ...(await dashboardModel.bestRates()),
-    rates: (await settingsService.spreads())
+    rates: (await ratesService.spreads())
       .filter((r) => r.rate !== null)
-      .sort(
-        (a, b) => ['USD', 'EUR', 'RUB', 'CNY'].indexOf(a.currency) - ['USD', 'EUR', 'RUB', 'CNY'].indexOf(b.currency)
-      )
+      .sort((a, b) => CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency))
   };
 }

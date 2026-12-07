@@ -143,16 +143,6 @@ export async function update(userId, values) {
   });
 }
 
-export async function spreads() {
-  const rows = await ratesModel.spreadsWithLatestRate();
-  return rows.map((r) => ({
-    ...r,
-    buy_percent: Number(r.buy_percent),
-    sell_percent: Number(r.sell_percent),
-    rate: r.rate === null ? null : Number(r.rate)
-  }));
-}
-
 /** @param {Record<string,{buy:string, sell:string}>} values по валютам */
 export async function updateSpreads(userId, values) {
   const errors = {};

@@ -5,6 +5,7 @@ import { BusinessError, NotFoundError, ValidationError } from '../../shared/erro
 import * as clientModel from '../clients/client.model.js';
 import * as accountModel from './account.model.js';
 import * as auditService from '../audit/audit.service.js';
+import { isCurrency } from '../../shared/currencies.js';
 import { notifyAccountOwner } from '../notifications/notification.service.js';
 
 /** Коды балансовых счетов (первые 4 символа номера счёта в IBAN). */
@@ -155,7 +156,7 @@ export async function openForUser(userId, { kind, currency }) {
     throw new BusinessError('Счета открываются после проверки анкеты сотрудником банка');
   const errors = {};
   if (!Object.hasOwn(CLIENT_KINDS, String(kind))) errors.kind = 'Выберите вид счёта';
-  if (!['BYN', 'USD', 'EUR', 'RUB', 'CNY'].includes(currency)) errors.currency = 'Выберите валюту';
+  if (!isCurrency(currency)) errors.currency = 'Выберите валюту';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   if (
     (await accountModel.listByClient(client.id)).filter((a) => ['current', 'savings'].includes(a.kind)).length >= 10

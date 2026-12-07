@@ -22,6 +22,7 @@ const staff = [
 
 import { refreshRates } from '../modules/rates/rates.service.js';
 import { ensureModel } from '../modules/loans/scoring.service.js';
+import { CURRENCIES } from '../shared/currencies.js';
 
 // демонстрационные пользователи с общим паролем недопустимы на рабочем сервере
 if (config.isProd) {
@@ -33,7 +34,7 @@ if (config.isProd) {
 
 await migrate();
 await withTransaction(async (db) => {
-  for (const currency of ['BYN', 'USD', 'EUR', 'RUB', 'CNY']) {
+  for (const currency of CURRENCIES) {
     for (const purpose of ['cash', 'income', 'expense', 'correspondent', 'conversion']) {
       await ensureInternalAccount(db, purpose, currency);
     }

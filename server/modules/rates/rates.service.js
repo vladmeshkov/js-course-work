@@ -1,9 +1,10 @@
 import { pool } from '../../db/pool.js';
 import { roundMinor } from '../../shared/money.js';
 import { BusinessError } from '../../shared/errors.js';
+import { FOREIGN as NAMES } from '../../shared/currencies.js';
 import * as ratesModel from './rates.model.js';
 
-const FOREIGN = ['USD', 'EUR', 'RUB', 'CNY'];
+const FOREIGN = Object.keys(NAMES);
 
 // Курсы по умолчанию, если API Нацбанка недоступен (учебные значения)
 const FALLBACK = {
@@ -93,4 +94,33 @@ export async function convert({ from, to, amount }, db = pool) {
   const target = need(rates, to);
   const byn = amount * source.perUnit * (1 - source.buyPercent / 100);
   return roundMinor(byn / (target.perUnit * (1 + target.sellPercent / 100)));
+}
+
+/** Спред банка по валютам вместе с последним курсом Нацбанка (rate - BYN за scale единиц, null - курса ещё нет). */
+export async function spreads() {
+  const rows = await ratesModel.spreadsWithLatestRate();
+  return rows.map((r) => ({
+    ...r,
+    buy_percent: Number(r.buy_percent),
+    sell_percent: Number(r.sell_percent),
+    rate: r.rate === null ? null : Number(r.rate)
+  }));
+}
+
+/** Курс с четырьмя знаками и десятичной запятой. */
+const rateText = (value) => value.toFixed(4).replace('.', ',');
+
+/** Курсы банка для блока «Конвертер и курсы»: курс Нацбанка, скорректированный на спред, в порядке FOREIGN. */
+export async function bankRates() {
+  const rows = (await spreads()).filter((r) => r.rate !== null && Object.hasOwn(NAMES, r.currency));
+  rows.sort((a, b) => FOREIGN.indexOf(a.currency) - FOREIGN.indexOf(b.currency));
+  return rows.map((r) => ({
+    currency: r.currency,
+    scale: r.scale,
+    ...NAMES[r.currency],
+    nb: rateText(r.rate),
+    buy: rateText(r.rate * (1 - r.buy_percent / 100)),
+    sell: rateText(r.rate * (1 + r.sell_percent / 100)),
+    date: String(r.rate_date).slice(0, 10)
+  }));
 }
