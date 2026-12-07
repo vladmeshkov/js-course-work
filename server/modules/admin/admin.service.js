@@ -1,6 +1,6 @@
 import { withTransaction } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
-import { check, rules } from '../../shared/validate.js';
+import { check, rules, text } from '../../shared/validate.js';
 import * as userModel from '../auth/user.model.js';
 import * as auditService from '../audit/audit.service.js';
 import * as auditModel from '../audit/audit.model.js';
@@ -28,17 +28,15 @@ export async function setBlocked(adminId, userId, blocked) {
 /** Создание учётной записи сотрудника. Клиенты регистрируются сами. */
 export async function createStaff(adminId, { login, password, roleCode }) {
   const values = {
-    login: String(login ?? '')
-      .trim()
-      .toLowerCase(),
-    password
+    login: text(login).trim().toLowerCase(),
+    password: text(password)
   };
   const errors = check(values, { login: [rules.login], password: [rules.password] });
   const role = (await listRoles()).find((r) => r.code === roleCode);
   if (!role || role.code === 'client') errors.roleCode = 'Выберите роль сотрудника';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   if (await userModel.findByLogin(values.login)) throw new ValidationError({ login: 'Этот логин уже занят' });
-  const passwordHash = await hashPassword(password);
+  const passwordHash = await hashPassword(values.password);
   return withTransaction(async (db) => {
     const id = await userModel.create(db, { login: values.login, passwordHash, roleCode });
     await auditService.log(

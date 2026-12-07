@@ -1,6 +1,7 @@
 import { pool, withTransaction, withSavepoint } from '../../db/pool.js';
 import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
 import { isValidIban } from '../../shared/iban.js';
+import { idempotencyKey, text } from '../../shared/validate.js';
 import { percentOf } from '../../shared/money.js';
 import * as accountModel from '../accounts/account.model.js';
 import * as settingsModel from '../settings/settings.model.js';
@@ -263,9 +264,11 @@ export async function processClearing(db, date) {
 /**
  * Входящий платёж из другого банка, его регистрирует операционист.
  * @param {number} operatorId
- * @param {{iban:string, bankCode:string, name:string, amount:number, purpose?:string}} p iban: счёт клиента ТалерБанка
+ * @param {{iban:string, bankCode:string, name:string, amount:number, purpose?:string, key?:string}} p iban: счёт клиента
+ *   ТалерБанка, key: ключ повтора формы
  */
-export async function registerIncoming(operatorId, { iban, bankCode, name, amount, purpose }) {
+export async function registerIncoming(operatorId, { iban, bankCode, name, amount, purpose, key }) {
+  const requestKey = idempotencyKey('incoming', operatorId, key);
   const errors = {};
   const clean = String(iban ?? '')
     .replace(/\s/g, '')
@@ -280,25 +283,29 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
     errors.iban = 'Счёт клиента в BYN не найден';
   const bank = await interbankModel.findBank(bankCode);
   if (!bank) errors.bankCode = 'Выберите банк отправителя';
-  if (String(name ?? '').trim().length < 3) errors.name = 'Укажите отправителя';
+  const sender = text(name).trim();
+  if (sender.length < 3) errors.name = 'Укажите отправителя';
+  else if (sender.length > 150) errors.name = 'Не длиннее 150 символов';
   if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
     const correspondent = await ensureInternalAccount(db, 'correspondent', 'BYN');
-    const { documentId } = await ledgerService.post(
+    const { documentId, duplicate } = await ledgerService.post(
       {
         type: 'interbank_in',
-        description: `Поступление из другого банка (${bank.name}): ${String(name).trim()}${purpose ? '. ' + String(purpose).trim() : ''}`,
+        description: `Поступление из другого банка (${bank.name}): ${sender}${purpose ? '. ' + String(purpose).trim() : ''}`,
         initiatedBy: operatorId,
+        idempotencyKey: requestKey,
         entries: [{ debit: correspondent.id, credit: account.id, amount, currency: 'BYN' }]
       },
       db
     );
+    if (duplicate) return { id: await interbankModel.findIdByDocument(db, documentId), duplicate: true };
     const transferId = await interbankModel.insertIncoming(db, {
       operatorId,
       accountId: account.id,
       bankCode: bank.code,
-      name: String(name).trim(),
+      name: sender,
       iban: `BY00${bank.code}0000000000000000000000`.slice(0, 28),
       amount,
       purpose: String(purpose ?? '')
@@ -311,7 +318,7 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
       {
         type: 'transfer',
         title: 'Поступил перевод из другого банка',
-        body: `${money(amount)} от ${String(name).trim()}, ${bank.name}`,
+        body: `${money(amount)} от ${sender}, ${bank.name}`,
         link: `/accounts/${account.id}`
       },
       db

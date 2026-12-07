@@ -151,3 +151,9 @@ export async function saveAutopayment(db, id, fields) {
     id
   ]);
 }
+
+/** Платёж по документу проводки (повтор оплаты с тем же ключом). */
+export async function findByDocument(db, documentId) {
+  const { rows } = await db.query('SELECT * FROM payments WHERE document_id = ?', [documentId]);
+  return rows[0] ?? null;
+}

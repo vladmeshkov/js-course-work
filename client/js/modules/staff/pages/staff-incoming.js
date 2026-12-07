@@ -1,5 +1,5 @@
 import { html } from '../../../lib/html.js';
-import { api } from '../../../lib/api.js';
+import { api, requestKey } from '../../../lib/api.js';
 import { bindForm, errorSlot, formError, flash } from '../../../lib/ui.js';
 import { asideCard } from '../../../lib/aside.js';
 
@@ -31,8 +31,9 @@ ${asideCard({
 })}
 </div>`,
     mount(root) {
+      const key = requestKey();
       bindForm(root.querySelector('#incoming-form'), async (data) => {
-        const result = await api.post('/staff/incoming', data);
+        const result = await api.post('/staff/incoming', { ...data, key });
         flash('success', result.message);
         await navigate('/staff/incoming', { replace: true });
       });

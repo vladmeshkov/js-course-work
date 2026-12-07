@@ -1,5 +1,5 @@
 import { html } from '../../../lib/html.js';
-import { api } from '../../../lib/api.js';
+import { api, requestKey } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError } from '../../../lib/ui.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
 import { accountOptions, feeNote } from '../payments-ui.js';
@@ -41,8 +41,9 @@ export default async function page({ params, query, navigate, refreshSession }) 
 </aside>
 </section>`,
     mount(root) {
+      const key = requestKey();
       bindForm(root.querySelector('#pay-form'), async (data) => {
-        const result = await api.post('/payments/pay', data);
+        const result = await api.post('/payments/pay', { ...data, key });
         await refreshSession();
         await navigate(`/payments/${result.id}/receipt`);
       });

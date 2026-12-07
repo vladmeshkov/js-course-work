@@ -50,7 +50,8 @@ export async function cash(req, res) {
   const { documentId, account } = await cashService.cashOperation(req.user.id, {
     iban: req.body.iban,
     amount,
-    direction: req.body.direction
+    direction: req.body.direction,
+    key: req.body.key
   });
   res.json({
     status: 'ok',
@@ -89,7 +90,8 @@ export async function incoming(req, res) {
     bankCode: req.body.bankCode,
     name: req.body.name,
     amount,
-    purpose: req.body.purpose
+    purpose: req.body.purpose,
+    key: req.body.key
   });
   res.status(201).json({ status: 'ok', id, message: 'Платёж зачислен на счёт клиента' });
 }

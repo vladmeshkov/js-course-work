@@ -1,6 +1,6 @@
 import { NotFoundError, ValidationError } from '../../shared/errors.js';
 import { amountForInput, parseAmount } from '../../shared/money.js';
-import { parseId } from '../../shared/validate.js';
+import { parseId, text } from '../../shared/validate.js';
 import * as accountService from '../accounts/account.service.js';
 import * as paymentService from './payment.service.js';
 
@@ -88,8 +88,9 @@ export async function pay(req, res) {
     fromAccountId: Number(b.fromAccountId),
     amount,
     requisite: b.requisite,
-    templateName: b.saveTemplate === 'on' ? b.templateName || 'Мой платёж' : '',
-    saveAmount: b.saveAmount === 'on'
+    templateName: b.saveTemplate === 'on' ? text(b.templateName) || 'Мой платёж' : '',
+    saveAmount: b.saveAmount === 'on',
+    key: b.key
   });
   res.status(201).json({ id: payment.id });
 }

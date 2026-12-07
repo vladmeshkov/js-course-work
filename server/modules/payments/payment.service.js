@@ -10,6 +10,7 @@ import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify, money } from '../notifications/notification.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
+import { idempotencyKey } from '../../shared/validate.js';
 import { requireVerified } from '../clients/client.service.js';
 
 /*
@@ -38,7 +39,10 @@ function checkRequisite(provider, requisite) {
 /**
  * Проводит платёж внутри транзакции db. Используется и для ручной оплаты, и для автоплатежей.
  */
-async function executePayment(db, { client, userId, providerId, fromAccountId, amount, requisite, source = 'manual' }) {
+async function executePayment(
+  db,
+  { client, userId, providerId, fromAccountId, amount, requisite, source = 'manual', requestKey }
+) {
   const provider = await paymentModel.provider(providerId, db);
   if (!provider) throw new ValidationError({ providerId: 'Поставщик не найден' });
   const errors = {};
@@ -76,15 +80,18 @@ async function executePayment(db, { client, userId, providerId, fromAccountId, a
       amount: fee,
       currency: 'BYN'
     });
-  const { documentId } = await ledgerService.post(
+  const { documentId, duplicate } = await ledgerService.post(
     {
       type: 'payment',
       description: `Оплата: ${provider.name}, ${provider.requisite_label.toLowerCase()} ${req}`,
       initiatedBy: userId,
+      idempotencyKey: requestKey,
       entries
     },
     db
   );
+  // повтор той же отправки формы: платёж уже проведён, возвращается он же
+  if (duplicate) return { ...(await paymentModel.findByDocument(db, documentId)), duplicate: true };
   const payment = await paymentModel.insertPayment(db, {
     clientId: client.id,
     providerId: provider.id,
@@ -122,9 +129,10 @@ async function executePayment(db, { client, userId, providerId, fromAccountId, a
 /** Ручная оплата услуги. Если указано имя шаблона, платёж сохраняется как шаблон. */
 export async function pay(userId, input) {
   const client = await verifiedClient(userId);
+  const requestKey = idempotencyKey('payment', userId, input.key);
   return withTransaction(async (db) => {
-    const payment = await executePayment(db, { client, userId, ...input });
-    if (input.templateName?.trim()) {
+    const payment = await executePayment(db, { client, userId, ...input, requestKey });
+    if (!payment.duplicate && input.templateName?.trim()) {
       await paymentModel.insertTemplate(db, {
         clientId: client.id,
         providerId: payment.provider_id,

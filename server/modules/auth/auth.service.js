@@ -52,7 +52,7 @@ export async function register(form, ip) {
     birthDate: [rules.adult],
     phone: [rules.phone],
     email: [rules.email, rules.maxLength(254)],
-    password: [rules.password, rules.maxLength(72)],
+    password: [rules.password],
     idNumber: [rules.idNumber],
     passport: [rules.passport],
     login: [rules.login]

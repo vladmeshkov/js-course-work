@@ -5,6 +5,7 @@ import * as accountModel from './account.model.js';
 import { clientOf, ensureInternalAccount } from './account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notifyAccountOwner, money } from '../notifications/notification.service.js';
+import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
 /** Учебное пополнение: источники средств и предельная сумма одной операции (в копейках). */
@@ -28,9 +29,7 @@ export async function topup(userId, accountId, { amount, source, key }) {
   else if (amount > TOPUP_LIMIT) errors.amount = `Не больше ${formatAmount(TOPUP_LIMIT)} за одну операцию`;
   if (!Object.hasOwn(TOPUP_SOURCES, String(source))) errors.source = 'Выберите способ пополнения';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  // ключ повтора приходит от клиента: только короткая строка без спецсимволов (столбец idempotency_key 120 символов)
-  if (key !== undefined && (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key)))
-    throw new BusinessError('Обновите страницу и повторите пополнение');
+  const requestKey = idempotencyKey('topup', userId, key);
   const client = await clientOf(userId);
   const account = await accountModel.findById(accountId);
   if (!account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
@@ -44,7 +43,7 @@ export async function topup(userId, accountId, { amount, source, key }) {
         type: 'topup',
         description: `Пополнение счёта: ${TOPUP_SOURCES[source]}`,
         initiatedBy: userId,
-        idempotencyKey: key ? `topup:${userId}:${key}` : undefined,
+        idempotencyKey: requestKey,
         entries: [{ debit: corr.id, credit: account.id, amount, currency: account.currency }]
       },
       db

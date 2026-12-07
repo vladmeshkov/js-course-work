@@ -5,14 +5,16 @@ import * as accountModel from '../accounts/account.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notifyAccountOwner, money } from '../notifications/notification.service.js';
+import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
 /**
  * Кассовая операция операциониста: взнос наличных (Дт касса, Кт счёт клиента) или выдача (Дт счёт клиента, Кт касса).
  * @param {number} operatorId
- * @param {{iban:string, amount:number, direction:'in'|'out'}} p
+ * @param {{iban:string, amount:number, direction:'in'|'out', key?:string}} p key - ключ повтора формы
  */
-export async function cashOperation(operatorId, { iban, amount, direction }) {
+export async function cashOperation(operatorId, { iban, amount, direction, key }) {
+  const requestKey = idempotencyKey('cash', operatorId, key);
   const clean = String(iban ?? '')
     .replace(/\s/g, '')
     .toUpperCase();
@@ -31,15 +33,17 @@ export async function cashOperation(operatorId, { iban, amount, direction }) {
       direction === 'in'
         ? { debit: cash.id, credit: account.id, amount, currency: account.currency }
         : { debit: account.id, credit: cash.id, amount, currency: account.currency };
-    const { documentId } = await ledgerService.post(
+    const { documentId, duplicate } = await ledgerService.post(
       {
         type: direction === 'in' ? 'cash_in' : 'cash_out',
         description: direction === 'in' ? 'Взнос наличных' : 'Выдача наличных',
         initiatedBy: operatorId,
+        idempotencyKey: requestKey,
         entries: [entry]
       },
       db
     );
+    if (duplicate) return { documentId, account, duplicate: true };
     await auditService.log(
       {
         userId: operatorId,

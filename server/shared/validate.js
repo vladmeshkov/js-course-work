@@ -1,4 +1,4 @@
-import { NotFoundError } from './errors.js';
+import { BusinessError, NotFoundError } from './errors.js';
 
 /** Простые проверки полей форм. Каждая возвращает текст ошибки или null. */
 
@@ -21,6 +21,8 @@ export const rules = {
   password: (v) => {
     const s = String(v ?? '');
     if (s.length < 8) return 'Пароль должен быть не короче 8 символов';
+    // bcrypt учитывает только первые 72 байта: длиннее - молча обрезанный пароль
+    if (Buffer.byteLength(s) > 72) return 'Пароль слишком длинный: не больше 72 латинских символов';
     if (!/[A-Za-zА-Яа-я]/.test(s) || !/\d/.test(s)) return 'Пароль должен содержать буквы и цифры';
     return null;
   },
@@ -96,4 +98,20 @@ export function idParam(req, res, next, value) {
 export function likePattern(value, { prefix = false } = {}) {
   const escaped = String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`);
   return prefix ? `${escaped}%` : `%${escaped}%`;
+}
+
+/**
+ * Ключ идемпотентности денежной операции: клиент присылает случайный ключ на каждую отправку формы,
+ * повтор с тем же ключом не проводит операцию второй раз. Ключ без области (scope) и автора не уникален,
+ * поэтому в документ пишется `${scope}:${actorId}:${key}` (столбец idempotency_key, 120 символов).
+ * @param {string} scope вид операции, например 'payment'
+ * @param {number} actorId пользователь, отправивший форму
+ * @param {unknown} key значение из запроса; если ключа нет, операция проводится без защиты от повтора
+ * @returns {string | undefined}
+ */
+export function idempotencyKey(scope, actorId, key) {
+  if (key === undefined || key === null || key === '') return undefined;
+  if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key))
+    throw new BusinessError('Обновите страницу и повторите операцию', 'bad_request_key');
+  return `${scope}:${actorId}:${key}`;
 }

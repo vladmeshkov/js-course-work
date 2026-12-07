@@ -157,3 +157,9 @@ export async function countRecent(userId, minutes, db = { query }) {
   );
   return Number(r.n);
 }
+
+/** Входящий платёж по документу проводки (повтор регистрации с тем же ключом). */
+export async function findIdByDocument(db, documentId) {
+  const { rows } = await db.query('SELECT id FROM interbank_transfers WHERE document_id = ?', [documentId]);
+  return rows[0]?.id ?? null;
+}
