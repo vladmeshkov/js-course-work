@@ -2,14 +2,8 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, flash, formError } from '../../../lib/ui.js';
 import { flag } from '../../../lib/flags.js';
+import { CURRENCIES, CURRENCY_INFO } from '../../../currencies.js';
 
-const CURRENCIES = [
-  ['BYN', 'Белорусский рубль', 'byn'],
-  ['USD', 'Доллар США', 'usd'],
-  ['EUR', 'Евро', 'eur'],
-  ['RUB', 'Российский рубль', 'rub'],
-  ['CNY', 'Китайский юань', 'cny']
-];
 const NOTES = {
   current: 'Текущий счёт нужен для платежей, переводов и карт.',
   savings: 'Накопительный счёт нужен для откладывания денег: платежи и карты к нему не привязываются.'
@@ -27,12 +21,10 @@ export default async function page({ navigate }) {
     <legend>В какой валюте</legend>
     <div class="cur-cards">
       ${CURRENCIES.map(
-        ([
-          c,
-          n,
-          code
-        ]) => html`<label class="cur-card"><input type="radio" name="currency" value="${c}"${c === 'BYN' ? ' checked' : ''}>
-          <span class="cur-card__in">${flag(code, 44)}<span><b>${c}</b><small>${n}</small></span></span></label>`
+        (
+          c
+        ) => html`<label class="cur-card"><input type="radio" name="currency" value="${c}"${c === 'BYN' ? ' checked' : ''}>
+          <span class="cur-card__in">${flag(CURRENCY_INFO[c].code, 44)}<span><b>${c}</b><small>${CURRENCY_INFO[c].name}</small></span></span></label>`
       )}
     </div>
     ${errorSlot('currency')}

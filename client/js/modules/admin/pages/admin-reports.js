@@ -3,9 +3,8 @@ import { api, query, ApiError } from '../../../lib/api.js';
 import { bindForm, errorSlot } from '../../../lib/ui.js';
 import { formatAmount, percent } from '../../../lib/format.js';
 import { replaceUrl } from '../admin-ui.js';
+import { CURRENCIES } from '../../../currencies.js';
 import { documentLabel } from '../../../lib/labels.js';
-
-const CURRENCIES = ['BYN', 'USD', 'EUR', 'RUB', 'CNY'];
 
 const fileHref = (trial, currency, ext) =>
   `/api/admin/reports/trial.${ext}${query({ from: trial.from, to: trial.to, currency })}`;

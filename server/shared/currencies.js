@@ -1,13 +1,6 @@
-/** Валюты, в которых банк открывает счета, в порядке показа. */
-export const CURRENCIES = Object.freeze(['BYN', 'USD', 'EUR', 'RUB', 'CNY']);
+import { CURRENCIES, CURRENCY_INFO, isCurrency } from '../../client/js/currencies.js';
 
-/** Иностранные валюты: название и знак для курсов и конвертера. */
-export const FOREIGN = Object.freeze({
-  USD: { symbol: '$', name: 'Доллар США', code: 'usd' },
-  EUR: { symbol: '€', name: 'Евро', code: 'eur' },
-  RUB: { symbol: '₽', name: 'Российский рубль', code: 'rub' },
-  CNY: { symbol: '¥', name: 'Китайский юань', code: 'cny' }
-});
+export { CURRENCIES, CURRENCY_INFO, isCurrency };
 
-/** @param {unknown} code */
-export const isCurrency = (code) => CURRENCIES.includes(/** @type {string} */ (code));
+/** Иностранные валюты (без BYN): название и знак для курсов и конвертера. */
+export const FOREIGN = Object.freeze(Object.fromEntries(CURRENCIES.slice(1).map((c) => [c, CURRENCY_INFO[c]])));
