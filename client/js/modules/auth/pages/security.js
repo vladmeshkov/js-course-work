@@ -2,9 +2,11 @@ import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, errorSlot, formError, flash, showAlert } from '../../../lib/ui.js';
 import { asideCard } from '../../../lib/aside.js';
+import { takeCodes } from '../recovery-codes.js';
 
 export default async function page({ session, navigate, refreshSession }) {
-  const { locked, recoveryCodes, left, mail } = await api.get('/security');
+  const { locked, left, mail } = await api.get('/security');
+  const recoveryCodes = takeCodes();
   const user = session.user;
   return {
     title: 'Безопасность',

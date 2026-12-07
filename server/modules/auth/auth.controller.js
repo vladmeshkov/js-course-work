@@ -1,7 +1,6 @@
 import { AppError } from '../../shared/errors.js';
 import * as authService from './auth.service.js';
 import * as auditService from '../audit/audit.service.js';
-import * as notificationService from '../notifications/notification.service.js';
 import * as twoFactorService from './two-factor.service.js';
 import { newCsrfToken } from '../../shared/middleware/csrf.js';
 
@@ -12,18 +11,12 @@ import { newCsrfToken } from '../../shared/middleware/csrf.js';
 async function completeLogin(req, res, user) {
   await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
   req.session.userId = user.id;
+  req.session.sessionVersion = user.session_version;
   // новый токен CSRF вместе с новой сессией: клиент забирает его из GET /api/session после входа
   req.session.csrfToken = newCsrfToken();
   req.session.loginAt = Date.now();
-  await authService.recordSuccessfulLogin(user.id);
-  await notificationService.notify(user.id, {
-    type: 'security',
-    title: 'Вход в кабинет',
-    body: `Адрес ${req.ip}. Если это были не вы, смените пароль.`,
-    link: '/security'
-  });
-  const isClient = user.role_code === 'client';
-  res.json({ status: 'ok', home: isClient ? '/cabinet' : '/workplace' });
+  const { home } = await authService.completeLogin(user, req.ip);
+  res.json({ status: 'ok', home });
 }
 
 export async function login(req, res) {
@@ -61,10 +54,9 @@ export async function verify2fa(req, res) {
     throw new AppError('Слишком много неудачных попыток входа. Повторите позже', 429, 'login_expired');
   }
   if (await twoFactorService.verifyLogin(p.userId, req.body.code)) {
-    const user = locked;
     delete req.session.pending2fa;
-    await auditService.log({ userId: user.id, action: 'auth.2fa', ip: req.ip });
-    return completeLogin(req, res, { ...user, last_login_at: p.previousLogin });
+    await auditService.log({ userId: locked.id, action: 'auth.2fa', ip: req.ip });
+    return completeLogin(req, res, locked);
   }
   p.attempts += 1;
   await auditService.log({ userId: p.userId, action: 'auth.2fa', result: 'failure', ip: req.ip });

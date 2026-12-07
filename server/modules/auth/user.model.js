@@ -1,10 +1,11 @@
 import { query } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 
-/** @typedef {{id:number, login:string, password_hash:string, role_code:string, role_name:string, status:string, failed_attempts:number, locked_until:Date|null}} UserRow */
+/** @typedef {{id:number, login:string, role_code:string, role_name:string, status:string, failed_attempts:number, locked_until:Date|null, session_version:number}} UserRow */
 
+// хэш пароля и секрет TOTP сюда не входят: строка пользователя живёт в req.user весь запрос, секреты берёт findSecrets
 const SELECT_USER = `
-  SELECT u.id, u.login, u.password_hash, u.status, u.failed_attempts, u.locked_until, u.totp_enabled, u.totp_secret_enc, u.totp_last_step, u.last_login_at, u.notify_email,
+  SELECT u.id, u.login, u.status, u.failed_attempts, u.locked_until, u.totp_enabled, u.last_login_at, u.notify_email, u.session_version,
          r.code AS role_code, r.name AS role_name,
          (SELECT COALESCE(JSON_ARRAYAGG(rp.permission_code), JSON_ARRAY()) FROM role_permissions rp WHERE rp.role_id = r.id) AS permissions
   FROM users u JOIN roles r ON r.id = u.role_id`;
@@ -17,6 +18,15 @@ export async function findByLogin(login) {
 
 export async function findById(id) {
   const { rows } = await query(`${SELECT_USER} WHERE u.id = ?`, [id]);
+  return rows[0];
+}
+
+/**
+ * Секреты пользователя для проверки пароля и второго фактора.
+ * @returns {Promise<{password_hash:string, totp_secret_enc:string|null, totp_last_step:number|null} | undefined>}
+ */
+export async function findSecrets(id) {
+  const { rows } = await query('SELECT password_hash, totp_secret_enc, totp_last_step FROM users WHERE id = ?', [id]);
   return rows[0];
 }
 
@@ -100,8 +110,14 @@ export async function createdAt(id) {
   return rows[0]?.created_at ?? null;
 }
 
+/** Новый пароль завершает прежние сессии: версия сессий растёт. */
 export async function setPasswordHash(db, id, passwordHash) {
-  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+  await db.query('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', [
+    passwordHash,
+    id
+  ]);
+  const { rows } = await db.query('SELECT session_version FROM users WHERE id = ?', [id]);
+  return rows[0].session_version;
 }
 
 export async function setLogin(db, id, login) {

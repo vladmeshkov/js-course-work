@@ -1,6 +1,7 @@
 import { html, raw } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, crumbs, errorSlot, formError, flash } from '../../../lib/ui.js';
+import { keepCodes } from '../recovery-codes.js';
 
 /** Настройка двухфакторной защиты: QR-код и подтверждение кодом. Выглядит так же при обязательной настройке для сотрудников. */
 export default async function page({ navigate, refreshSession, session }) {
@@ -30,6 +31,7 @@ export default async function page({ navigate, refreshSession, session }) {
     mount(root) {
       bindForm(root.querySelector('#setup-form'), async (data) => {
         const result = await api.post('/security/2fa/setup', data);
+        keepCodes(result.recoveryCodes);
         await refreshSession();
         flash('success', result.message);
         await navigate('/security', { replace: true });

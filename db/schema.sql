@@ -940,3 +940,11 @@ INSERT INTO settings (`key`, value, description) VALUES
 -- Остаток этих активных счетов хранится со знаком «Кт минус Дт», поэтому деньги в кассе показываются отрицательным числом.
 INSERT INTO settings (`key`, value, description) VALUES
   ('fx.position_limit', '100000000', 'Лимит открытой валютной позиции по каждой валюте, в копейках BYN');
+
+-- 026_session_version.sql
+-- Версия сессий пользователя: при смене пароля растёт, и все прежние сессии (на других устройствах) завершаются.
+ALTER TABLE users ADD COLUMN session_version INT NOT NULL DEFAULT 0;
+
+-- Индексы для закрытия дня: выборка действующих вкладов и кредитов
+CREATE INDEX deposits_status_idx ON deposits (status, paid_until);
+CREATE INDEX loans_status_idx ON loans (status);

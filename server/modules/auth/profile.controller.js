@@ -6,7 +6,8 @@ export async function show(req, res) {
 }
 
 export async function changePassword(req, res) {
-  await profileService.changePassword(req.user, req.body, req.ip);
+  // текущая сессия остаётся, остальные сессии пользователя завершаются
+  req.session.sessionVersion = await profileService.changePassword(req.user, req.body, req.ip);
   res.json({ status: 'ok', message: 'Пароль изменён' });
 }
 

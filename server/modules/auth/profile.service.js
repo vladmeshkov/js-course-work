@@ -1,4 +1,3 @@
-import bcrypt from 'bcrypt';
 import { withTransaction, isDuplicate } from '../../db/pool.js';
 import { ValidationError } from '../../shared/errors.js';
 import { check, rules, text } from '../../shared/validate.js';
@@ -6,7 +5,7 @@ import * as userModel from './user.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as auditService from '../audit/audit.service.js';
 import * as notificationService from '../notifications/notification.service.js';
-import { hashPassword } from './auth.service.js';
+import { hashPassword, verifyPassword } from './auth.service.js';
 
 /**
  * Данные личного кабинета: учётная запись, анкета клиента (без паспорта и идентификационного номера),
@@ -41,9 +40,11 @@ export async function view(user) {
 
 /**
  * Смена пароля: нужен текущий пароль, новый проверяется по общим правилам и не совпадает со старым.
- * @param {{id:number, password_hash:string}} user
+ * Прежние сессии пользователя на других устройствах завершаются.
+ * @param {{id:number}} user
  * @param {{current?:string, password?:string, password2?:string}} form
  * @param {string} [ip]
+ * @returns {Promise<number>} новая версия сессий (её получает текущая сессия)
  */
 export async function changePassword(user, form, ip) {
   const current = text(form.current);
@@ -51,16 +52,16 @@ export async function changePassword(user, form, ip) {
   const errors = check({ current, password }, { current: [rules.required], password: [rules.password] });
   if (!errors.password && password !== text(form.password2)) errors.password2 = 'Пароли не совпадают';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if (!(await bcrypt.compare(current, user.password_hash))) {
+  if (!(await verifyPassword(user.id, current))) {
     await auditService.log({ userId: user.id, action: 'user.password', result: 'failure', ip });
     throw new ValidationError({ current: 'Неверный текущий пароль' });
   }
-  if (await bcrypt.compare(password, user.password_hash)) {
+  if (await verifyPassword(user.id, password)) {
     throw new ValidationError({ password: 'Новый пароль совпадает с текущим' });
   }
   const passwordHash = await hashPassword(password);
-  await withTransaction(async (db) => {
-    await userModel.setPasswordHash(db, user.id, passwordHash);
+  return withTransaction(async (db) => {
+    const version = await userModel.setPasswordHash(db, user.id, passwordHash);
     await auditService.log({ userId: user.id, action: 'user.password', ip }, db);
     await notificationService.notify(
       user.id,
@@ -72,6 +73,7 @@ export async function changePassword(user, form, ip) {
       },
       db
     );
+    return version;
   });
 }
 
@@ -99,7 +101,7 @@ export async function updateContacts(userId, form) {
 /**
  * Смена логина (имени для входа): нужен пароль, новый логин проверяется по правилам и должен быть свободен.
  * Сессия держится на id пользователя, поэтому вход не прерывается.
- * @param {{id:number, login:string, password_hash:string}} user
+ * @param {{id:number, login:string}} user
  * @param {{login?:string, password?:string}} form
  * @param {string} [ip]
  */
@@ -109,7 +111,7 @@ export async function changeLogin(user, form, ip) {
   const errors = check({ login, password }, { login: [rules.required, rules.login], password: [rules.required] });
   if (!errors.login && login === user.login) errors.login = 'Это ваш текущий логин';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  if (!(await bcrypt.compare(password, user.password_hash))) {
+  if (!(await verifyPassword(user.id, password))) {
     await auditService.log({ userId: user.id, action: 'user.login', result: 'failure', ip });
     throw new ValidationError({ password: 'Неверный пароль' });
   }

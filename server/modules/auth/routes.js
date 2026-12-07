@@ -46,8 +46,9 @@ router.get('/login/2fa', auth.pending2fa);
 router.post('/login/2fa', loginLimiter, auth.verify2fa);
 router.post('/logout', auth.logout);
 router.post('/register', registerLimiter, auth.register);
-// смена пароля: не больше 10 попыток за 15 минут (подбор текущего пароля)
-const passwordLimiter = limiter(15 * 60 * 1000, 10, 'Слишком много попыток смены пароля. Повторите через 15 минут');
+// действия с проверкой пароля (смена пароля и логина, включение и отключение 2FA):
+// не больше 10 попыток за 15 минут (подбор пароля из открытой сессии)
+const passwordLimiter = limiter(15 * 60 * 1000, 10, 'Слишком много попыток ввода пароля. Повторите через 15 минут');
 
 router.get('/profile', requireAuth, profile.show);
 router.post('/profile/password', requireAuth, passwordLimiter, profile.changePassword);
@@ -55,9 +56,9 @@ router.post('/profile/contacts', requireAuth, profile.updateContacts);
 router.post('/profile/login', requireAuth, passwordLimiter, profile.changeLogin);
 router.get('/security', requireAuth, security.show);
 router.get('/security/2fa/setup', requireAuth, security.showSetup);
-router.post('/security/2fa/setup', requireAuth, security.confirmSetup);
+router.post('/security/2fa/setup', requireAuth, passwordLimiter, security.confirmSetup);
 router.post('/security/email', requireAuth, security.setEmailNotifications);
-router.post('/security/2fa/disable', requireAuth, security.disable);
+router.post('/security/2fa/disable', requireAuth, passwordLimiter, security.disable);
 router.get('/notifications', requireAuth, security.notifications);
 
 export default router;

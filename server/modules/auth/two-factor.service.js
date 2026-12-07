@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
-import bcrypt from 'bcrypt';
 import QRCode from 'qrcode';
 import { withTransaction } from '../../db/pool.js';
 import { decrypt, encrypt, lookupHash } from '../../shared/crypto.js';
-import { BusinessError, ValidationError } from '../../shared/errors.js';
+import { AppError, BusinessError, ValidationError } from '../../shared/errors.js';
 import { generateSecret, otpauthUrl, verify } from './totp.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as userModel from './user.model.js';
 import * as twoFactorModel from './two-factor.model.js';
 import * as auditService from '../audit/audit.service.js';
+import { verifyPassword } from './auth.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 
 /*
@@ -20,18 +20,30 @@ import * as notificationService from '../notifications/notification.service.js';
 
 const RECOVERY_COUNT = 10;
 
-/** Новые параметры настройки: секрет, ссылка для приложения и QR в виде SVG. */
-export async function beginSetup(user) {
-  if (user.totp_enabled) throw new BusinessError('Двухфакторная защита уже включена');
-  const secret = generateSecret();
+/**
+ * Параметры настройки: секрет, ссылка для приложения и QR в виде SVG.
+ * До подтверждения секрет хранится в сессии только зашифрованным (pending): хранилище сессий - таблица в базе.
+ * @param {string} [pending] секрет начатой настройки (зашифрованный), чтобы показать тот же QR повторно
+ */
+export async function setupFor(user, pending) {
+  if (user.totp_enabled) throw new AppError('Двухфакторная защита уже включена', 409, 'already_enabled');
+  const previous = openPending(pending);
+  const secret = previous ?? generateSecret();
   const url = otpauthUrl({ secret, account: user.login });
-  return { secret, url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 1, width: 220 }) };
+  return {
+    pending: previous ? pending : encrypt(secret),
+    setup: { secret, url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 1, width: 220 }) }
+  };
 }
 
-/** QR для повторного показа того же секрета (если пользователь ошибся в коде). */
-export async function qrFor(user, secret) {
-  const url = otpauthUrl({ secret, account: user.login });
-  return { secret, url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 1, width: 220 }) };
+/** Секрет начатой настройки или null, если его нет или он не расшифровывается (сессия до смены ключа). */
+function openPending(pending) {
+  if (!pending) return null;
+  try {
+    return decrypt(pending);
+  } catch {
+    return null;
+  }
 }
 
 function newRecoveryCodes() {
@@ -46,22 +58,24 @@ const normalizeCode = (code) =>
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 
-/**
- * Подтверждает настройку кодом из приложения и включает 2FA.
- * @returns {Promise<string[]>} резервные коды
- */
-/**
- * Проверка пароля перед изменением защиты: без неё 2FA мог бы привязать к чужой учётной записи
- * любой, кто получил её открытую сессию.
- */
-export async function checkPassword(user, password) {
-  const fresh = await userModel.findById(user.id);
-  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash)))
-    throw new ValidationError({ password: 'Неверный пароль' });
+/** Пароль перед изменением защиты: неверный пароль попадает в журнал аудита. */
+async function requirePassword(user, password, action) {
+  if (await verifyPassword(user.id, password)) return;
+  await auditService.log({ userId: user.id, action, result: 'failure', entity: 'user', entityId: user.id });
+  throw new ValidationError({ password: 'Неверный пароль' });
 }
 
-export async function confirmSetup(user, secret, code) {
+/**
+ * Подтверждает настройку паролем и кодом из приложения и включает 2FA. Пароль нужен, чтобы 2FA не мог
+ * привязать к чужой учётной записи тот, кто получил её открытую сессию.
+ * @param {string} pending зашифрованный секрет начатой настройки
+ * @returns {Promise<string[]>} резервные коды (показываются один раз и нигде не хранятся в открытом виде)
+ */
+export async function confirmSetup(user, pending, password, code) {
   if (user.totp_enabled) throw new BusinessError('Двухфакторная защита уже включена');
+  await requirePassword(user, password, '2fa.enable');
+  const secret = openPending(pending);
+  if (!secret) throw new AppError('Начните настройку заново', 409, 'setup_expired');
   const step = verify(secret, code);
   if (step === null)
     throw new ValidationError({ code: 'Неверный код. Проверьте время на телефоне и попробуйте ещё раз' });
@@ -93,8 +107,8 @@ export async function confirmSetup(user, secret, code) {
  * @returns {Promise<boolean>}
  */
 export async function verifyLogin(userId, code) {
-  const user = await userModel.findById(userId);
-  if (!user || !user.totp_enabled) return false;
+  const user = await userModel.findSecrets(userId);
+  if (!user?.totp_secret_enc) return false;
   const step = verify(decrypt(user.totp_secret_enc), code, {
     lastStep: user.totp_last_step === null ? null : Number(user.totp_last_step)
   });
@@ -126,8 +140,7 @@ export async function disable(user, password, code) {
   if (await isMandatoryFor(fresh)) {
     throw new BusinessError('Для сотрудников банка двухфакторная защита обязательна, отключить её нельзя');
   }
-  if (!(await bcrypt.compare(String(password ?? ''), fresh.password_hash)))
-    throw new ValidationError({ password: 'Неверный пароль' });
+  await requirePassword(user, password, '2fa.disable');
   if (!(await verifyLogin(user.id, code))) throw new ValidationError({ code: 'Неверный код' });
   await withTransaction(async (db) => {
     await twoFactorModel.disable(db, user.id);

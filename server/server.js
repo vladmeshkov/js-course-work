@@ -62,12 +62,19 @@ createServer(createApp()).listen(config.port, () => {
   if (scheduleBackups()) console.log(`Резервное копирование каждые ${config.backup.intervalHours} ч`);
 });
 
-// запросы по HTTP на отдельный порт перенаправляются на тот же адрес по HTTPS
+// запросы по HTTP на отдельный порт перенаправляются по HTTPS: на PUBLIC_URL, если он задан, иначе на тот же
+// узел. Узел из заголовка Host проверяется, чтобы ответ не уводил на чужой адрес из подделанного заголовка.
+const HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])$/i;
+function redirectTarget(req) {
+  if (config.publicUrlGiven) return config.publicUrl;
+  const host = String(req.headers.host ?? '').replace(/:\d+$/, '');
+  return `https://${HOST.test(host) ? host : 'localhost'}:${config.port}`;
+}
 if (config.https && config.tls.redirectPort) {
   http
     .createServer((req, res) => {
-      const host = (req.headers.host || 'localhost').replace(/:\d+$/, '');
-      res.writeHead(301, { Location: `https://${host}:${config.port}${req.url}` }).end();
+      const path = req.url?.startsWith('/') ? req.url : '/';
+      res.writeHead(301, { Location: redirectTarget(req) + path }).end();
     })
     .listen(config.tls.redirectPort, () =>
       console.log(`Перенаправление http://localhost:${config.tls.redirectPort} -> HTTPS`)

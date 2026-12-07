@@ -29,6 +29,8 @@ export const config = {
   publicUrl: (
     env.PUBLIC_URL || `${env.TLS_CERT && env.TLS_KEY ? 'https' : 'http'}://localhost:${env.PORT || 3000}`
   ).replace(/\/+$/, ''),
+  // адрес задан явно (PUBLIC_URL): на него ведёт перенаправление с HTTP
+  publicUrlGiven: Boolean(env.PUBLIC_URL),
   databaseUrl: env.NODE_ENV === 'test' ? required('TEST_DATABASE_URL') : required('DATABASE_URL'),
   sessionSecret: required('SESSION_SECRET'),
   dataKey: Buffer.from(required('DATA_KEY'), 'hex'),

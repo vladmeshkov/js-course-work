@@ -7,6 +7,7 @@ import { check, rules, text } from '../../shared/validate.js';
 import * as userModel from './user.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as auditService from '../audit/audit.service.js';
+import * as notificationService from '../notifications/notification.service.js';
 
 const BCRYPT_ROUNDS = 12;
 // хэш для выравнивания времени ответа, когда логин не найден
@@ -105,7 +106,7 @@ export async function login(loginName, password, ip) {
     await auditService.log({ action: 'auth.login', result: 'failure', ip, details: { login: name.slice(0, 32) } });
     throw generic;
   }
-  const ok = await bcrypt.compare(text(password), user.password_hash);
+  const ok = await bcrypt.compare(text(password), (await userModel.findSecrets(user.id)).password_hash);
   // во время временной блокировки ответ одинаковый при любом пароле: иначе по разнице 401 и 429
   // перебор продолжался бы и под блокировкой
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
@@ -128,8 +129,27 @@ export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
-/** Полный вход завершён: счётчик неудач сбрасывается, запоминается время входа. */
-export const recordSuccessfulLogin = (userId) => userModel.registerSuccessfulLogin(userId);
+/** Совпадает ли пароль с паролем пользователя. */
+export async function verifyPassword(userId, password) {
+  const secrets = await userModel.findSecrets(userId);
+  return Boolean(secrets) && bcrypt.compare(text(password), secrets.password_hash);
+}
+
+/**
+ * Полный вход завершён (пароль и, если включён, второй фактор): счётчик неудач сбрасывается,
+ * запоминается время входа, пользователь получает уведомление.
+ * @returns {{ home: string }} куда направить пользователя
+ */
+export async function completeLogin(user, ip) {
+  await userModel.registerSuccessfulLogin(user.id);
+  await notificationService.notify(user.id, {
+    type: 'security',
+    title: 'Вход в кабинет',
+    body: `Адрес ${ip}. Если это были не вы, смените пароль.`,
+    link: '/security'
+  });
+  return { home: user.role_code === 'client' ? '/cabinet' : '/workplace' };
+}
 
 /** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
 export const recordFailedLogin = (userId) =>

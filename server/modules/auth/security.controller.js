@@ -4,15 +4,12 @@ import * as authService from './auth.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 import * as twoFactorService from './two-factor.service.js';
 
-/** Страница «Безопасность»: состояние двухфакторной защиты, резервные коды (один раз после включения), почта. */
+/** Страница «Безопасность»: состояние двухфакторной защиты и почты. */
 export async function show(req, res) {
-  const recoveryCodes = req.session.recoveryCodes ?? null;
-  delete req.session.recoveryCodes;
   const locked = await twoFactorService.isMandatoryFor(req.user);
   const email = req.user.role_code === 'client' ? await mailService.emailOf(req.user.id) : null;
   res.json({
     locked,
-    recoveryCodes,
     left: req.user.totp_enabled ? await twoFactorService.recoveryLeft(req.user.id) : 0,
     mail: { enabled: mailService.enabled(), email: email ? mailService.maskEmail(email) : null }
   });
@@ -28,25 +25,20 @@ export async function setEmailNotifications(req, res) {
   });
 }
 
-/** Начало настройки: секрет и QR-код. Секрет живёт в сессии до подтверждения кодом. */
+/** Начало настройки: секрет и QR-код. Секрет живёт в сессии (зашифрованным) до подтверждения кодом. */
 export async function showSetup(req, res) {
-  if (req.user.totp_enabled) throw new AppError('Двухфакторная защита уже включена', 409, 'already_enabled');
-  let setup;
-  if (req.session.pendingSecret) setup = await twoFactorService.qrFor(req.user, req.session.pendingSecret);
-  else {
-    setup = await twoFactorService.beginSetup(req.user);
-    req.session.pendingSecret = setup.secret;
-  }
+  const { pending, setup } = await twoFactorService.setupFor(req.user, req.session.pendingSecret);
+  req.session.pendingSecret = pending;
   res.json(setup);
 }
 
+/** Подтверждение настройки. Резервные коды приходят только в этом ответе. */
 export async function confirmSetup(req, res) {
-  const secret = req.session.pendingSecret;
-  if (!secret) throw new AppError('Начните настройку заново', 409, 'setup_expired');
-  await twoFactorService.checkPassword(req.user, req.body.password);
-  req.session.recoveryCodes = await twoFactorService.confirmSetup(req.user, secret, req.body.code);
+  const pending = req.session.pendingSecret;
+  if (!pending) throw new AppError('Начните настройку заново', 409, 'setup_expired');
+  const recoveryCodes = await twoFactorService.confirmSetup(req.user, pending, req.body.password, req.body.code);
   delete req.session.pendingSecret;
-  res.json({ status: 'ok', message: 'Двухфакторная защита включена' });
+  res.json({ status: 'ok', message: 'Двухфакторная защита включена', recoveryCodes });
 }
 
 export async function disable(req, res) {
