@@ -489,7 +489,7 @@ function components() {
   const md = d.component({ x: 650, y: 360, w: 200, h: 50, text: 'Модели (SQL-запросы)' });
   const jb = d.component({ x: 400, y: 440, w: 200, h: 60, text: 'Фоновые задачи: копии,\nочередь писем' });
   void mw;
-  d.frame({ x: 970, y: 330, w: 250, h: 150, title: 'MySQL 8', center: true });
+  d.frame({ x: 970, y: 330, w: 250, h: 150, title: 'MySQL 8.4', center: true });
   const db = d.component({ x: 1010, y: 380, w: 170, h: 70, text: 'Таблицы, триггеры,\nсессии' });
   d.frame({ x: 970, y: 20, w: 250, h: 120, title: 'Национальный банк', center: true });
   const nb = d.component({ x: 1010, y: 70, w: 170, h: 50, text: 'API курсов\napi.nbrb.by' });
@@ -548,7 +548,7 @@ function deployment() {
     w: 300,
     h: 230,
     title: '«server» Сервер приложения',
-    text: 'Обратный прокси (nginx, Caddy)\nс сертификатом TLS\n\nNode.js 20+, Express 5\nAPI и файлы интерфейса'
+    text: 'Node.js 22 LTS, Express 5\nHTTPS (сертификат TLS)\n\nAPI и файлы интерфейса\nочередь писем'
   });
   const db = d.node({
     x: 830,
@@ -556,7 +556,7 @@ function deployment() {
     w: 240,
     h: 150,
     title: '«server» Сервер БД',
-    text: 'MySQL 8 (InnoDB)\nбаза talerbank'
+    text: 'MySQL 8.4 LTS (InnoDB)\nбаза talerbank'
   });
   const mail = d.node({
     x: 400,
@@ -564,7 +564,7 @@ function deployment() {
     w: 300,
     h: 100,
     title: '«server» Почтовый сервер',
-    text: 'SMTP (коды и уведомления)'
+    text: 'SMTP с TLS (коды и уведомления)'
   });
   const nb = d.node({ x: 30, y: 430, w: 280, h: 100, title: '«server» Нацбанк', text: 'api.nbrb.by (курсы валют)' });
   const bk = d.node({

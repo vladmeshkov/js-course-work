@@ -33,9 +33,13 @@ export function createApp() {
           imgSrc: ["'self'", 'data:'],
           connectSrc: ["'self'"],
           // форма выхода и т. п. отправляются только на свой адрес
-          formAction: ["'self'"]
+          formAction: ["'self'"],
+          // по HTTP запросы не переводятся на https (иначе на адресе в локальной сети не загрузятся стили и скрипты)
+          upgradeInsecureRequests: config.https ? [] : null
         }
-      }
+      },
+      // браузер запоминает, что сайт работает только по HTTPS (полгода); по HTTP заголовок не нужен
+      strictTransportSecurity: config.https ? { maxAge: 15552000 } : false
     })
   );
   app.use(express.static(publicDir, { index: false }));

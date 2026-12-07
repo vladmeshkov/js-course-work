@@ -1,6 +1,7 @@
 node_modules/
 .env
 backups/
+certs/
 coverage/
 *.log
 docs/kursovaya/zapiska-obedinennaya.*

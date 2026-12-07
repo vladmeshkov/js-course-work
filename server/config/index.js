@@ -17,8 +17,18 @@ export const config = {
   // за обратным прокси (nginx) укажите TRUST_PROXY=1, иначе адрес клиента можно подделать заголовком X-Forwarded-For
   trustProxy: Number(env.TRUST_PROXY || 0),
   port: Number(env.PORT || 3000),
+  // HTTPS: сертификат и ключ сервера (npm run cert); без них сервер работает по HTTP
+  tls: {
+    cert: env.TLS_CERT || '',
+    key: env.TLS_KEY || '',
+    // порт, на котором запросы по HTTP перенаправляются на HTTPS (0: не слушать)
+    redirectPort: Number(env.HTTP_REDIRECT_PORT || 0)
+  },
+  https: Boolean(env.TLS_CERT && env.TLS_KEY),
   // внешний адрес сайта для канонических ссылок, sitemap.xml и превью в соцсетях
-  publicUrl: (env.PUBLIC_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
+  publicUrl: (
+    env.PUBLIC_URL || `${env.TLS_CERT && env.TLS_KEY ? 'https' : 'http'}://localhost:${env.PORT || 3000}`
+  ).replace(/\/+$/, ''),
   databaseUrl: env.NODE_ENV === 'test' ? required('TEST_DATABASE_URL') : required('DATABASE_URL'),
   sessionSecret: required('SESSION_SECRET'),
   dataKey: Buffer.from(required('DATA_KEY'), 'hex'),

@@ -5,10 +5,11 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "setup": "node tools/setup.js",
+    "cert": "node tools/make-cert.js",
     "start": "node --env-file=.env server/server.js",
     "dev": "node --watch --env-file=.env server/server.js",
     "db:migrate": "node --env-file=.env server/db/migrate.js",

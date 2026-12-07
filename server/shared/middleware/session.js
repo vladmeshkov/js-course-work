@@ -61,6 +61,6 @@ export function sessionMiddleware() {
     secret: config.sessionSecret,
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd, maxAge: MAX_AGE_MS }
+    cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd || config.https, maxAge: MAX_AGE_MS }
   });
 }
