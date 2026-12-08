@@ -13,7 +13,9 @@ export function errorHandler(error, req, res, next) {
     console.error(error);
     return;
   }
+  // Ошибки разбора тела запроса (express.json) - это ошибки клиента, а не сервера.
   if (error.type === 'entity.parse.failed') error = new AppError('Некорректный формат запроса', 400, 'bad_request');
+  if (error.type === 'entity.too.large') error = new AppError('Слишком большой запрос', 413, 'too_large');
   const known = error instanceof AppError;
   const status = known ? error.status : 500;
   if (!known) console.error(error);

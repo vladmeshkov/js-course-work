@@ -72,6 +72,9 @@ export function createApp() {
     res.type('html').send(html);
   });
 
+  // Нет такого файла (картинки, стиля, скрипта): короткий ответ по-русски вместо английской страницы Express.
+  app.use((req, res) => res.status(404).type('text/plain; charset=utf-8').send('Файл не найден'));
+
   app.use(errorHandler);
   return app;
 }
