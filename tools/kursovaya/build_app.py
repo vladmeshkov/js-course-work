@@ -17,9 +17,9 @@ ROOT = os.path.abspath(os.path.join(KURS, '..', '..'))
 
 # (подпись листинга, файл, функции по порядку)
 LISTINGS = [
-    ('Перевод клиенту банка', 'server/modules/transfers/transfer.service.js', ['createTransfer', 'confirmTransfer', 'executeIntentIn']),
+    ('Перевод клиенту банка', 'server/modules/transfers/transfer.service.js', ['createTransfer', 'checkForm', 'holdForReview', 'confirmTransfer', 'executeIntentIn', 'buildEntries']),
     ('Обслуживание кредитов при закрытии операционного дня', 'server/modules/loans/loan-servicing.service.js', ['penaltyOn', 'canPay', 'chargeInstallment', 'processLoans', 'serviceLoan']),
-    ('Начисление процентов и возврат вкладов', 'server/modules/deposits/deposit-servicing.service.js', ['processDeposits']),
+    ('Начисление процентов и возврат вкладов', 'server/modules/deposits/deposit-servicing.service.js', ['processDeposits', 'serviceDeposit', 'payInterest', 'returnDeposit']),
 ]
 # таблицы ER-диаграммы (рисунок 1.10) - в приложение В идут только они
 ER_TABLES = ['roles', 'users', 'clients', 'accounts', 'documents', 'postings', 'transfer_intents', 'payments', 'cards',
