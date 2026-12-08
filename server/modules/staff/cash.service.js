@@ -1,6 +1,6 @@
 import { withTransaction } from '../../db/pool.js';
 import { BusinessError, ValidationError } from '../../shared/errors.js';
-import { isValidIban } from '../../shared/iban.js';
+import { cleanIban, isValidIban } from '../../shared/iban.js';
 import * as accountModel from '../accounts/account.model.js';
 import { ensureInternalAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
@@ -16,9 +16,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
  */
 export async function cashOperation(operatorId, { iban, amount, direction, key }) {
   const requestKey = idempotencyKey('cash', operatorId, key);
-  const clean = String(iban ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase();
+  const clean = cleanIban(iban);
   if (!isValidIban(clean))
     throw new ValidationError({ iban: 'Неверный номер счёта: проверьте символы и контрольные цифры' });
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new ValidationError({ amount: 'Введите сумму больше нуля' });

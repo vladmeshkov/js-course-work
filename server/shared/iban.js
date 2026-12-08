@@ -30,14 +30,19 @@ export function buildIban(bankCode, balanceCode, accountNumber) {
   return `BY${check}${bban}`;
 }
 
+/** Номер счёта так, как его хранит база: без пробелов и заглавными буквами («by20 tlrb ...» -> «BY20TLRB...»). */
+export function cleanIban(iban) {
+  return String(iban ?? '')
+    .replace(/\s/g, '')
+    .toUpperCase();
+}
+
 /**
  * Проверяет IBAN: длина, символы и контрольные цифры.
  * @param {string} iban можно с пробелами и в нижнем регистре
  */
 export function isValidIban(iban) {
-  const text = String(iban ?? '')
-    .replace(/\s/g, '')
-    .toUpperCase();
+  const text = cleanIban(iban);
   if (!/^BY\d{2}[A-Z0-9]{24}$/.test(text)) return false;
   return mod97(toDigits(text.slice(4) + text.slice(0, 4))) === 1;
 }

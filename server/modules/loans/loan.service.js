@@ -1,4 +1,4 @@
-import { decimalComma } from '../../shared/money.js';
+import { decimalComma, money } from '../../shared/money.js';
 import { withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
@@ -11,7 +11,6 @@ import * as settingsModel from '../settings/settings.model.js';
 import { openProductAccount } from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify } from '../notifications/notification.service.js';
-import { money } from '../../shared/money.js';
 import * as scoringService from './scoring.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import * as otpService from '../auth/otp.service.js';
@@ -19,41 +18,58 @@ import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import { quoteFull } from './loan-repayment.service.js';
 
-/*
- * Кредит. Жизненный цикл:
- *   заявка -> скоринг -> (одобрена | ручное рассмотрение | отказ) -> подписание договора кодом -> выдача ->
- *   обслуживание по графику при закрытии операционного дня -> погашение (плановое, частичное, полное).
- *
- * Учёт: ссудный счёт клиента (вид «loan») показывает долг отрицательным остатком.
- * Выдача: Дт ссудный счёт, Кт текущий счёт клиента. Погашение долга: Дт текущий счёт, Кт ссудный.
- * Проценты и пеня: Дт текущий счёт, Кт доходы банка.
- */
+// Кредиты: заявка, скоринг, решение, подписание договора и выдача денег.
+//
+// Как живёт кредит:
+//   заявка -> скоринг -> одобрена / на ручное рассмотрение / отказ -> клиент подписывает договор кодом ->
+//   деньги на счёт -> платежи по графику при закрытии дня -> погашение (по графику, частичное или полное).
+//
+// Учёт: долг виден на ссудном счёте клиента (вид «loan») отрицательным остатком.
+//   Выдача:          Дт ссудный счёт, Кт текущий счёт клиента.
+//   Погашение долга: Дт текущий счёт, Кт ссудный счёт.
+//   Проценты и пеня: Дт текущий счёт, Кт доходы банка.
 
 const verifiedClient = (userId) => requireVerified(userId, 'Кредиты доступны после проверки анкеты сотрудником банка');
 
+// Решение скоринга -> статус заявки.
+const STATUS_BY_DECISION = { approve: 'approved', manual: 'manual_review', reject: 'rejected' };
+
+// Что написать клиенту в уведомлении по каждому статусу заявки (заголовок и пояснение).
+const APPLY_NOTICE = {
+  approved: ['Кредит одобрен', 'Подпишите договор, чтобы получить деньги.'],
+  manual_review: ['Заявка на рассмотрении', 'Её проверит кредитный специалист.'],
+  rejected: ['Отказ по заявке на кредит', null]
+};
+
+/** Полных лет на дату (даты строками «ГГГГ-ММ-ДД»). */
 function ageOn(birthDate, date) {
-  const b = String(birthDate).slice(0, 10);
-  let age = Number(date.slice(0, 4)) - Number(b.slice(0, 4));
-  if (date.slice(5) < b.slice(5)) age -= 1;
-  return age;
+  const birth = String(birthDate).slice(0, 10);
+  const age = Number(date.slice(0, 4)) - Number(birth.slice(0, 4));
+  const hadBirthday = date.slice(5) >= birth.slice(5);
+  return hadBirthday ? age : age - 1;
 }
 
-/** График по параметрам заявки, для расчёта и показа. */
+/** График платежей с первым платежом через месяц от даты. */
+function scheduleFrom(date, { amount, rate, termMonths, type }) {
+  return buildSchedule({
+    principal: amount,
+    annualPercent: Number(rate),
+    type,
+    dueDates: dueDatesFrom(date, termMonths)
+  });
+}
+
+/** График по параметрам из калькулятора, ещё без заявки. */
 export async function previewSchedule({ productId, amount, termMonths, type }) {
   const product = await loanModel.findProduct(productId);
   if (!product) throw new ValidationError({ productId: 'Выберите кредит' });
   checkTerms(product, amount, termMonths, type);
   const date = await bankDate();
-  const rows = buildSchedule({
-    principal: amount,
-    annualPercent: Number(product.rate_percent),
-    type,
-    dueDates: dueDatesFrom(date, termMonths)
-  });
+  const rows = scheduleFrom(date, { amount, rate: product.rate_percent, termMonths, type });
   return { product, rows, startDate: date };
 }
 
-/** Ошибки условий продукта (сумма, срок, вид платежей) по полям формы. */
+/** Подходят ли сумма, срок и вид платежей под условия продукта. Ошибки по полям формы. */
 function termsErrors(product, amount, termMonths, type) {
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount < product.min_amount || amount > product.max_amount) {
@@ -71,6 +87,7 @@ function checkTerms(product, amount, termMonths, type) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
+/** Пороги скоринга из настроек банка. */
 async function limits() {
   return {
     maxDti: await settingsModel.getNumber('loan.max_dti_percent'),
@@ -81,7 +98,8 @@ async function limits() {
 }
 
 /**
- * Подача заявки. Скоринг выполняется сразу: заявка получает статус «одобрена», «ручное рассмотрение» или «отказ».
+ * Клиент подаёт заявку. Скоринг идёт сразу, и заявка тут же получает статус:
+ * «одобрена», «ручное рассмотрение» или «отказ».
  * @param {number} userId
  * @param {{productId:number, amount:number, termMonths:number, scheduleType:string, targetAccountId:number, income:number, obligations:number, experienceMonths:number, dependents:number}} input
  */
@@ -89,37 +107,19 @@ export async function apply(userId, input) {
   const client = await verifiedClient(userId);
   const product = await loanModel.findProduct(input.productId);
   if (!product) throw new ValidationError({ productId: 'Выберите кредит' });
-
-  const errors = termsErrors(product, input.amount, input.termMonths, input.scheduleType);
-  if (!Number.isSafeInteger(input.income) || input.income <= 0) errors.income = 'Укажите ежемесячный доход';
-  if (!Number.isSafeInteger(input.obligations) || input.obligations < 0)
-    errors.obligations = 'Укажите платежи по кредитам или 0';
-  if (!Number.isInteger(input.experienceMonths) || input.experienceMonths < 0)
-    errors.experienceMonths = 'Укажите стаж в месяцах';
-  if (!Number.isInteger(input.dependents) || input.dependents < 0) errors.dependents = 'Укажите число иждивенцев';
-  const target = await accountModel.findById(input.targetAccountId);
-  if (
-    !target ||
-    target.owner_client_id !== client.id ||
-    target.status !== 'open' ||
-    target.currency !== 'BYN' ||
-    !['current', 'savings'].includes(target.kind)
-  ) {
-    errors.targetAccountId = 'Выберите счёт в BYN для зачисления кредита';
-  }
-  if (Object.keys(errors).length) throw new ValidationError(errors);
+  const target = await checkApplicationForm(client, product, input);
 
   const today = await bankDate();
   const rate = Number(product.rate_percent);
-  const first = buildSchedule({
-    principal: input.amount,
-    annualPercent: rate,
-    type: input.scheduleType,
-    dueDates: dueDatesFrom(today, input.termMonths)
-  })[0];
-  // к платежам в других банках из анкеты добавляются платежи по кредитам этого банка: их клиент не указывает
+  const [first] = scheduleFrom(today, {
+    amount: input.amount,
+    rate,
+    termMonths: input.termMonths,
+    type: input.scheduleType
+  });
+  // В анкете клиент пишет платежи в других банках. Наши собственные кредиты добавляем сами.
   const obligations = input.obligations + (await loanModel.monthlyPaymentsInBank(client.id));
-  const scoringInput = {
+  const { result, comment } = await score({
     age: ageOn(client.birth_date, today),
     income: input.income,
     obligations,
@@ -128,24 +128,8 @@ export async function apply(userId, input) {
     dependents: input.dependents,
     amount: input.amount,
     limits: await limits()
-  };
-  const { maxDti } = scoringInput.limits;
-  const card = scoreApplication(scoringInput);
-  // регрессионная модель принимает решение, если она обучена и включена; иначе работает балльная карта
-  const model =
-    (await settingsModel.getNumber('loan.scoring_regression')) === 1 ? await scoringService.activeModel() : null;
-  const result = model
-    ? await scoringService.assess(model, { ...scoringInput, dti: card.dti }, scoringInput.limits)
-    : card;
-  const status = { approve: 'approved', manual: 'manual_review', reject: 'rejected' }[result.decision];
-  const comment =
-    result.decision === 'reject'
-      ? result.dti > maxDti
-        ? `Долговая нагрузка ${decimalComma(result.dti)} % выше допустимой (Инструкция Нацбанка № 149)`
-        : model
-          ? `Высокая вероятность дефолта по модели: ${decimalComma(result.pdPercent)} %`
-          : 'Низкий скоринговый балл'
-      : null;
+  });
+  const status = STATUS_BY_DECISION[result.decision];
 
   return withTransaction(async (db) => {
     const application = await loanModel.insertApplication(db, {
@@ -161,7 +145,7 @@ export async function apply(userId, input) {
       experienceMonths: input.experienceMonths,
       dependents: input.dependents,
       firstPayment: first.total,
-      // при доходе в несколько рублей нагрузка уходит в тысячи процентов: столбец DECIMAL(6,2) ограничивает значение
+      // При доходе в пару рублей нагрузка выходит в тысячи процентов, а столбец DECIMAL(6,2) больше не вмещает.
       dti: Math.min(result.dti, 9999.99),
       score: result.score,
       notes: result.notes,
@@ -170,17 +154,13 @@ export async function apply(userId, input) {
       pdPercent: result.pdPercent ?? null,
       modelVersion: result.modelVersion ?? null
     });
-    const texts = {
-      approved: ['Кредит одобрен', 'Подпишите договор, чтобы получить деньги.'],
-      manual_review: ['Заявка на рассмотрении', 'Её проверит кредитный специалист.'],
-      rejected: ['Отказ по заявке на кредит', comment ?? '']
-    }[status];
+    const [title, hint] = APPLY_NOTICE[status];
     await notify(
       userId,
       {
         type: 'loan',
-        title: texts[0],
-        body: `Заявка № ${application.id}, ${money(input.amount)}. ${texts[1]}`,
+        title,
+        body: `Заявка № ${application.id}, ${money(input.amount)}. ${hint ?? comment ?? ''}`,
         link: `/loans/applications/${application.id}`
       },
       db
@@ -199,16 +179,61 @@ export async function apply(userId, input) {
   });
 }
 
-/** Решение кредитного специалиста по заявке на ручном рассмотрении. */
+/** Проверяет анкету заявки целиком. Возвращает счёт, на который придут деньги. */
+async function checkApplicationForm(client, product, input) {
+  const errors = termsErrors(product, input.amount, input.termMonths, input.scheduleType);
+  if (!Number.isSafeInteger(input.income) || input.income <= 0) errors.income = 'Укажите ежемесячный доход';
+  if (!Number.isSafeInteger(input.obligations) || input.obligations < 0)
+    errors.obligations = 'Укажите платежи по кредитам или 0';
+  if (!Number.isInteger(input.experienceMonths) || input.experienceMonths < 0)
+    errors.experienceMonths = 'Укажите стаж в месяцах';
+  if (!Number.isInteger(input.dependents) || input.dependents < 0) errors.dependents = 'Укажите число иждивенцев';
+
+  const target = await accountModel.findById(input.targetAccountId);
+  const targetOk =
+    target &&
+    target.owner_client_id === client.id &&
+    target.status === 'open' &&
+    target.currency === 'BYN' &&
+    ['current', 'savings'].includes(target.kind);
+  if (!targetOk) errors.targetAccountId = 'Выберите счёт в BYN для зачисления кредита';
+
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  return target;
+}
+
+/**
+ * Скоринг заявки. Если обученная регрессионная модель включена в настройках, решает она,
+ * иначе работает балльная карта. Возвращает результат и причину отказа (для отказа).
+ */
+async function score(input) {
+  const card = scoreApplication(input);
+  const useModel = (await settingsModel.getNumber('loan.scoring_regression')) === 1;
+  const model = useModel ? await scoringService.activeModel() : null;
+  const result = model ? await scoringService.assess(model, { ...input, dti: card.dti }, input.limits) : card;
+  return { result, comment: rejectReason(result, input.limits.maxDti, Boolean(model)) };
+}
+
+/** Понятная клиенту причина отказа или null, если отказа нет. */
+function rejectReason(result, maxDti, byModel) {
+  if (result.decision !== 'reject') return null;
+  if (result.dti > maxDti)
+    return `Долговая нагрузка ${decimalComma(result.dti)} % выше допустимой (Инструкция Нацбанка № 149)`;
+  if (byModel) return `Высокая вероятность дефолта по модели: ${decimalComma(result.pdPercent)} %`;
+  return 'Низкий скоринговый балл';
+}
+
+/** Кредитный специалист решил судьбу заявки, которая ушла на ручное рассмотрение. */
 export function decide(officerId, applicationId, { approve, comment }) {
   return withTransaction(async (db) => {
     const application = await loanModel.lockApplication(db, applicationId);
     if (!application) throw new NotFoundError('Заявка не найдена');
     if (application.status !== 'manual_review') throw new BusinessError('Заявка уже рассмотрена');
-    if (!approve && !String(comment ?? '').trim()) throw new ValidationError({ comment: 'Укажите причину отказа' });
+    const reason = String(comment ?? '').trim();
+    if (!approve && !reason) throw new ValidationError({ comment: 'Укажите причину отказа' });
     await loanModel.decideApplication(db, applicationId, {
       status: approve ? 'approved' : 'rejected',
-      comment: String(comment ?? '').trim() || null,
+      comment: reason || null,
       userId: officerId
     });
     await notify(
@@ -218,7 +243,7 @@ export function decide(officerId, applicationId, { approve, comment }) {
         title: approve ? 'Кредит одобрен' : 'Отказ по заявке на кредит',
         body: approve
           ? `Заявка № ${applicationId}. Подпишите договор, чтобы получить деньги.`
-          : `Заявка № ${applicationId}. Причина: ${String(comment).trim()}`,
+          : `Заявка № ${applicationId}. Причина: ${reason}`,
         link: `/loans/applications/${applicationId}`
       },
       db
@@ -236,12 +261,14 @@ export function decide(officerId, applicationId, { approve, comment }) {
 }
 
 export const listProducts = () => loanModel.listProducts();
+
 /** Кредит для формы заявки: выбранный (id) или первый из каталога. */
 export async function productForForm(id) {
   const product = id ? await loanModel.findProduct(id) : (await listProducts())[0];
   if (!product) throw new NotFoundError('Кредит не найден');
   return product;
 }
+
 /** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
 export async function queue() {
   return { applications: await loanModel.listByStatus('manual_review'), decided: await loanModel.listDecided(30) };
@@ -265,6 +292,7 @@ export async function reviewApplication(id) {
   };
 }
 
+/** Заявка клиента. Чужая заявка выглядит как несуществующая. */
 export async function applicationForClient(userId, id) {
   const client = await clientOf(userId);
   const application = await loanModel.findApplication(id);
@@ -272,14 +300,14 @@ export async function applicationForClient(userId, id) {
   return application;
 }
 
-/** Отправка кода для подписания договора. */
+/** Присылает код, которым клиент подпишет договор. */
 export async function requestSignCode(userId, applicationId) {
   const application = await applicationForClient(userId, applicationId);
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
   return otpService.issue(userId, `loan:${applicationId}`);
 }
 
-/** Подписание договора кодом и выдача кредита. */
+/** Клиент подписал договор кодом: открываем ссудный счёт, строим график и выдаём деньги. */
 export async function sign(userId, applicationId, code) {
   const application = await applicationForClient(userId, applicationId);
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
@@ -305,11 +333,11 @@ export async function sign(userId, applicationId, code) {
       scheduleType: locked.schedule_type,
       openedDate: today
     });
-    const rows = buildSchedule({
-      principal: locked.amount,
-      annualPercent: Number(locked.rate_percent),
-      type: locked.schedule_type,
-      dueDates: dueDatesFrom(today, locked.term_months)
+    const rows = scheduleFrom(today, {
+      amount: locked.amount,
+      rate: locked.rate_percent,
+      termMonths: locked.term_months,
+      type: locked.schedule_type
     });
     await loanModel.insertInstallments(db, loan.id, rows);
     await ledgerService.post(
@@ -349,7 +377,7 @@ export async function listForClient(userId) {
   };
 }
 
-/** Кредит с графиком и числом дней просрочки. */
+/** Кредит для страницы клиента: график, дни просрочки, ближайший платёж и сумма полного погашения. */
 export async function getLoan(userId, id) {
   const client = await clientOf(userId);
   const loan = await loanModel.findLoanForClient(id, client.id);
@@ -357,6 +385,7 @@ export async function getLoan(userId, id) {
   const schedule = await loanModel.schedule(loan.id);
   const today = await bankDate();
   const overdue = schedule.filter((r) => r.status === 'overdue');
+  // dpd - days past due, сколько дней длится самая старая просрочка
   const dpd = overdue.length ? daysBetween(overdue[0].due_date, today) : 0;
   const next = schedule.find((r) => r.status === 'planned' || r.status === 'overdue') ?? null;
   const quote = loan.status === 'active' ? quoteFull(loan, schedule, today) : null;

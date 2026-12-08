@@ -13,15 +13,16 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 
-/*
- * Вклад. Основная сумма лежит на отдельном счёте вклада (вид «deposit»).
- * Проценты начисляются по ежемесячным датам открытия и в день окончания срока:
- *   - с капитализацией проценты прибавляются к счёту вклада;
- *   - без капитализации проценты выплачиваются на текущий счёт клиента.
- * В день окончания срока вклад возвращается на текущий счёт, договор закрывается.
- * Досрочное расторжение (только отзывные вклады): весь срок пересчитывается по ставке «до востребования»,
- * излишне выплаченные проценты удерживаются из суммы возврата.
- */
+// Вклады: открытие, досрочное закрытие и расчёты для калькулятора.
+//
+// Деньги вклада лежат на отдельном счёте вклада (вид «deposit»). Проценты начисляются каждый месяц
+// в день открытия и в последний день срока (это делает deposit-servicing.service.js при закрытии дня):
+//   - с капитализацией проценты прибавляются к вкладу;
+//   - без капитализации уходят клиенту на текущий счёт.
+// В конце срока вклад возвращается на текущий счёт, договор закрывается.
+//
+// Досрочно закрыть можно только отзывный вклад. Тогда весь срок пересчитывается по ставке
+// «до востребования», а лишние проценты, которые клиент уже получил, удерживаются из суммы возврата.
 
 const verifiedClient = (userId) => requireVerified(userId, 'Вклады доступны после проверки анкеты сотрудником банка');
 
@@ -37,11 +38,13 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount < product.min_amount)
     errors.amount = `Минимальная сумма вклада: ${product.min_amount / 100} ${product.currency}`;
+
   const source = await accountModel.findById(sourceAccountId);
-  const sourceError =
-    debitAccountError(source, client.id) ??
-    (source.currency !== product.currency ? `Для этого вклада нужен счёт в ${product.currency}` : null);
+  const sourceError = debitAccountError(source, client.id);
   if (sourceError) errors.sourceAccountId = sourceError;
+  else if (source.currency !== product.currency)
+    errors.sourceAccountId = `Для этого вклада нужен счёт в ${product.currency}`;
+
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
   return withTransaction(async (db) => {
@@ -100,9 +103,10 @@ export async function openDeposit(userId, { productId, sourceAccountId, amount }
 }
 
 /**
- * Расчёт досрочного расторжения: что получит клиент.
+ * Что получит клиент, если закроет вклад сегодня.
+ * Проценты за весь срок считаем заново по ставке «до востребования» и сравниваем с уже выплаченными.
  * @returns {{demandInterest:number, paidInterest:number, adjustment:number, payout:number}}
- *   adjustment: доплата процентов (больше нуля) или удержание излишне выплаченных (меньше нуля)
+ *   adjustment больше нуля - банк доплачивает проценты, меньше нуля - удерживает лишние
  */
 export function quoteEarlyClose(deposit, accountBalance, today) {
   const demandInterest = interestForPeriod(
@@ -113,11 +117,11 @@ export function quoteEarlyClose(deposit, accountBalance, today) {
   );
   const paidInterest = deposit.interest_total;
   const adjustment = demandInterest - paidInterest;
-  // выплаченные проценты у клиента уже есть, поэтому перерасход удерживается из суммы вклада
+  // Выплаченные проценты клиент уже получил, поэтому лишнее забираем из самого вклада.
   return { demandInterest, paidInterest, adjustment, payout: Math.max(0, accountBalance + adjustment) };
 }
 
-/** Данные для экрана подтверждения досрочного расторжения. */
+/** Цифры для экрана «Закрыть вклад досрочно?». */
 export async function earlyCloseQuote(userId, depositId) {
   const client = await verifiedClient(userId);
   const deposit = await depositModel.findForClient(depositId, client.id);
@@ -126,77 +130,84 @@ export async function earlyCloseQuote(userId, depositId) {
   return { deposit, today, ...quoteEarlyClose(deposit, deposit.balance, today) };
 }
 
-/**
- * Досрочно расторгает отзывный вклад.
- */
+/** Досрочно закрывает отзывный вклад: пересчёт процентов и возврат денег на текущий счёт. */
 export async function closeEarly(userId, depositId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
-    const locked = await depositModel.lock(db, depositId);
-    if (!locked || locked.client_id !== client.id) throw new NotFoundError('Вклад не найден');
-    if (locked.status !== 'active') throw new BusinessError('Вклад уже закрыт');
-    if (!locked.revocable) throw new BusinessError('Этот вклад безотзывный: досрочно закрыть его нельзя');
-    const today = await bankDate(db);
-    const account = await accountModel.findById(locked.account_id, db);
-    const quote = quoteEarlyClose(locked, account.balance, today);
+    const deposit = await depositModel.lock(db, depositId);
+    if (!deposit || deposit.client_id !== client.id) throw new NotFoundError('Вклад не найден');
+    if (deposit.status !== 'active') throw new BusinessError('Вклад уже закрыт');
+    if (!deposit.revocable) throw new BusinessError('Этот вклад безотзывный: досрочно закрыть его нельзя');
 
-    const expense = await ensureInternalAccount(db, 'expense', locked.currency);
-    if (quote.adjustment > 0) {
-      await ledgerService.post(
-        {
-          type: 'deposit_interest',
-          description: `Проценты по ставке до востребования, вклад № ${locked.id}`,
-          entries: [
-            { debit: expense.id, credit: locked.account_id, amount: quote.adjustment, currency: locked.currency }
-          ]
-        },
-        db
-      );
-    } else if (quote.adjustment < 0) {
-      // удержание излишне начисленных процентов обратной проводкой
-      await ledgerService.post(
-        {
-          type: 'deposit_clawback',
-          description: `Удержание излишних процентов, вклад № ${locked.id}`,
-          skipFundsCheck: true,
-          entries: [
-            { debit: locked.account_id, credit: expense.id, amount: -quote.adjustment, currency: locked.currency }
-          ]
-        },
-        db
-      );
-    }
-    const final = (await accountModel.findById(locked.account_id, db)).balance;
-    if (final > 0) {
+    const today = await bankDate(db);
+    const account = await accountModel.findById(deposit.account_id, db);
+    const quote = quoteEarlyClose(deposit, account.balance, today);
+    await settleInterest(db, deposit, quote.adjustment);
+
+    // Остаток берём заново: после пересчёта процентов он изменился.
+    const payout = (await accountModel.findById(deposit.account_id, db)).balance;
+    if (payout > 0) {
       await ledgerService.post(
         {
           type: 'deposit_return',
-          description: `Возврат вклада № ${locked.id} (досрочно)`,
+          description: `Возврат вклада № ${deposit.id} (досрочно)`,
           entries: [
-            { debit: locked.account_id, credit: locked.payout_account_id, amount: final, currency: locked.currency }
+            { debit: deposit.account_id, credit: deposit.payout_account_id, amount: payout, currency: deposit.currency }
           ]
         },
         db
       );
     }
-    await accountModel.close(db, locked.account_id);
-    await depositModel.close(db, locked.id, 'early_closed', today, quote.demandInterest);
+    await accountModel.close(db, deposit.account_id);
+    await depositModel.close(db, deposit.id, 'early_closed', today, quote.demandInterest);
+
     await notify(
       userId,
       {
         type: 'deposit',
         title: 'Вклад закрыт досрочно',
-        body: `Возвращено ${money(final, locked.currency)}`,
+        body: `Возвращено ${money(payout, deposit.currency)}`,
         link: '/deposits'
       },
       db
     );
     await auditService.log(
-      { userId, action: 'deposit.close_early', entity: 'deposit', entityId: locked.id, details: { payout: final } },
+      { userId, action: 'deposit.close_early', entity: 'deposit', entityId: deposit.id, details: { payout } },
       db
     );
-    return { ...quote, payout: final };
+    return { ...quote, payout };
   });
+}
+
+/**
+ * Разница процентов при досрочном закрытии: доплата из расходов банка
+ * или удержание лишних процентов обратно в расходы.
+ */
+async function settleInterest(db, deposit, adjustment) {
+  if (adjustment === 0) return;
+  const expense = await ensureInternalAccount(db, 'expense', deposit.currency);
+  const currency = deposit.currency;
+  if (adjustment > 0) {
+    await ledgerService.post(
+      {
+        type: 'deposit_interest',
+        description: `Проценты по ставке до востребования, вклад № ${deposit.id}`,
+        entries: [{ debit: expense.id, credit: deposit.account_id, amount: adjustment, currency }]
+      },
+      db
+    );
+  } else {
+    await ledgerService.post(
+      {
+        type: 'deposit_clawback',
+        description: `Удержание излишних процентов, вклад № ${deposit.id}`,
+        // Удержание может увести счёт вклада в ноль, это нормально: дальше он всё равно закрывается.
+        skipFundsCheck: true,
+        entries: [{ debit: deposit.account_id, credit: expense.id, amount: -adjustment, currency }]
+      },
+      db
+    );
+  }
 }
 
 export async function listForClient(userId) {
@@ -204,6 +215,7 @@ export async function listForClient(userId) {
   return client ? depositModel.listByClient(client.id) : [];
 }
 
+/** Вклад клиента. Чужой вклад выглядит как несуществующий. */
 export async function getForClient(userId, id) {
   const client = await clientOf(userId);
   const deposit = await depositModel.findForClient(id, client.id);
@@ -211,7 +223,7 @@ export async function getForClient(userId, id) {
   return deposit;
 }
 
-/** Прогноз дохода по условиям продукта (для калькулятора). */
+/** Сколько принесёт вклад к концу срока, если открыть его в openedDate (для калькулятора). Месяц за месяцем. */
 export function projectIncome({ amount, ratePercent, termMonths, capitalization, openedDate }) {
   let balance = amount;
   let paidUntil = openedDate;
@@ -227,6 +239,7 @@ export function projectIncome({ amount, ratePercent, termMonths, capitalization,
 }
 
 export const listProducts = () => depositModel.listProducts();
+
 /** Вклад для формы открытия: выбранный (id) или первый из каталога. */
 export async function productForForm(id) {
   const product = id ? await depositModel.findProduct(id) : (await listProducts())[0];
@@ -235,23 +248,23 @@ export async function productForForm(id) {
 }
 
 /**
- * Расчёт калькулятора по продукту: доход и сумма к концу срока при открытии сегодня.
+ * Калькулятор на странице вклада: доход и сумма к концу срока, если открыть сегодня.
  * @returns {Promise<{income:number, total:number, currency:string} | null>} null, если продукта нет
  */
 export async function quoteProduct(productId, amount) {
   const product = await depositModel.findProduct(productId);
   if (!product) return null;
-  const r = projectIncome({
+  const projection = projectIncome({
     amount,
     ratePercent: Number(product.rate_percent),
     termMonths: product.term_months,
     capitalization: product.capitalization,
     openedDate: await bankDate()
   });
-  return { income: r.total, total: r.maturityAmount, currency: product.currency };
+  return { income: projection.total, total: projection.maturityAmount, currency: product.currency };
 }
 
-/** Вклад клиента с долей прошедшего срока (0-100 %) и числом оставшихся дней. */
+/** Вклад для страницы клиента: сколько срока прошло (0-100 %) и сколько дней осталось. */
 export async function getWithProgress(userId, id) {
   const deposit = await getForClient(userId, id);
   const opened = deposit.opened_date;

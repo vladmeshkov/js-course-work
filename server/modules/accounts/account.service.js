@@ -45,7 +45,7 @@ const CLIENT_KINDS = {
   savings: 'Накопительный счёт'
 };
 const CLIENT_KINDS_LIST = Object.keys(CLIENT_KINDS);
-/** Не больше 10 текущих и накопительных счетов у клиента. */
+// Больше 10 текущих и накопительных счетов клиенту не нужно, а лимит защищает от случайных кликов.
 const MAX_CLIENT_ACCOUNTS = 10;
 
 /**
@@ -127,7 +127,8 @@ export async function ensureInternalAccount(db, purpose, currency) {
       currency
     });
   } catch (error) {
-    // счёт одновременно открыла другая операция (первый платёж поставщику): берётся её счёт
+    // Такой же счёт в эту секунду открыла другая операция (например, два первых платежа одному поставщику).
+    // Ничего страшного: берём её счёт.
     if (!isDuplicate(error)) throw error;
     return accountModel.findByPurpose(db, purpose, currency);
   }
@@ -147,7 +148,7 @@ export { clientOf };
 export async function operationalAccounts(userId, { currency } = {}) {
   const client = await clientOf(userId);
   return (await listForClient(client.id)).filter(
-    (a) => ['current', 'savings'].includes(a.kind) && (!currency || a.currency === currency)
+    (a) => CLIENT_KINDS_LIST.includes(a.kind) && (!currency || a.currency === currency)
   );
 }
 
@@ -178,17 +179,18 @@ export async function getWithOperations(userId, accountId) {
 }
 
 /**
- * Арест или блокировка счёта: списание запрещено, зачисление разрешено.
+ * Операционист блокирует счёт (арест, подозрение) или снимает блокировку.
+ * У заблокированного счёта нельзя списывать, но зачислять на него можно.
  * @param {number} operatorId
  * @param {number} accountId
  * @param {boolean} frozen
- * @param {string} reason
+ * @param {string} reasonText основание, обязательно при блокировке
  */
-export async function setFrozen(operatorId, accountId, frozen, reason) {
-  if (frozen && !String(reason ?? '').trim()) throw new BusinessError('Укажите основание блокировки');
-  reason = String(reason ?? '')
+export async function setFrozen(operatorId, accountId, frozen, reasonText) {
+  const reason = String(reasonText ?? '')
     .trim()
     .slice(0, 300);
+  if (frozen && !reason) throw new BusinessError('Укажите основание блокировки');
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
     if (!account || account.kind === 'internal') throw new NotFoundError('Счёт не найден');
@@ -200,7 +202,7 @@ export async function setFrozen(operatorId, accountId, frozen, reason) {
         action: frozen ? 'account.freeze' : 'account.unfreeze',
         entity: 'account',
         entityId: accountId,
-        details: { reason: String(reason ?? '').trim() }
+        details: { reason }
       },
       db
     );
@@ -209,7 +211,7 @@ export async function setFrozen(operatorId, accountId, frozen, reason) {
       {
         type: 'account',
         title: frozen ? 'Счёт заблокирован' : 'Счёт разблокирован',
-        body: frozen ? `Основание: ${String(reason).trim()}` : 'Операции по счёту снова доступны.',
+        body: frozen ? `Основание: ${reason}` : 'Операции по счёту снова доступны.',
         link: `/accounts/${accountId}`
       },
       db
@@ -239,7 +241,7 @@ export async function openForUser(userId, { kind, currency }) {
   if (!isCurrency(currency)) errors.currency = 'Выберите валюту';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
-    // счёт считается под блокировкой пользователя: два одновременных запроса не превысят предел
+    // Считаем счета под блокировкой пользователя, иначе два одновременных запроса вместе превысят предел.
     await userModel.lock(db, userId);
     const own = (await accountModel.listByClient(client.id, db)).filter((a) => CLIENT_KINDS_LIST.includes(a.kind));
     if (own.length >= MAX_CLIENT_ACCOUNTS) throw new BusinessError('Достигнуто предельное число счетов');
@@ -261,8 +263,8 @@ export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
   return withTransaction(async (db) => {
     const account = await accountModel.lock(db, accountId);
-    if (!client || !account || account.owner_client_id !== client.id || !['current', 'savings'].includes(account.kind))
-      throw new NotFoundError('Счёт не найден');
+    const own = client && account && account.owner_client_id === client.id && CLIENT_KINDS_LIST.includes(account.kind);
+    if (!own) throw new NotFoundError('Счёт не найден');
     if (account.status !== 'open') throw new BusinessError('Закрыть можно только действующий счёт');
     if (account.balance !== 0) throw new BusinessError('Закрыть можно только счёт с нулевым остатком');
     const blocker = await accountModel.closeBlocker(db, accountId);

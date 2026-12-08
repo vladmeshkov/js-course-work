@@ -16,17 +16,16 @@ import { idempotencyKey } from '../../shared/validate.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { paged } from '../../shared/paging.js';
 
-/*
- * Оплата услуг по каталогу (по образцу ЕРИП): категория -> город -> поставщик -> реквизит и сумма.
- * Деньги зачисляются на внутренний счёт поставщика, комиссия (если есть) идёт в доход банка.
- * Шаблоны хранят поставщика, реквизит и счёт; автоплатёж выполняется по шаблону при закрытии операционного дня.
- */
+// Оплата услуг по каталогу, как в ЕРИП: категория -> город -> поставщик -> реквизит и сумма.
+// Деньги уходят на внутренний счёт поставщика, комиссия (если она есть) - в доходы банка.
+// Шаблон запоминает поставщика, реквизит и счёт. Автоплатёж - это шаблон, который банк сам оплачивает
+// раз в месяц при закрытии операционного дня.
 
 const verifiedClient = (userId) => requireVerified(userId, 'Платежи доступны после проверки анкеты сотрудником банка');
 
 const withIcon = (row, name) => ({ ...row, icon: categoryIcons(name).icon });
 
-/** Каталог платежей: категории и получатели со значком категории. */
+/** Каталог платежей: категории и поставщики, у каждого значок своей категории. */
 export const catalog = {
   categories: async () => (await paymentModel.categories()).map((c) => withIcon(c, c.name)),
   async category(id) {
@@ -50,70 +49,78 @@ export const catalog = {
   }
 };
 
-/** Проверяет реквизит по маске поставщика. Возвращает текст ошибки или null. */
+/** Подходит ли реквизит (лицевой счёт, телефон...) под формат поставщика. Возвращает текст ошибки или null. */
 function checkRequisite(provider, requisite) {
   return new RegExp(provider.requisite_regex).test(requisite)
     ? null
     : `${provider.requisite_label}: ${provider.requisite_hint || 'неверный формат'}`;
 }
 
-/**
- * Проводит платёж внутри транзакции db. Используется и для ручной оплаты, и для автоплатежей.
- */
-async function executePayment(
-  db,
-  { client, userId, providerId, fromAccountId, amount, requisite, source = 'manual', requestKey }
-) {
+/** Проверяет форму платежа целиком. Возвращает поставщика, очищенный реквизит и счёт списания. */
+async function checkPaymentForm(db, client, { providerId, fromAccountId, amount, requisite }) {
   const provider = await paymentModel.provider(providerId, db);
   if (!provider) throw new ValidationError({ providerId: 'Поставщик не найден' });
+
   const errors = {};
-  const req = String(requisite ?? '')
+  const cleanRequisite = String(requisite ?? '')
     .trim()
     .toUpperCase()
     .replace(/\s/g, '');
-  const reqError = checkRequisite(provider, req);
-  if (reqError) errors.requisite = reqError;
+  const requisiteError = checkRequisite(provider, cleanRequisite);
+  if (requisiteError) errors.requisite = requisiteError;
+
   if (!Number.isSafeInteger(amount) || amount < provider.min_amount || amount > provider.max_amount) {
     errors.amount = `Сумма от ${provider.min_amount / 100} до ${provider.max_amount / 100} BYN`;
   }
+
   const from = await accountModel.findById(fromAccountId, db);
   const fromError = debitAccountError(from, client.id, { currency: 'BYN' });
   if (fromError) errors.fromAccountId = fromError;
+
   if (Object.keys(errors).length) throw new ValidationError(errors);
+  return { provider, requisite: cleanRequisite, from };
+}
+
+/**
+ * Проводит платёж в транзакции db. Через неё идут и обычная оплата, и автоплатежи.
+ * requestKey защищает от двойной отправки формы: повтор вернёт уже проведённый платёж.
+ */
+async function executePayment(db, { client, userId, source = 'manual', requestKey, ...form }) {
+  const { provider, requisite, from } = await checkPaymentForm(db, client, form);
+  const { amount } = form;
 
   const fee = percentOf(amount, Number(provider.fee_percent));
   const providerAccount = await ensureInternalAccount(db, `provider_${provider.id}`, 'BYN');
   const entries = [{ debit: from.id, credit: providerAccount.id, amount, currency: 'BYN' }];
-  if (fee > 0)
-    entries.push({
-      debit: from.id,
-      credit: (await ensureInternalAccount(db, 'income', 'BYN')).id,
-      amount: fee,
-      currency: 'BYN'
-    });
+  if (fee > 0) {
+    const income = await ensureInternalAccount(db, 'income', 'BYN');
+    entries.push({ debit: from.id, credit: income.id, amount: fee, currency: 'BYN' });
+  }
+
   const { documentId, duplicate } = await ledgerService.post(
     {
       type: 'payment',
-      description: `Оплата: ${provider.name}, ${provider.requisite_label.toLowerCase()} ${req}`,
+      description: `Оплата: ${provider.name}, ${provider.requisite_label.toLowerCase()} ${requisite}`,
       initiatedBy: userId,
       idempotencyKey: requestKey,
       entries
     },
     db
   );
-  // повтор той же отправки формы: платёж уже проведён, возвращается он же
   if (duplicate) return { ...(await paymentModel.findByDocument(db, documentId)), duplicate: true };
+
   const payment = await paymentModel.insertPayment(db, {
     clientId: client.id,
     providerId: provider.id,
     fromAccountId: from.id,
     amount,
     fee,
-    requisite: req,
+    requisite,
     documentId,
     source
   });
-  if (source === 'autopay')
+  // Об обычной оплате клиент и так знает: он видит квитанцию. Про автоплатёж нужно сообщить.
+  if (source === 'autopay') {
     await notify(
       userId,
       {
@@ -124,6 +131,7 @@ async function executePayment(
       },
       db
     );
+  }
   await auditService.log(
     {
       userId,
@@ -137,7 +145,7 @@ async function executePayment(
   return payment;
 }
 
-/** Ручная оплата услуги. Если указано имя шаблона, платёж сохраняется как шаблон. */
+/** Клиент оплачивает услугу. Если он ввёл название шаблона, заодно сохраняем шаблон. */
 export async function pay(userId, input) {
   const client = await verifiedClient(userId);
   const requestKey = idempotencyKey('payment', userId, input.key);
@@ -160,7 +168,7 @@ export async function pay(userId, input) {
 /** Платежей (квитанций) на одной странице списка. */
 const RECEIPTS_PAGE = 10;
 
-/** Шаблоны, автоплатежи и страница платежей с квитанциями. */
+/** Для страницы «Платежи»: шаблоны, автоплатежи и одна страница прошлых платежей с квитанциями. */
 export async function overview(userId, page = 1) {
   const client = await clientModel.findByUserId(userId);
   const empty = { rows: [], total: 0, page: 1, pages: 1, pageSize: RECEIPTS_PAGE };
@@ -210,7 +218,7 @@ export async function createAutopayment(userId, { templateId, amount, day }) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
     const today = await currentBankDate(db);
-    // ближайшая дата: в этом месяце, если день ещё не прошёл, иначе в следующем
+    // Первый платёж - в этом месяце, если выбранный день ещё впереди, иначе в следующем.
     const thisMonth = `${today.slice(0, 8)}${String(day).padStart(2, '0')}`;
     const nextDate = thisMonth > today ? thisMonth : addMonths(thisMonth, 1);
     const auto = await paymentModel.insertAutopayment(db, { clientId: client.id, templateId, amount, day, nextDate });
@@ -224,12 +232,13 @@ export async function cancelAutopayment(userId, id) {
   await paymentModel.cancelAutopayment(client.id, id);
 }
 
+// После стольких неудач подряд автоплатёж выключается, чтобы не долбить пустой счёт каждый день.
 const MAX_FAILS = 3;
 
 /**
- * Плановая дата автоплатежа, к которому относится выполнение в день date: последнее число day_of_month не позже date.
- * Повтор после неудачи может перейти в следующий месяц (28.02 -> 01.03), но следующий платёж считается
- * от плановой даты (28.03), иначе мартовский платёж пропал бы.
+ * К какой плановой дате относится платёж, выполненный в date: ближайшее day-е число не позже date.
+ * Пример: платёж на 28.02 не прошёл, повтор удался 01.03. Следующий должен быть 28.03, а не 01.04,
+ * иначе мартовский платёж потерялся бы.
  */
 function plannedDate(date, day) {
   const sameMonth = `${date.slice(0, 8)}${String(day).padStart(2, '0')}`;
@@ -237,17 +246,16 @@ function plannedDate(date, day) {
 }
 
 /**
- * Выполнение автоплатежей при закрытии операционного дня. Неудачу (нет денег) повторяем на следующий день,
- * после трёх неудач подряд автоплатёж отключается.
+ * Автоплатежи при закрытии дня. Не хватило денег - пробуем завтра снова, после трёх неудач подряд выключаем.
  * @returns {Promise<{done:number, failed:number}>}
  */
 export async function processAutopayments(db, date) {
   const stats = { done: 0, failed: 0 };
   for (const a of await paymentModel.dueAutopayments(db, date)) {
-    const client = { id: a.client_id };
+    // Каждый платёж в своей точке сохранения: неудача одного не мешает остальным.
     const result = await withSavepoint(db, (tx) =>
       executePayment(tx, {
-        client,
+        client: { id: a.client_id },
         userId: a.user_id,
         providerId: a.provider_id,
         fromAccountId: a.from_account_id,

@@ -1,3 +1,6 @@
+// Погашение кредита по желанию клиента: внести очередной платёж раньше срока, погасить часть долга
+// или закрыть кредит целиком. Плановые списания по графику делает loan-servicing.service.js при закрытии дня.
+
 import { withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { daysBetween, formatDate } from '../../shared/dates.js';
@@ -15,74 +18,92 @@ import { requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import { canPay, chargeInstallment, penaltyOn } from './loan-servicing.service.js';
 
-/*
- * Погашение кредита по инициативе клиента: очередной платёж раньше срока, частичное и полное досрочное погашение.
- * Плановые списания по графику выполняет loan-servicing.service.js при закрытии операционного дня.
- */
-
 const verifiedClient = (userId) => requireVerified(userId, 'Кредиты доступны после проверки анкеты сотрудником банка');
 
-/** Сумма полного досрочного погашения: долг, проценты с даты последней оплаты и начисленная пеня. */
+const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
+
+/** Блокирует кредит клиента до конца транзакции. Чужой или уже закрытый кредит - ошибка. */
+async function lockActiveLoan(db, client, loanId) {
+  const loan = await loanModel.lockLoan(db, loanId);
+  if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
+  if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
+  return loan;
+}
+
+/**
+ * Сколько нужно, чтобы закрыть кредит сегодня: остаток долга, проценты с даты последней оплаты
+ * и пеня по просрочкам. Если клиент заранее оплатил очередной платёж, часть процентов за ещё
+ * не прошедшие дни возвращается.
+ */
 export function quoteFull(loan, schedule, today) {
   const interest = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), loan.last_paid_date, today);
-  const penalty = schedule.filter((r) => r.status === 'overdue').reduce((t, r) => t + r.penalty, 0);
-  // проценты, оплаченные «Очередным платежом» вперёд, за непрошедшие дни возвращаются (уменьшают сумму к оплате)
+  const penalty = schedule.filter((r) => r.status === 'overdue').reduce((sum, r) => sum + r.penalty, 0);
   const refund = unusedInterest(loan, schedule, today);
   const total = loan.principal_balance + interest + penalty - refund;
   return { principal: loan.principal_balance, interest, penalty, refund, total };
 }
 
-/** Неиспользованная часть процентов оплаченного заранее платежа: пропорционально дням от сегодня до его даты. */
+/**
+ * Проценты, оплаченные вперёд. Платёж по графику включает проценты по дату платежа. Если его внесли раньше,
+ * а потом закрывают кредит до этой даты, проценты за оставшиеся дни клиенту не нужны:
+ * считаем их долю пропорционально дням.
+ */
 function unusedInterest(loan, schedule, today) {
-  const lastPaid = loan.last_paid_date;
-  if (lastPaid <= today) return 0;
-  const i = schedule.findIndex((r) => r.status === 'paid' && r.due_date === lastPaid);
+  const paidUntil = loan.last_paid_date;
+  if (paidUntil <= today) return 0;
+  const i = schedule.findIndex((r) => r.status === 'paid' && r.due_date === paidUntil);
   if (i < 0) return 0;
-  const start = i > 0 ? schedule[i - 1].due_date : loan.opened_date;
-  const period = daysBetween(start, lastPaid);
-  return period > 0 ? Math.round((schedule[i].interest * daysBetween(today, lastPaid)) / period) : 0;
+  const periodStart = i > 0 ? schedule[i - 1].due_date : loan.opened_date;
+  const periodDays = daysBetween(periodStart, paidUntil);
+  if (periodDays <= 0) return 0;
+  return Math.round((schedule[i].interest * daysBetween(today, paidUntil)) / periodDays);
 }
 
 /**
- * Очередной платёж раньше срока: ближайший неоплаченный платёж графика (просроченный - вместе с пеней)
- * списывается сегодня и считается оплаченным, следующая дата платежа сдвигается на следующий по графику месяц.
- * Проценты в плановом платеже начислены по дату платежа, поэтому last_paid_date = дата платежа.
+ * «Очередной платёж»: ближайший неоплаченный платёж графика списывается сегодня (просроченный - вместе с пеней)
+ * и считается оплаченным, а следующий платёж будет уже в следующем месяце графика.
+ * Проценты в платеже начислены по его дату, поэтому оплачено «по» дату платежа, а не по сегодня.
  * @param {number} userId
  * @param {number} loanId
  */
 export async function payNext(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
-    const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
-    if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
+    const loan = await lockActiveLoan(db, client, loanId);
     const today = await bankDate(db);
     const schedule = await loanModel.schedule(loan.id, db);
-    const row = schedule.find((r) => r.status === 'overdue' || r.status === 'planned');
+    const row = schedule.find(isUnpaid);
     if (!row) throw new BusinessError('Неоплаченных платежей нет');
-    const due = row.due_date;
-    const penalty = penaltyOn(row, today, await settingsModel.getNumber('loan.penalty_percent_day', db));
+
+    const penaltyRate = await settingsModel.getNumber('loan.penalty_percent_day', db);
+    const penalty = penaltyOn(row, today, penaltyRate);
     const total = row.principal + row.interest + penalty;
     if (!(await canPay(db, loan.payout_account_id, total)))
       throw new BusinessError(`На счёте не хватает денег: нужно ${money(total)}`, 'insufficient_funds');
+
     await chargeInstallment(db, loan, row, penalty, userId);
     await loanModel.markInstallment(db, row.id, { status: 'paid', paid_date: today, penalty, penalty_from: null });
-    const principalBalance = loan.principal_balance - row.principal;
-    const patch = { principal_balance: principalBalance, last_paid_date: due > today ? due : today };
-    const left = schedule.filter((r) => r.id !== row.id && (r.status === 'planned' || r.status === 'overdue'));
-    if (!left.length && principalBalance === 0) {
+
+    const due = row.due_date;
+    const balance = loan.principal_balance - row.principal;
+    const patch = { principal_balance: balance, last_paid_date: due > today ? due : today };
+    const left = schedule.filter((r) => r.id !== row.id && isUnpaid(r));
+    const closed = left.length === 0 && balance === 0;
+    if (closed) {
       patch.status = 'closed';
       patch.closed_date = today;
       await accountModel.close(db, loan.account_id);
     }
     await loanModel.updateLoan(db, loan.id, patch);
-    const next = left[0] ? left[0].due_date : null;
+
+    const next = left[0]?.due_date ?? null;
+    const after = next ? ` Следующий платёж ${formatDate(next)}.` : ' Кредит погашен.';
     await notify(
       userId,
       {
         type: 'loan',
         title: 'Платёж по кредиту внесён',
-        body: `Договор № ${loan.id}: ${money(total)} за ${formatDate(due)}.${next ? ` Следующий платёж ${formatDate(next)}.` : ' Кредит погашен.'}`,
+        body: `Договор № ${loan.id}: ${money(total)} за ${formatDate(due)}.${after}`,
         link: `/loans/${loan.id}`
       },
       db
@@ -91,31 +112,28 @@ export async function payNext(userId, loanId) {
       { userId, action: 'loan.pay_next', entity: 'loan', entityId: loan.id, details: { no: row.no, total } },
       db
     );
-    return { paid: total, due, next, closed: patch.status === 'closed' };
+    return { paid: total, due, next, closed };
   });
 }
 
-/** Полное досрочное погашение. */
+/** Полное досрочное погашение: списываем всё по quoteFull, отменяем будущие платежи и закрываем ссудный счёт. */
 export async function repayFull(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
-    const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
-    if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
+    const loan = await lockActiveLoan(db, client, loanId);
     const today = await bankDate(db);
     const schedule = await loanModel.schedule(loan.id, db);
-    const q = quoteFull(loan, schedule, today);
+    const quote = quoteFull(loan, schedule, today);
+
     const income = await ensureInternalAccount(db, 'income', 'BYN');
-    const entries = [{ debit: loan.payout_account_id, credit: loan.account_id, amount: q.principal, currency: 'BYN' }];
-    if (q.interest + q.penalty > 0)
-      entries.push({
-        debit: loan.payout_account_id,
-        credit: income.id,
-        amount: q.interest + q.penalty,
-        currency: 'BYN'
-      });
-    if (q.refund > 0)
-      entries.push({ debit: income.id, credit: loan.payout_account_id, amount: q.refund, currency: 'BYN' });
+    const from = loan.payout_account_id;
+    const entries = [{ debit: from, credit: loan.account_id, amount: quote.principal, currency: 'BYN' }];
+    const interestAndPenalty = quote.interest + quote.penalty;
+    if (interestAndPenalty > 0)
+      entries.push({ debit: from, credit: income.id, amount: interestAndPenalty, currency: 'BYN' });
+    // Проценты, оплаченные вперёд, банк возвращает из доходов.
+    if (quote.refund > 0) entries.push({ debit: income.id, credit: from, amount: quote.refund, currency: 'BYN' });
+
     await ledgerService.post(
       {
         type: 'loan_payoff',
@@ -138,34 +156,33 @@ export async function repayFull(userId, loanId) {
       {
         type: 'loan',
         title: 'Кредит погашен',
-        body: `Договор № ${loan.id}: списано ${money(q.total)}`,
+        body: `Договор № ${loan.id}: списано ${money(quote.total)}`,
         link: '/loans'
       },
       db
     );
     await auditService.log(
-      { userId, action: 'loan.payoff', entity: 'loan', entityId: loan.id, details: { total: q.total } },
+      { userId, action: 'loan.payoff', entity: 'loan', entityId: loan.id, details: { total: quote.total } },
       db
     );
-    return q;
+    return quote;
   });
 }
 
 /**
- * Частичное досрочное погашение: гасится часть долга и проценты за прошедшие дни.
- * mode 'term' сокращает срок при прежнем платеже, 'payment' уменьшает платёж при прежнем сроке.
+ * Частичное досрочное погашение: гасим часть долга и проценты за прошедшие дни, потом пересчитываем график.
+ * Клиент выбирает, что уменьшить: срок (mode 'term', платёж прежний) или платёж (mode 'payment', срок прежний).
  * @param {number} userId
  * @param {number} loanId
- * @param {{amount:number, mode:'term'|'payment'}} p amount: сумма в погашение долга, копейки
+ * @param {{amount:number, mode:'term'|'payment'}} p amount - сколько направить в погашение долга, копейки
  */
 export async function repayPartial(userId, loanId, { amount, mode }) {
   const client = await verifiedClient(userId);
   if (!['term', 'payment'].includes(mode))
     throw new ValidationError({ mode: 'Выберите, что уменьшить: срок или платёж' });
+
   return withTransaction(async (db) => {
-    const loan = await loanModel.lockLoan(db, loanId);
-    if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
-    if (loan.status !== 'active') throw new BusinessError('Кредит уже погашен');
+    const loan = await lockActiveLoan(db, client, loanId);
     const schedule = await loanModel.schedule(loan.id, db);
     if (schedule.some((r) => r.status === 'overdue')) throw new BusinessError('Сначала погасите просроченные платежи');
     if (!Number.isSafeInteger(amount) || amount <= 0)
@@ -174,10 +191,11 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       throw new ValidationError({ amount: 'Сумма не меньше остатка долга. Выберите полное погашение' });
 
     const today = await bankDate(db);
-    // после «Очередного платежа» проценты оплачены вперёд, по дату того платежа: за этот период не берём их снова
+    // После «Очередного платежа» проценты уже оплачены вперёд, по дату того платежа. Второй раз их не берём.
     const lastPaid = loan.last_paid_date;
     const paidThrough = lastPaid > today ? lastPaid : today;
     const accrued = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), lastPaid, today);
+
     const income = await ensureInternalAccount(db, 'income', 'BYN');
     const entries = [{ debit: loan.payout_account_id, credit: loan.account_id, amount, currency: 'BYN' }];
     if (accrued > 0)
@@ -192,26 +210,12 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       db
     );
 
-    const remaining = schedule.filter((r) => r.status === 'planned');
     const newBalance = loan.principal_balance - amount;
-    const nextDue = remaining[0].due_date;
-    const currentPayment =
-      loan.schedule_type === 'annuity'
-        ? remaining[0].principal + remaining[0].interest
-        : Math.floor(loan.principal_balance / remaining.length);
-    const rows = rebuildAfterPrepayment({
-      balance: newBalance,
-      annualPercent: Number(loan.rate_percent),
-      type: loan.schedule_type,
-      mode,
-      dueDates: remaining.map((r) => r.due_date),
-      currentPayment,
-      firstNo: remaining[0].no,
-      firstInterest: interestForPeriod(newBalance, Number(loan.rate_percent), paidThrough, nextDue)
-    });
+    const rows = newSchedule(loan, schedule, { newBalance, mode, paidThrough });
     await loanModel.deletePlanned(db, loan.id);
     await loanModel.insertInstallments(db, loan.id, rows);
     await loanModel.updateLoan(db, loan.id, { principal_balance: newBalance, last_paid_date: paidThrough });
+
     await notify(
       userId,
       {
@@ -227,5 +231,28 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
       db
     );
     return { paid: amount + accrued, accrued, newBalance, installments: rows.length };
+  });
+}
+
+/** Оставшиеся платежи после частичного погашения: те же даты, но меньший долг. */
+function newSchedule(loan, schedule, { newBalance, mode, paidThrough }) {
+  const remaining = schedule.filter((r) => r.status === 'planned');
+  const [first] = remaining;
+  const rate = Number(loan.rate_percent);
+  // Размер платежа «как сейчас»: при mode 'term' он сохраняется, а срок сокращается.
+  const currentPayment =
+    loan.schedule_type === 'annuity'
+      ? first.principal + first.interest
+      : Math.floor(loan.principal_balance / remaining.length);
+  return rebuildAfterPrepayment({
+    balance: newBalance,
+    annualPercent: rate,
+    type: loan.schedule_type,
+    mode,
+    dueDates: remaining.map((r) => r.due_date),
+    currentPayment,
+    firstNo: first.no,
+    // Первый платёж нового графика несёт проценты с даты оплаты, а не с прошлой даты графика.
+    firstInterest: interestForPeriod(newBalance, rate, paidThrough, first.due_date)
   });
 }
