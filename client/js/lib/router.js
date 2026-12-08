@@ -1,6 +1,9 @@
-// Клиентский маршрутизатор на History API. Страницы подгружаются по требованию (динамический import),
-// каждая страница это модуль с default-функцией: async (ctx) => ({ title, body, mount?(root) }),
-// body - узел DOM, собранный из файла разметки страницы (lib/view.js).
+// Маршрутизатор: переходы по сайту без перезагрузки страницы (History API).
+//
+// Каждая страница - отдельный модуль, он загружается только когда нужен (динамический import).
+// Модуль экспортирует функцию async (ctx) => ({ title, body, mount?(root) }):
+//   body  - готовый DOM-узел страницы (обычно собран из её .html через lib/view.js);
+//   mount - вызывается, когда страница уже на экране: тут вешают обработчики.
 import { api, setCsrfToken, ApiError, takeChanged } from './api.js';
 import { view } from './view.js';
 import { headerNode, loadHeader, bindHeader, resetSearch } from './layout.js';
@@ -25,9 +28,8 @@ export function register(list) {
   }
 }
 
-/** Загружает состояние сессии с сервера (пользователь, меню, токен CSRF). */
-// Объёмный значок раздела у заголовка страницы: все страницы начинаются одинаково (значок и h1).
-// Самый длинный подходящий префикс пути выигрывает.
+// Объёмный значок раздела рядом с заголовком страницы, чтобы все страницы начинались одинаково.
+// Если подходят несколько префиксов, побеждает самый длинный.
 const HEAD_ICONS = [
   ['/workplace', 'laptop'],
   ['/accounts', 'wallet'],
@@ -48,7 +50,7 @@ const HEAD_ICONS = [
   ['/admin/rates', 'coins']
 ];
 
-/** Добавляет значок к простому заголовку страницы (без своего класса и картинки). */
+/** Ставит значок к заголовку страницы. Заголовки со своим оформлением (класс или картинка) не трогаем. */
 function decorateHeading(main, path) {
   const h1 = main.querySelector('h1');
   if (!h1 || h1.className || h1.querySelector('img')) return;
@@ -66,6 +68,7 @@ function decorateHeading(main, path) {
   h1.prepend(img);
 }
 
+/** Загружает с сервера состояние сессии: кто вошёл, его меню, токен CSRF. */
 export async function refreshSession() {
   session = await api.get('/session');
   setCsrfToken(session.csrfToken);
@@ -93,17 +96,19 @@ function allowed(access = 'public') {
   return true;
 }
 
+const ERROR_PAGES = {
+  404: { title: 'Страница не найдена', heading: 'Такой страницы нет', img: 'magnifier' },
+  403: { title: 'Ошибка', heading: 'Нет доступа', img: 'key' },
+  other: { title: 'Ошибка', heading: 'Что-то пошло не так', img: 'bell' }
+};
+
 async function errorPage(status, message) {
   const v = await view(import.meta.url, 'error.html');
+  const kind = ERROR_PAGES[status] ?? ERROR_PAGES.other;
   return {
-    title: status === 404 ? 'Страница не найдена' : 'Ошибка',
+    title: kind.title,
     error: true,
-    body: v.render({
-      img: `/img/3d/${status === 404 ? 'magnifier' : status === 403 ? 'key' : 'bell'}.webp`,
-      status,
-      heading: status === 404 ? 'Такой страницы нет' : status === 403 ? 'Нет доступа' : 'Что-то пошло не так',
-      message
-    })
+    body: v.render({ img: `/img/3d/${kind.img}.webp`, status, heading: kind.heading, message })
   };
 }
 
@@ -155,58 +160,84 @@ function applyMeta(pathname, page) {
   set('meta[property="og:url"]', 'content', url);
 }
 
-/** Первый показ после загрузки: фокус остаётся у браузера. */
+// При самом первом показе фокус не трогаем, он остаётся у браузера.
 let first = true;
 
-async function render() {
-  const id = ++renderId;
-  const url = new URL(location.href);
+// Специальный «результат» loadPage: вместо страницы нужно перейти по другому адресу.
+const redirectTo = (url) => ({ redirect: url });
+
+/**
+ * Загружает страницу для адреса. Возвращает страницу или { redirect } - куда перейти вместо неё.
+ * Ошибки API превращаются в страницу ошибки, кроме двух особых: сессия истекла (на вход)
+ * и сотруднику нужно включить двухфакторную защиту (на её настройку).
+ */
+async function loadPage(url) {
   const found = match(url.pathname);
-  const main = document.getElementById('content');
-  motion.busy();
-  let page;
-  // после действия (перевод, открытие вклада) сервер мог создать уведомления: шапка берёт свежую сессию
-  if (takeChanged()) await refreshSession().catch(() => {});
+  const backHere = url.pathname + url.search;
   try {
-    if (!found) page = await errorPage(404, 'Проверьте адрес или вернитесь на главную страницу.');
-    else if (!allowed(found.route.access)) {
-      if (!session.user) {
-        rememberReturn(url.pathname + url.search);
-        history.replaceState(null, '', '/login');
-        return render();
-      }
-      page = await errorPage(403, 'Недостаточно прав для этого раздела.');
-    } else {
-      const module = await found.route.load();
-      page = await module.default({
-        params: found.params,
-        query: Object.fromEntries(url.searchParams),
-        session,
-        navigate,
-        refreshSession
-      });
+    if (!found) return await errorPage(404, 'Проверьте адрес или вернитесь на главную страницу.');
+    if (!allowed(found.route.access)) {
+      if (session.user) return await errorPage(403, 'Недостаточно прав для этого раздела.');
+      rememberReturn(backHere);
+      return redirectTo('/login');
     }
+    const module = await found.route.load();
+    return await module.default({
+      params: found.params,
+      query: Object.fromEntries(url.searchParams),
+      session,
+      navigate,
+      refreshSession
+    });
   } catch (error) {
-    if (id !== renderId) return;
     if (error instanceof ApiError && error.code === 'unauthorized') {
       await refreshSession();
-      rememberReturn(url.pathname + url.search);
-      history.replaceState(null, '', '/login');
-      return render();
+      rememberReturn(backHere);
+      return redirectTo('/login');
     }
     if (error instanceof ApiError && error.code === 'staff_2fa_required') {
       flash('info', error.message);
-      history.replaceState(null, '', '/security/2fa/setup');
-      return render();
+      return redirectTo('/security/2fa/setup');
     }
-    if (error instanceof ApiError) page = await errorPage(error.status || 500, error.message);
-    else {
-      console.error(error);
-      page = await errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.');
-    }
+    if (error instanceof ApiError) return errorPage(error.status || 500, error.message);
+    console.error(error);
+    return errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.');
+  }
+}
+
+/** Показывает загруженную страницу: шапка, метаданные, содержимое, обработчики, анимации, фокус. */
+function showPage(page, url) {
+  const main = document.getElementById('content');
+  // Шапку рисуем после загрузки страницы: страница могла поменять сессию (вход, выход, уведомления).
+  renderHeader(url.pathname);
+  applyMeta(url.pathname, page);
+  main.replaceChildren(page.body);
+  const message = takeFlash();
+  if (message) showAlert(main, message.type, message.message);
+  current?.cleanup?.();
+  current = page;
+  page.mount?.(main);
+  decorateHeading(main, url.pathname);
+  motion.init(main);
+  window.scrollTo(0, 0);
+  // Фокус на новую страницу: экранный диктор её объявит, а клавиатура начнёт с начала содержимого.
+  if (!first) main.focus({ preventScroll: true });
+  first = false;
+}
+
+/** Рисует страницу для текущего адреса. */
+async function render() {
+  // Если пользователь успел перейти дальше, пока грузилась эта страница, её результат выбрасываем.
+  const id = ++renderId;
+  const url = new URL(location.href);
+  motion.busy();
+  let page;
+  try {
+    // После действия (перевод, вклад) сервер мог создать уведомления: берём свежую сессию для колокольчика.
+    if (takeChanged()) await refreshSession().catch(() => {});
+    page = await loadPage(url);
   } finally {
-    // каждый вызов render делает ровно один busy() и один done(), даже если переход вытеснен другим
-    // или перенаправлен (иначе экран загрузки остаётся навсегда)
+    // Ровно один done() на каждый busy(), что бы ни случилось, иначе полоса загрузки останется навсегда.
     motion.done();
   }
   if (id !== renderId) return;
@@ -214,28 +245,12 @@ async function render() {
     history.replaceState(null, '', page.redirect);
     return render();
   }
-  // страница могла сменить состояние сессии (вход, выход, уведомления): шапка рисуется после её загрузки
-  const show = () => {
-    renderHeader(url.pathname);
-    applyMeta(url.pathname, page);
-    main.replaceChildren(page.body);
-    const message = takeFlash();
-    if (message) showAlert(main, message.type, message.message);
-    current?.cleanup?.();
-    current = page;
-    page.mount?.(main);
-    decorateHeading(main, url.pathname);
-    motion.init(main);
-    window.scrollTo(0, 0);
-    // фокус на новую страницу: экранный диктор объявит её, клавиатура начнёт с начала содержимого
-    if (!first) main.focus({ preventScroll: true });
-    first = false;
-  };
   if (document.startViewTransition && !motion.reducedMotion)
-    await document.startViewTransition(show).updateCallbackDone;
-  else show();
+    await document.startViewTransition(() => showPage(page, url)).updateCallbackDone;
+  else showPage(page, url);
 }
 
+/** Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно. */
 function onClick(event) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
     return;
@@ -253,7 +268,7 @@ export async function start() {
   await Promise.all([refreshSession(), loadHeader()]);
   bindHeader(document.getElementById('site-header'), {
     async onLogout() {
-      // выход завершается и при ошибке запроса (сессия уже истекла, токен устарел): клиент всё равно сбрасывает состояние
+      // Даже если запрос не прошёл (сессия уже истекла), на клиенте всё равно выходим.
       try {
         await api.post('/logout');
       } catch {
@@ -263,7 +278,7 @@ export async function start() {
       navigate('/');
     }
   });
-  // форма получила csrf или unauthorized: сессия истекла или завершена в другой вкладке
+  // Запрос получил отказ csrf или unauthorized: сессия истекла или из неё вышли в другой вкладке.
   window.addEventListener('session-lost', async (event) => {
     await refreshSession();
     if (event.detail?.code === 'unauthorized') {

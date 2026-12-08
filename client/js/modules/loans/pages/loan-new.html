@@ -75,3 +75,15 @@
   <button class="link-btn" type="button" id="loan-more" hidden>Показать весь график</button>
   <p class="muted2 m0" id="loan-hint">Введите сумму и срок, график появится здесь.</p>
 </section>
+
+<!-- строка графика платежей -->
+<template id="row">
+  <tr><td data-text="no"></td><td data-text="date"></td><td data-text="principal"></td><td data-text="interest"></td><td class="strong" data-text="total"></td><td data-text="balance"></td></tr>
+</template>
+
+<!-- итоги расчёта под графиком -->
+<template id="summary">
+  <div><dt>Первый платёж</dt><dd data-text="first"></dd></div>
+  <div><dt>Всего выплат</dt><dd data-text="total"></dd></div>
+  <div><dt>Переплата</dt><dd data-text="overpay"></dd></div>
+</template>

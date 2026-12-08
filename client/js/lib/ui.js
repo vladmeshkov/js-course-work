@@ -1,8 +1,8 @@
-// Общие помощники интерфейса: формы и сообщения.
+// Общие помощники интерфейса: отправка форм, ошибки в формах, подтверждение и сообщения вверху страницы.
 import { ApiError } from './api.js';
 import * as motion from './motion.js';
 
-/** Собирает значения полей формы: флажок даёт 'on' (если выбран), у переключателей берётся выбранное значение. */
+/** Значения полей формы объектом. Отмеченный флажок даёт 'on', у переключателей - выбранное значение. */
 function formData(form) {
   const data = {};
   for (const [name, value] of new FormData(form).entries()) {
@@ -26,36 +26,48 @@ function clearErrors(form) {
   }
 }
 
-/** Показывает ошибки полей (fields) и общую ошибку (message) в форме. */
+/**
+ * Показывает ошибку сервера в форме. Ошибки полей встают под своими полями (элемент [data-error="имя"]),
+ * а всё, чему места не нашлось, и общая ошибка - в [data-form-error] или сообщением вверху страницы.
+ */
 export function showErrors(form, error) {
   clearErrors(form);
   const fields = error.fields ?? {};
-  let rest = !Object.keys(fields).length;
+  let unplaced = Object.keys(fields).length === 0;
   for (const [name, message] of Object.entries(fields)) {
     const slot = form.querySelector(`[data-error="${name}"]`);
-    if (!slot) {
-      rest = true;
-      continue;
-    }
-    slot.textContent = message;
-    slot.hidden = false;
-    const box =
-      slot.closest('.field, .xfer__box') ?? form.querySelector(`[name="${name}"]`)?.closest('.field, .xfer__box');
-    if (box) box.classList.add(box.classList.contains('xfer__box') ? 'xfer__box--error' : 'field--error');
+    if (slot) markField(form, name, slot, message);
+    else unplaced = true;
   }
-  const common = form.querySelector('[data-form-error]');
-  if (common && (rest || !Object.keys(fields).length)) {
-    common.textContent = error.fields?.common ?? error.message;
-    common.hidden = false;
-    return;
-  }
-  if (!common && rest) showAlert(form.closest('main') ?? form.parentElement, 'error', error.message);
-  // фокус на первое поле с ошибкой
+  if (unplaced && showCommonError(form, error)) return;
+  // Курсор - в первое поле с ошибкой, чтобы сразу исправлять.
   form
     .querySelector('[data-error]:not([hidden])')
     ?.closest('.field, .xfer__box')
     ?.querySelector('input, select, textarea')
     ?.focus();
+}
+
+/** Текст ошибки под полем и красная рамка вокруг него. */
+function markField(form, name, slot, message) {
+  slot.textContent = message;
+  slot.hidden = false;
+  const box =
+    slot.closest('.field, .xfer__box') ?? form.querySelector(`[name="${name}"]`)?.closest('.field, .xfer__box');
+  if (!box) return;
+  box.classList.add(box.classList.contains('xfer__box') ? 'xfer__box--error' : 'field--error');
+}
+
+/** Общая ошибка формы. Возвращает true, если у формы есть своё место для неё. */
+function showCommonError(form, error) {
+  const common = form.querySelector('[data-form-error]');
+  if (!common) {
+    showAlert(form.closest('main') ?? form.parentElement, 'error', error.message);
+    return false;
+  }
+  common.textContent = error.fields?.common ?? error.message;
+  common.hidden = false;
+  return true;
 }
 
 /**
@@ -102,8 +114,10 @@ export function bindForm(form, handler) {
 /** Строка подтверждения необратимого действия внутри формы. */
 function askConfirm(form, button) {
   if (form.querySelector('.confirm-bar')) return;
-  // «Да» повторяет смысл исходной кнопки: зелёная для одобрения, красная для отказа и необратимых действий
-  const tone = button?.classList.contains('btn--good') ? 'good' : button?.matches('.btn--bad, .text-bad') ? 'bad' : '';
+  // Кнопка «Да» того же цвета, что и нажатая: зелёная для одобрения, красная для отказа и удаления.
+  let tone = '';
+  if (button?.classList.contains('btn--good')) tone = 'good';
+  else if (button?.matches('.btn--bad, .text-bad')) tone = 'bad';
   const bar = document.createElement('div');
   bar.className = `confirm-bar${tone ? ` confirm-bar--${tone}` : ''}`;
   bar.setAttribute('role', 'alert');
@@ -113,7 +127,7 @@ function askConfirm(form, button) {
   yes.type = 'submit';
   yes.className = `btn btn--small${tone ? ` btn--${tone}` : ''}`;
   yes.dataset.confirmYes = '';
-  // значение нажатой кнопки (например, decision) передаётся дальше вместе с подтверждением
+  // Если у нажатой кнопки было имя и значение (например, decision=approve), «Да» отправит их же.
   if (button?.name) {
     yes.name = button.name;
     yes.value = button.value;

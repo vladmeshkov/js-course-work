@@ -12,7 +12,8 @@ export default async function page({ query, navigate, refreshSession }) {
     loadXfer()
   ]);
   const own = kind === 'own';
-  const current = (accounts.find((a) => String(a.id) === String(fromAccountId)) || accounts[0] || {}).currency || 'BYN';
+  const fromAccount = accounts.find((a) => String(a.id) === String(fromAccountId)) ?? accounts[0];
+  const current = fromAccount?.currency ?? 'BYN';
   return {
     title: 'Перевод',
     body: v.render({
@@ -41,7 +42,7 @@ export default async function page({ query, navigate, refreshSession }) {
         : 'Комиссия и лимит показаны на следующем шаге. Крупный перевод подтверждается одноразовым кодом. Если зачисление не удастся, деньги останутся на вашем счёте.'
     }),
     mount(root) {
-      // валюта списания рядом с суммой следует за выбранным счётом
+      // Рядом с суммой показываем валюту выбранного счёта списания.
       const select = root.querySelector('#fromAccountId');
       const cur = root.querySelector('#xfer-cur');
       const sync = () => {
@@ -51,7 +52,8 @@ export default async function page({ query, navigate, refreshSession }) {
       select?.addEventListener('change', sync);
       sync();
 
-      // между своими счетами в разных валютах: сколько зачислится по курсу банка
+      // Перевод между своими счетами в разных валютах: подсказываем, сколько придёт по курсу банка.
+      // ask - номер запроса: ответ на устаревший запрос (пользователь уже печатает дальше) выбрасываем.
       const preview = root.querySelector('#own-preview');
       const target = root.querySelector('#toAccountId');
       const amount = root.querySelector('#amount');
@@ -61,11 +63,13 @@ export default async function page({ query, navigate, refreshSession }) {
         const from = select.options[select.selectedIndex]?.dataset.currency;
         const to = target.options[target.selectedIndex]?.dataset.currency;
         const n = ++ask;
-        if (!from || !to || from === to || !amount.value.trim()) {
-          preview.textContent =
-            from && to && from !== to
-              ? `Сумма пересчитается из ${from} в ${to} по курсу банка.`
-              : 'Если валюты разные, сумма пересчитается по курсу банка.';
+        const exchange = from && to && from !== to;
+        if (!exchange) {
+          preview.textContent = 'Если валюты разные, сумма пересчитается по курсу банка.';
+          return;
+        }
+        if (!amount.value.trim()) {
+          preview.textContent = `Сумма пересчитается из ${from} в ${to} по курсу банка.`;
           return;
         }
         const r = await api.get('/rates/convert', { from, to, amount: amount.value }).catch(() => null);

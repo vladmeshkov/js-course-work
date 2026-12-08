@@ -13,7 +13,7 @@ const STATUS = {
   signed: ['договор подписан, кредит выдан', 'tag--good'],
   rejected: ['отказ', 'tag--bad']
 };
-/** Частые причины отказа: подставляются в комментарий одним нажатием. */
+// Частые причины отказа: специалист добавляет их в комментарий одним нажатием на чип.
 const REASONS = [
   'Высокая долговая нагрузка',
   'Недостаточный стаж на текущем месте работы',
@@ -22,7 +22,7 @@ const REASONS = [
   'Недостоверные сведения в анкете'
 ];
 
-/** Шкала вероятности дефолта: зоны автоодобрения, ручного рассмотрения и отказа, отметка заявки. */
+/** Шкала вероятности дефолта (PD): зелёная зона автоодобрения, жёлтая ручного рассмотрения, красная отказа, и где на ней заявка. */
 function meterData(a, limits) {
   const pd = Number(a.pd_percent);
   const max = Math.max(limits.pdManual * 1.5, pd * 1.1, 10);
@@ -37,42 +37,75 @@ function meterData(a, limits) {
   };
 }
 
-/** Вклад признаков в вероятность дефолта: полоса влево (снижает риск) или вправо (повышает). */
+// Как признак влияет на риск: плюс повышает (красный), минус снижает (зелёный), ноль не влияет.
+const SIDE = {
+  up: 'text-bad',
+  down: 'text-good',
+  zero: 'muted2'
+};
+
+const sideOf = (points) => (points > 0 ? 'up' : points < 0 ? 'down' : 'zero');
+
+const signed = (points) => `${points > 0 ? '+' : ''}${String(points).replace('.', ',')}`;
+
+/** Вклад каждого признака в риск: полоска влево - снижает, вправо - повышает. Длина - относительно самого сильного. */
 function factorRows(notes) {
-  const maxAbs = Math.max(0.1, ...notes.map((n) => Math.abs(n.points)));
+  const strongest = Math.max(0.1, ...notes.map((n) => Math.abs(n.points)));
   return notes.map((n) => {
-    const side = n.points > 0 ? 'up' : n.points < 0 ? 'down' : 'zero';
+    const side = sideOf(n.points);
     return {
       factor: n.factor,
       text: n.text,
-      width: ((Math.abs(n.points) / maxAbs) * 100).toFixed(0),
+      width: ((Math.abs(n.points) / strongest) * 100).toFixed(0),
       up: side === 'up',
       down: side === 'down',
-      ptsCls: `factor__pts ${side === 'up' ? 'text-bad' : side === 'down' ? 'text-good' : 'muted2'}`,
-      pts: `${n.points > 0 ? '+' : ''}${String(n.points).replace('.', ',')}`
+      ptsCls: `factor__pts ${SIDE[side]}`,
+      pts: signed(n.points)
     };
   });
 }
 
-/** Кредитная история клиента в банке. */
+/** Кредитная история клиента в нашем банке: прежние заявки, кредиты, долг и просрочки. */
 function historyData(h) {
   const apps = h.applications;
-  const prev = Object.values(apps).reduce((t, n) => t + n, 0);
+  const total = Object.values(apps).reduce((sum, n) => sum + n, 0);
+  const approved = (apps.approved ?? 0) + (apps.signed ?? 0);
   const rows = [
-    [
-      'Прежние заявки',
-      prev ? `${prev}: одобрено ${(apps.approved ?? 0) + (apps.signed ?? 0)}, отказов ${apps.rejected ?? 0}` : 'нет'
-    ],
+    ['Прежние заявки', total ? `${total}: одобрено ${approved}, отказов ${apps.rejected ?? 0}` : 'нет'],
     ['Кредиты в банке', h.loans.total ? `действующих ${h.loans.active}, погашено ${h.loans.closed}` : 'нет'],
     ['Текущий долг', h.loans.debt ? `${formatAmount(h.loans.debt)} BYN` : 'нет'],
     ['Просрочено сейчас', h.overdueNow ? `${h.overdueNow} платеж.` : 'нет'],
     ['Платежи с опозданием', h.paidLate ? `${h.paidLate}` : 'не было']
   ];
-  const bad = h.overdueNow > 0;
+
+  let tag = { cls: 'tag', text: 'новый заёмщик' };
+  if (h.overdueNow > 0) tag = { cls: 'tag tag--bad', text: 'есть просрочка' };
+  else if (h.loans.total) tag = { cls: 'tag tag--good', text: 'без просрочек' };
+
+  return { cls: tag.cls, tag: tag.text, rows: rows.map(([name, value]) => ({ name, value })) };
+}
+
+/** Долговая нагрузка (DTI): какая доля дохода уйдёт на платежи. Шкала до 125 % предела, чтобы превышение было видно. */
+function dtiData(dti, maxDti) {
   return {
-    cls: `tag ${bad ? 'tag--bad' : h.loans.total ? 'tag--good' : ''}`,
-    tag: bad ? 'есть просрочка' : h.loans.total ? 'без просрочек' : 'новый заёмщик',
-    rows: rows.map(([name, value]) => ({ name, value }))
+    over: dti > maxDti,
+    text: `${percent(dti)}%`,
+    high: dti > maxDti * 0.85,
+    bar: Math.min(100, Math.round((dti / (maxDti * 1.25)) * 100)),
+    limitAt: (100 / 1.25).toFixed(1),
+    limit: `предел ${maxDti}%`
+  };
+}
+
+/** Плашка с уже принятым решением (если заявку рассмотрели раньше). */
+function decisionData(a) {
+  const rejected = a.status === 'rejected';
+  return {
+    cls: `tile lr-done lr-done--${rejected ? 'bad' : 'good'}`,
+    icon: iconRef(rejected ? 'lock' : 'check'),
+    title: rejected ? 'Отказ' : 'Одобрено',
+    text: a.decided_at ? `Решение принято ${dateTime(a.decided_at)}` : 'Решение принято автоматически',
+    comment: a.decision_comment ? `«${a.decision_comment}»` : ''
   };
 }
 
@@ -85,7 +118,9 @@ export default async function page({ params, navigate }) {
   const [stText, stTone] = STATUS[a.status] ?? [a.status, ''];
   const open = a.status === 'manual_review';
   const dti = Number(a.dti_percent);
+  // Сколько у клиента останется в месяц после всех платежей, включая новый.
   const left = a.income - a.obligations - a.first_payment;
+  // Заявку оценивала регрессионная модель или балльная карта. У модели первая строка пояснений - сама PD.
   const regression = Boolean(a.model_version);
   const notes = regression ? a.scoring_notes.slice(1) : a.scoring_notes;
   const risk = riskOf(a, limits);
@@ -115,14 +150,7 @@ export default async function page({ params, navigate }) {
       factors: regression
         ? factorRows(notes)
         : notes.map((n) => ({ factor: n.factor, text: n.text, pts: String(n.points).replace('.', ',') })),
-      dti: {
-        over: dti > limits.maxDti,
-        text: `${percent(dti)}%`,
-        high: dti > limits.maxDti * 0.85,
-        bar: Math.min(100, Math.round((dti / (limits.maxDti * 1.25)) * 100)),
-        limitAt: (100 / 1.25).toFixed(1),
-        limit: `предел ${limits.maxDti}%`
-      },
+      dti: dtiData(dti, limits.maxDti),
       income: `${formatAmount(a.income)} BYN`,
       obligations: `${formatAmount(a.obligations)} BYN`,
       newPayment: `${formatAmount(a.first_payment)} BYN`,
@@ -134,16 +162,10 @@ export default async function page({ params, navigate }) {
       toIncome: `${percent(Math.round((a.amount / (a.income * 12)) * 1000) / 10)}%`,
       history: historyData(history),
       reasons: REASONS,
-      done: {
-        cls: `tile lr-done lr-done--${a.status === 'rejected' ? 'bad' : 'good'}`,
-        icon: iconRef(a.status === 'rejected' ? 'lock' : 'check'),
-        title: a.status === 'rejected' ? 'Отказ' : 'Одобрено',
-        text: a.decided_at ? `Решение принято ${dateTime(a.decided_at)}` : 'Решение принято автоматически',
-        comment: a.decision_comment ? `«${a.decision_comment}»` : ''
-      }
+      done: decisionData(a)
     }),
     mount(root) {
-      // ширина зон шкалы и положение отметок задаются из data-атрибутов (без style= в разметке)
+      // Ширину зон шкалы и место отметок берём из data-атрибутов: писать style= в разметке нельзя (CSP).
       root.querySelectorAll('[data-w]').forEach((el) => el.style.setProperty('flex-basis', `${el.dataset.w}%`));
       root.querySelectorAll('[data-left]').forEach((el) => el.style.setProperty('left', `${el.dataset.left}%`));
       const form = root.querySelector('#decision-form');
@@ -151,7 +173,7 @@ export default async function page({ params, navigate }) {
       const comment = form.querySelector('#comment');
       form.querySelectorAll('[data-reason]').forEach((b) =>
         b.addEventListener('click', () => {
-          // повторное нажатие убирает причину из комментария
+          // Первое нажатие дописывает причину в комментарий, второе убирает её оттуда.
           const text = b.dataset.reason;
           const parts = comment.value
             .split(/\.\s*/)
@@ -163,7 +185,7 @@ export default async function page({ params, navigate }) {
           comment.focus();
         })
       );
-      // какая из двух кнопок нажата: значение решения берётся из неё (click срабатывает раньше submit)
+      // Запоминаем, какую кнопку нажали («Одобрить» или «Отказать»): click приходит раньше submit.
       let decision = '';
       form.querySelectorAll('[data-decision]').forEach((b) =>
         b.addEventListener('click', () => {

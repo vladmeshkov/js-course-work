@@ -1,7 +1,8 @@
-// Движение интерфейса. Каждый эффект что-то сообщает пользователю:
-// появление блоков задаёт порядок чтения, счётчик привлекает внимание к итогу,
-// полоса загрузки и состояние кнопки показывают, что запрос принят (и защищают от двойного нажатия).
-// Всё отключается, если в системе включено «уменьшить движение».
+// Движение в интерфейсе. Каждая анимация здесь что-то сообщает, а не просто украшает:
+//   - блоки проявляются по очереди и тем самым подсказывают порядок чтения;
+//   - сумма «набегает» и притягивает взгляд к итогу;
+//   - полоса загрузки и крутилка на кнопке говорят «запрос ушёл, ждите».
+// Если в системе включено «уменьшить движение», всё это выключается.
 
 const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const CONTAINERS = '.tiles, .quad, .metrics, .card-row, .split, .row, .overview';
@@ -22,7 +23,7 @@ export function setup() {
   bar.className = 'navbar-progress';
   bar.setAttribute('aria-hidden', 'true');
   document.body.appendChild(bar);
-  // Экран загрузки появляется, только если ответ идёт дольше 350 мс, чтобы быстрые переходы не мигали
+  // Экран загрузки показываем, только если ответ задержался дольше 350 мс, иначе быстрые переходы мигали бы.
   loader = document.createElement('div');
   loader.className = 'loader';
   loader.setAttribute('role', 'status');
@@ -36,6 +37,7 @@ export function setup() {
 export function busy() {
   setup();
   pending += 1;
+  // Перезапуск CSS-анимации: убрать класс, заставить браузер пересчитать раскладку, вернуть класс.
   bar.classList.remove('is-active');
   void bar.offsetWidth;
   bar.classList.add('is-active');
@@ -52,60 +54,67 @@ export function done() {
   loader?.classList.remove('is-on');
 }
 
-/** Включает эффекты для вновь показанной страницы (root - контейнер страницы). */
+/** Включает эффекты на только что показанной странице (root - контейнер страницы). */
 export function init(root) {
+  revealBlocks(root);
+  countUp(root);
+  growProgress(root);
+  tiltCards(root);
+}
+
+// Блоки страницы, которые проявляются по очереди. Сами сетки не прячем - проявляются их дети.
+const REVEAL = ':scope > *:not(.crumbs):not(.alert), .tiles > *, .quad > *, .metrics > *, .card-row > *, .split > *';
+
+/** Блоки мягко проявляются, когда доходят до экрана, соседи - с небольшой задержкой друг за другом. */
+function revealBlocks(root) {
   observer?.disconnect();
-  const targets = [];
-  root
-    .querySelectorAll(
-      ':scope > *:not(.crumbs):not(.alert), .tiles > *, .quad > *, .metrics > *, .card-row > *, .split > *'
-    )
-    .forEach((el) => {
-      if (el.matches(CONTAINERS) && el.children.length) return; // контейнер не прячем: появятся его дети
-      targets.push(el);
-    });
+  const targets = [...root.querySelectorAll(REVEAL)].filter((el) => !(el.matches(CONTAINERS) && el.children.length));
   const reveal = (el) => el.classList.add('is-in');
   if (calm || !('IntersectionObserver' in window)) {
     targets.forEach(reveal);
-  } else {
-    const tall = window.innerHeight * 0.9;
-    targets.forEach((el) => {
-      // высокий блок (таблица, длинный список) показывается сразу: иначе он ждёт прокрутки
-      if (el.getBoundingClientRect().height > tall) return;
-      const index = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-      el.classList.add('reveal');
-      el.style.setProperty('--d', `${Math.min(index * 0.06, 0.36)}s`);
-    });
-    observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            reveal(e.target);
-            observer.unobserve(e.target);
-          }
-        });
-      },
-      { threshold: 0 }
-    );
-    targets.filter((el) => el.classList.contains('reveal')).forEach((el) => observer.observe(el));
+    return;
   }
 
-  // счётчик итоговой суммы
+  const tall = window.innerHeight * 0.9;
+  const hidden = targets.filter((el) => {
+    // Высокий блок (таблица, длинный список) показываем сразу, иначе он ждал бы прокрутки.
+    if (el.getBoundingClientRect().height > tall) return false;
+    const index = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+    el.classList.add('reveal');
+    el.style.setProperty('--d', `${Math.min(index * 0.06, 0.36)}s`);
+    return true;
+  });
+
+  observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      reveal(entry.target);
+      observer.unobserve(entry.target);
+    }
+  });
+  hidden.forEach((el) => observer.observe(el));
+}
+
+/** Итоговая сумма [data-count] «набегает» от нуля, чтобы взгляд остановился на ней. */
+function countUp(root) {
+  if (calm) return;
   root.querySelectorAll('[data-count]').forEach((el) => {
     const end = Number(el.dataset.count);
-    if (calm || !Number.isFinite(end) || end < 1) return;
+    if (!Number.isFinite(end) || end < 1) return;
     let start = null;
     el.textContent = '0';
-    const step = (ts) => {
-      if (start === null) start = ts;
-      const t = Math.min((ts - start) / 900, 1);
-      el.textContent = format(end * (1 - (1 - t) ** 3));
+    const step = (time) => {
+      start ??= time;
+      const t = Math.min((time - start) / 900, 1);
+      el.textContent = format(end * (1 - (1 - t) ** 3)); // быстро в начале, плавно в конце
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
+}
 
-  // индикаторы прогресса: ширина растёт от нуля
+/** Полосы прогресса [data-progress] растут от нуля до своего значения. */
+function growProgress(root) {
   root.querySelectorAll('[data-progress]').forEach((el) => {
     const value = Math.max(0, Math.min(100, Number(el.dataset.progress)));
     if (calm) {
@@ -113,32 +122,34 @@ export function init(root) {
       return;
     }
     el.style.width = '0%';
+    // Два кадра подряд: сначала браузер рисует ноль, и только потом анимирует до значения.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         el.style.width = `${value}%`;
       })
     );
   });
+}
 
-  // лёгкий наклон банковской карты за указателем
-  if (!calm && window.matchMedia?.('(hover: hover)').matches) {
-    root.querySelectorAll('.bank-card:not(.bank-card--new)').forEach((card) => {
-      let frame = 0;
-      card.addEventListener('pointermove', (e) => {
-        const r = card.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        const y = (e.clientY - r.top) / r.height - 0.5;
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => {
-          card.style.transform = `perspective(700px) rotateY(${(x * 9).toFixed(2)}deg) rotateX(${(-y * 9).toFixed(2)}deg)`;
-        });
-      });
-      card.addEventListener('pointerleave', () => {
-        cancelAnimationFrame(frame);
-        card.style.transform = '';
+/** Банковская карта слегка наклоняется за указателем мыши. */
+function tiltCards(root) {
+  if (calm || !window.matchMedia?.('(hover: hover)').matches) return;
+  root.querySelectorAll('.bank-card:not(.bank-card--new)').forEach((card) => {
+    let frame = 0;
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        card.style.transform = `perspective(700px) rotateY(${(x * 9).toFixed(2)}deg) rotateX(${(-y * 9).toFixed(2)}deg)`;
       });
     });
-  }
+    card.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame);
+      card.style.transform = '';
+    });
+  });
 }
 
 export const reducedMotion = calm;

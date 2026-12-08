@@ -15,7 +15,7 @@ export default async function page({ query, navigate }) {
   const minA = Math.round(Number(product.min_amount) / 100);
   const maxA = Math.round(Number(product.max_amount) / 100);
   const rateTxt = percent(product.rate_percent);
-  // начальные значения внутри границ продукта (у «Быстрого» максимум меньше 15 000 BYN и 36 месяцев)
+  // Начинаем с 15 000 BYN на 36 месяцев, но не выходя за границы продукта (у «Быстрого» они меньше).
   const startAmount = Math.min(Math.max(15000, minA), maxA);
   const startTerm = Math.min(Math.max(36, Number(product.min_term)), Number(product.max_term));
   let timer = 0;
@@ -54,82 +54,76 @@ export default async function page({ query, navigate }) {
       let showAll = false;
       let last = null;
 
-      const num = (v) => parseFloat(String(v).replace(/\s/g, '').replace(',', '.'));
+      const num = (value) => parseFloat(String(value).replace(/\s/g, '').replace(',', '.'));
+      const byn = (minor) => `${formatAmount(minor)} BYN`;
 
-      function cell(tr, text, strong) {
-        const td = document.createElement('td');
-        td.textContent = text;
-        if (strong) td.className = 'strong';
-        tr.appendChild(td);
+      // Сервер не смог посчитать (например, сумма вне границ продукта): старые цифры убираем, показываем причину.
+      function showProblem(errors) {
+        table.hidden = true;
+        more.hidden = true;
+        summary.hidden = true;
+        for (const id of ['loan-pmt', 'loan-over', 'loan-total']) byId(id).textContent = EMPTY;
+        byId('loan-count').textContent = '';
+        byId('loan-ratio').textContent = '';
+        hint.textContent = Object.values(errors ?? {}).join('. ') || 'Введите сумму и срок, график появится здесь.';
+        hint.hidden = false;
       }
 
-      function fact(label, value) {
-        const wrap = document.createElement('div');
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = label;
-        dd.textContent = value;
-        wrap.append(dt, dd);
-        return wrap;
-      }
-
-      function render(data) {
-        body.textContent = '';
-        summary.textContent = '';
-        if (!data.ok) {
-          // расчёт невозможен: прежние цифры убираются, вместо подсказки видна причина от сервера
-          table.hidden = true;
-          more.hidden = true;
-          summary.hidden = true;
-          for (const id of ['loan-pmt', 'loan-over', 'loan-total']) byId(id).textContent = EMPTY;
-          byId('loan-count').textContent = '';
-          byId('loan-ratio').textContent = '';
-          hint.textContent =
-            Object.values(data.errors ?? {}).join('. ') || 'Введите сумму и срок, график появится здесь.';
-          hint.hidden = false;
-          return;
-        }
-        hint.hidden = true;
+      // График: сначала первые несколько платежей, по кнопке - все.
+      function showTable(rows) {
+        const shown = showAll ? rows : rows.slice(0, PREVIEW_ROWS);
+        body.replaceChildren(
+          ...shown.map((r) =>
+            v.part('row', {
+              no: r.no,
+              date: dmy(r.dueDate),
+              principal: formatAmount(r.principal),
+              interest: formatAmount(r.interest),
+              total: formatAmount(r.total),
+              balance: formatAmount(r.balanceAfter)
+            })
+          )
+        );
         table.hidden = false;
-        last = data;
-        const shown = showAll ? data.rows : data.rows.slice(0, PREVIEW_ROWS);
-        shown.forEach((r) => {
-          const tr = document.createElement('tr');
-          cell(tr, r.no);
-          cell(tr, dmy(r.dueDate));
-          cell(tr, formatAmount(r.principal));
-          cell(tr, formatAmount(r.interest));
-          cell(tr, formatAmount(r.total), true);
-          cell(tr, formatAmount(r.balanceAfter));
-          body.appendChild(tr);
-        });
-        more.hidden = data.rows.length <= PREVIEW_ROWS;
+        more.hidden = rows.length <= PREVIEW_ROWS;
         more.textContent = showAll ? 'Свернуть' : 'Показать весь график';
         byId('loan-count').textContent = showAll
-          ? `все ${data.rows.length}`
-          : `первые ${Math.min(PREVIEW_ROWS, data.rows.length)} из ${data.rows.length}`;
+          ? `все ${rows.length}`
+          : `первые ${Math.min(PREVIEW_ROWS, rows.length)} из ${rows.length}`;
+      }
+
+      // Какую долю дохода съест платёж. Банк одобряет, если не больше 40 % (норма Нацбанка).
+      function showLoad(payment) {
+        const income = num(f.income.value);
+        const ratio = byId('loan-ratio');
+        if (!(income > 0)) {
+          ratio.textContent = 'Укажите доход, чтобы оценить нагрузку.';
+          ratio.className = 'talon__ratio';
+          return;
+        }
+        const share = Math.round((payment / 100 / income) * 100);
+        const fine = share <= 40;
+        ratio.textContent = `${share}% дохода уйдёт на платёж. ${fine ? 'Это в пределах нормы банка.' : 'Банк одобряет, если не больше 40%.'}`;
+        ratio.className = `talon__ratio ${fine ? 'is-ok' : 'is-bad'}`;
+      }
+
+      // Талон справа и итоги под графиком.
+      function render(data) {
+        if (!data.ok) return showProblem(data.errors);
+        last = data;
+        hint.hidden = true;
+        showTable(data.rows);
         const first = data.rows[0].total;
         byId('loan-pmt').textContent = formatAmount(first);
         byId('loan-pmt-label').textContent =
           f.scheduleType.value === 'annuity' ? 'Платёж в месяц' : 'Первый платёж, дальше меньше';
-        byId('loan-over').textContent = `${formatAmount(data.overpay)} BYN`;
-        byId('loan-total').textContent = `${formatAmount(data.total)} BYN`;
-        const income = num(f.income.value);
-        const ratio = byId('loan-ratio');
-        if (income > 0) {
-          const share = Math.round((first / 100 / income) * 100);
-          ratio.textContent = `${share}% дохода уйдёт на платёж. ${share <= 40 ? 'Это в пределах нормы банка.' : 'Банк одобряет, если не больше 40%.'}`;
-          ratio.className = `talon__ratio ${share <= 40 ? 'is-ok' : 'is-bad'}`;
-        } else {
-          ratio.textContent = 'Укажите доход, чтобы оценить нагрузку.';
-          ratio.className = 'talon__ratio';
-        }
-        summary.hidden = false;
-        summary.append(
-          fact('Первый платёж', `${formatAmount(data.rows[0].total)} BYN`),
-          fact('Всего выплат', `${formatAmount(data.total)} BYN`),
-          fact('Переплата', `${formatAmount(data.overpay)} BYN`)
+        byId('loan-over').textContent = byn(data.overpay);
+        byId('loan-total').textContent = byn(data.total);
+        showLoad(first);
+        summary.replaceChildren(
+          v.part('summary', { first: byn(first), total: byn(data.total), overpay: byn(data.overpay) })
         );
+        summary.hidden = false;
       }
 
       async function update() {
@@ -145,7 +139,7 @@ export default async function page({ query, navigate }) {
           });
           if (mine === requestNo) render(data);
         } catch {
-          /* расчёт необязателен: заявку можно отправить и без него */
+          // Расчёт - только подсказка, заявку можно отправить и без него.
         }
         if (mine === requestNo) {
           table.classList.remove('is-pending');
@@ -153,11 +147,13 @@ export default async function page({ query, navigate }) {
         }
       }
 
+      // Пересчёт с небольшой задержкой: пока ползунок едет, не засыпаем сервер запросами.
       const schedule = (delay) => {
         clearTimeout(timer);
         timer = setTimeout(update, delay);
       };
 
+      // Поля ввода и ползунки показывают одно и то же: правка в поле двигает ползунок.
       function sync() {
         const a = num(f.amount.value);
         if (isFinite(a)) amountRange.value = a;
