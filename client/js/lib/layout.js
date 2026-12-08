@@ -37,72 +37,50 @@ export function headerNode(session, path) {
   });
 }
 
-// поиск по банку
+// Поиск по банку: индекс (разделы, операции, свои счета) загружается при первом открытии панели.
 let index = null;
 let category = 'Все';
+// Сколько пунктов показываем: длиннее список уже никто не читает, лучше уточнить запрос.
+const MAX_RESULTS = 40;
 
-function el(tag, cls, text) {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function renderSearch() {
-  const input = document.getElementById('search-q');
-  const cats = document.getElementById('search-cats');
-  const results = document.getElementById('search-results');
-  if (!input) return;
-  const q = input.value.trim().toLowerCase();
-  const list = (index ?? []).filter(
+/** Пункты индекса, подходящие под выбранную категорию и введённый текст. */
+function found(q) {
+  return (index ?? []).filter(
     (it) =>
       (category === 'Все' || it.cat === category) &&
       (!q || `${it.title} ${it.sub} ${it.group}`.toLowerCase().includes(q))
   );
-  cats.textContent = '';
-  for (const c of ['Все', ...new Set((index ?? []).map((i) => i.cat))]) {
-    const b = el('button', 'chip', c);
-    b.type = 'button';
-    b.setAttribute('aria-selected', String(c === category));
-    b.addEventListener('click', () => {
-      category = c;
-      document.getElementById('search-panel').classList.remove('is-fresh');
-      renderSearch();
+}
+
+/** Найденное по группам. i - номер пункта для «лесенки» появления (дальше 12-го без задержки). */
+function groupsOf(list) {
+  const groups = new Map();
+  list.slice(0, MAX_RESULTS).forEach((it, n) => {
+    if (!groups.has(it.group)) groups.set(it.group, []);
+    groups.get(it.group).push({
+      ...it,
+      i: Math.min(n, 12),
+      mark: it.currency ? flagNode(it.currency, 30, { round: true }) : iconNode(it.icon, 20)
     });
-    cats.appendChild(b);
-  }
-  results.textContent = '';
-  if (!list.length) {
-    results.appendChild(el('div', 'search-empty', 'Ничего не нашли. Попробуйте «перевод», «вклад» или «счёт».'));
-    return;
-  }
-  const groups = {};
-  let n = 0;
-  list.slice(0, 40).forEach((it) => {
-    (groups[it.group] ??= []).push(it);
   });
-  for (const [name, items] of Object.entries(groups)) {
-    const box = el('div', 'search-group');
-    box.appendChild(el('div', 'search-group__title', name));
-    for (const it of items) {
-      const a = el('a', 'search-item');
-      a.href = it.href;
-      a.style.setProperty('--i', String(Math.min(n++, 12)));
-      const mark = el('span', `search-item__ico${it.currency ? ' search-item__ico--flag' : ''}`);
-      mark.append(it.currency ? flagNode(it.currency, 30, { round: true }) : iconNode(it.icon, 20));
-      a.appendChild(mark);
-      const t = el('span', 'search-item__txt');
-      t.appendChild(el('b', '', it.title));
-      if (it.sub) t.appendChild(el('small', '', it.sub));
-      a.appendChild(t);
-      a.appendChild(el('span', 'search-item__hint', it.hint));
-      const go = el('span', 'search-item__go');
-      go.append(iconNode('chevron', 18));
-      a.appendChild(go);
-      box.appendChild(a);
-    }
-    results.appendChild(box);
-  }
+  return [...groups].map(([name, items]) => ({ name, items }));
+}
+
+function renderSearch() {
+  const input = document.getElementById('search-q');
+  if (!input) return;
+  const cats = ['Все', ...new Set((index ?? []).map((i) => i.cat))];
+  document
+    .getElementById('search-cats')
+    .replaceChildren(
+      headerView.part('search-cats', { cats: cats.map((name) => ({ name, selected: String(name === category) })) })
+    );
+  const results = document.getElementById('search-results');
+  results.replaceChildren(
+    headerView.part('search-results', { groups: groupsOf(found(input.value.trim().toLowerCase())) })
+  );
+  // Задержку появления пункта передаём через CSS-переменную: атрибут style в разметке запрещён (CSP).
+  results.querySelectorAll('[data-i]').forEach((a) => a.style.setProperty('--i', a.dataset.i));
 }
 
 async function openSearch() {
@@ -115,7 +93,7 @@ async function openSearch() {
   document.getElementById('search-q').focus();
   if (!index) {
     try {
-      // у счетов сервер отдаёт номер и остаток как есть, подпись и подсказка собираются здесь
+      // У счетов сервер отдаёт номер и остаток как есть, подпись и подсказку собираем здесь.
       index = (await api.get('/search/index')).map((it) =>
         it.iban ? { ...it, sub: formatIban(it.iban), hint: `${formatAmount(it.balance)} ${it.currency}` } : it
       );
@@ -129,14 +107,14 @@ async function openSearch() {
 function closeSearch() {
   const panel = document.getElementById('search-panel');
   if (!panel || panel.hidden || panel.classList.contains('is-closing')) return;
-  // панель уплывает вверх и только потом скрывается; без анимации (prefers-reduced-motion) - сразу
+  // Панель уплывает вверх и только потом скрывается. Если анимации выключены в системе - сразу.
   if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     panel.classList.add('is-closing');
-    // события animationend всплывают и от пунктов списка, поэтому ждём именно анимацию закрытия панели
+    // animationend всплывает и от пунктов списка, поэтому ждём именно анимацию закрытия самой панели.
     const done = (event) => {
       if (event.target !== panel || event.animationName !== 'search-out') return;
       panel.removeEventListener('animationend', done);
-      // если за время анимации поиск открыли снова, панель остаётся
+      // Если за время анимации поиск открыли снова, панель остаётся.
       if (!panel.classList.contains('is-closing')) return;
       panel.classList.remove('is-closing');
       panel.hidden = true;
@@ -158,7 +136,12 @@ export function resetSearch() {
 export function bindHeader(root, { onLogout }) {
   root.addEventListener('click', (event) => {
     const t = event.target;
-    if (t.closest('#search-toggle')) {
+    const cat = t.closest('[data-search-cat]');
+    if (cat) {
+      category = cat.dataset.searchCat;
+      document.getElementById('search-panel').classList.remove('is-fresh');
+      renderSearch();
+    } else if (t.closest('#search-toggle')) {
       const panel = document.getElementById('search-panel');
       if (panel.hidden || panel.classList.contains('is-closing')) openSearch();
       else closeSearch();

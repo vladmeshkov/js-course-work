@@ -4,12 +4,16 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { stamp } from '../admin-ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
 
+/** Состояние учётной записи. Временная блокировка после неудачных входов снимается сама, поэтому показываем срок. */
+function stateText(u) {
+  if (u.status !== 'active') return 'Заблокирован';
+  if (u.locked_until) return `Вход закрыт до ${stamp(u.locked_until)}`;
+  return 'Активен';
+}
+
 /** Строка списка пользователей: состояние, меню роли и подтверждение блокировки. */
 function userRow(u, me, staffRoles) {
   const active = u.status === 'active' && !u.locked_until;
-  // временная блокировка после неудачных попыток входа снимается сама по истечении срока
-  const state =
-    u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
   return {
     id: u.id,
     role_name: u.role_name,
@@ -26,7 +30,7 @@ function userRow(u, me, staffRoles) {
       checked: r.code === u.role_code ? 'true' : 'false'
     })),
     tagClass: `tag ${active ? 'tag--good' : 'tag--bad'}`,
-    state,
+    state: stateText(u),
     formId: `u${u.id}`,
     action: active ? 'block' : 'unblock',
     actionText: active ? 'Заблокировать' : 'Разблокировать',
@@ -70,17 +74,37 @@ export default async function page({ session, query: params, navigate }) {
         const form = event.currentTarget;
         navigate(`/admin/users${query({ q: form.q.value.trim(), role: form.role.value })}`);
       });
-      // раскрытие и скрытие подтверждения блокировки; обработчик висит на списке, который заменяется
-      // при каждом показе страницы (на постоянном root обработчики копились бы)
       const refresh = () => navigate(address, { replace: true });
       const list = root.querySelector('.user-list');
+
+      // Меню роли: открыто одно за раз, закрывается по Escape и когда фокус уходит за его пределы.
       const closeMenus = (except) =>
         list.querySelectorAll('.role-menu__btn[aria-expanded="true"]').forEach((btn) => {
           if (btn === except) return;
           btn.setAttribute('aria-expanded', 'false');
           btn.nextElementSibling.hidden = true;
         });
-      // меню роли закрывается, когда фокус уходит за его пределы, и по Escape
+      const toggleMenu = (toggle) => {
+        const opened = toggle.getAttribute('aria-expanded') === 'true';
+        closeMenus(toggle);
+        toggle.setAttribute('aria-expanded', String(!opened));
+        toggle.nextElementSibling.hidden = opened;
+        if (!opened) toggle.nextElementSibling.querySelector('[aria-checked="true"]')?.focus();
+      };
+      const setRole = async (item) => {
+        closeMenus();
+        if (item.getAttribute('aria-checked') === 'true') return;
+        try {
+          const result = await api.post(`/admin/users/${item.dataset.setRole}/role`, { roleCode: item.dataset.code });
+          flash('success', result.message);
+        } catch (error) {
+          flash('error', error.message ?? 'Не удалось сменить роль');
+        }
+        await refresh();
+      };
+      // Строка «Точно заблокировать?» под кнопкой: показать или спрятать.
+      const confirmRow = (id) => root.querySelector(`#${id}`);
+
       list.addEventListener('focusout', (event) => {
         const menu = event.target.closest('.role-menu');
         if (menu && !menu.contains(event.relatedTarget)) closeMenus();
@@ -88,39 +112,21 @@ export default async function page({ session, query: params, navigate }) {
       list.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeMenus();
       });
-      list.addEventListener('click', async (event) => {
-        const toggle = event.target.closest('[data-role-menu]');
-        if (toggle) {
-          const opened = toggle.getAttribute('aria-expanded') === 'true';
-          closeMenus(toggle);
-          toggle.setAttribute('aria-expanded', String(!opened));
-          toggle.nextElementSibling.hidden = opened;
-          if (!opened) toggle.nextElementSibling.querySelector('[aria-checked="true"]')?.focus();
-          return;
-        }
-        const item = event.target.closest('[data-set-role]');
-        if (item) {
-          closeMenus();
-          if (item.getAttribute('aria-checked') === 'true') return;
-          try {
-            const result = await api.post(`/admin/users/${item.dataset.setRole}/role`, { roleCode: item.dataset.code });
-            flash('success', result.message);
-            await refresh();
-          } catch (error) {
-            flash('error', error.message ?? 'Не удалось сменить роль');
-            await refresh();
-          }
-          return;
-        }
-        const open = event.target.closest('[data-confirm-toggle]');
-        const cancel = event.target.closest('[data-confirm-cancel]');
-        if (open) {
-          const f = root.querySelector(`#${open.dataset.confirmToggle}`);
-          if (f) f.hidden = !f.hidden;
-        }
-        if (cancel) {
-          const f = root.querySelector(`#${cancel.dataset.confirmCancel}`);
-          if (f) f.hidden = true;
+      // Один обработчик на весь список (делегирование): список перерисовывается целиком при каждом показе.
+      list.addEventListener('click', (event) => {
+        const t = event.target;
+        const toggle = t.closest('[data-role-menu]');
+        const item = t.closest('[data-set-role]');
+        const open = t.closest('[data-confirm-toggle]');
+        const cancel = t.closest('[data-confirm-cancel]');
+        if (toggle) toggleMenu(toggle);
+        else if (item) setRole(item);
+        else if (open) {
+          const row = confirmRow(open.dataset.confirmToggle);
+          if (row) row.hidden = !row.hidden;
+        } else if (cancel) {
+          const row = confirmRow(cancel.dataset.confirmCancel);
+          if (row) row.hidden = true;
         }
       });
       root.querySelectorAll('[data-block]').forEach((form) =>

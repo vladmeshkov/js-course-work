@@ -69,3 +69,20 @@
     </div>
   </template>
 </header>
+<template id="search-cats"><template data-each="cats"><button class="chip" type="button" data-attr="aria-selected:selected; data-search-cat:name" data-text="name"></button></template></template>
+<template id="search-results">
+  <template data-unless="groups.length"><div class="search-empty">Ничего не нашли. Попробуйте «перевод», «вклад» или «счёт».</div></template>
+  <template data-each="groups">
+    <div class="search-group">
+      <div class="search-group__title" data-text="name"></div>
+      <template data-each="items">
+        <a class="search-item" data-attr="href:href; data-i:i">
+          <span class="search-item__ico" data-class="search-item__ico--flag:currency"><template data-slot="mark"></template></span>
+          <span class="search-item__txt"><b data-text="title"></b><template data-if="sub"><small data-text="sub"></small></template></span>
+          <span class="search-item__hint" data-text="hint"></span>
+          <span class="search-item__go"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></span>
+        </a>
+      </template>
+    </div>
+  </template>
+</template>

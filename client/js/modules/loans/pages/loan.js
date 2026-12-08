@@ -15,9 +15,9 @@ export default async function page({ params, navigate }) {
   const active = loan.status === 'active';
   const paidPct = Math.round(((loan.amount - loan.principal_balance) / loan.amount) * 100);
   const upcoming = schedule.filter((r) => r.status !== 'paid').slice(0, 3);
-  // платёж, который станет следующим после оплаты ближайшего
+  // Платёж, который станет следующим после оплаты ближайшего.
   const after = upcoming[1] ?? null;
-  // столбец пени только если она начислялась
+  // Столбец пени показываем, только если она начислялась.
   const withPenalty = schedule.some((r) => r.penalty > 0);
   const row = (r) => ({
     date: dmy(r.due_date),
@@ -42,7 +42,7 @@ export default async function page({ params, navigate }) {
       active,
       next: next && row(next),
       after: after && dmy(after.due_date),
-      // у погашенного кредита расчёта полного погашения нет
+      // У погашенного кредита расчёта полного погашения нет.
       quote: quote && {
         principal: formatAmount(quote.principal),
         interest: formatAmount(quote.interest),
@@ -83,17 +83,22 @@ export default async function page({ params, navigate }) {
       const msg = root.querySelector('#repay-msg');
       const effect = root.querySelector('#repay-effect');
       const balance = loan.principal_balance;
+      // Подсказка под суммой досрочного платежа: что останется должен клиент или что не так с суммой.
+      const hint = (text) => {
+        const minor = parseAmount(text);
+        if (!text) return 'Введите сумму досрочного платежа.';
+        if (minor === null || minor <= 0) return 'Введите сумму, например 500,00.';
+        if (minor >= balance) return 'Сумма не меньше остатка долга. Выберите «Полностью».';
+        return `Остаток долга после платежа: ${formatAmount(balance - minor)} BYN.`;
+      };
+      const EFFECT = {
+        term: 'Платёж по графику останется прежним, срок сократится.',
+        payment: 'Срок останется прежним, ежемесячный платёж станет меньше.'
+      };
       function update() {
-        const minor = parseAmount(input.value);
-        if (!input.value) msg.textContent = 'Введите сумму досрочного платежа.';
-        else if (minor === null || minor <= 0) msg.textContent = 'Введите сумму, например 500,00.';
-        else if (minor >= balance) msg.textContent = 'Сумма не меньше остатка долга. Выберите «Полностью».';
-        else msg.textContent = `Остаток долга после платежа: ${formatAmount(balance - minor)} BYN.`;
+        msg.textContent = hint(input.value);
         const mode = partial.querySelector('input[name="mode"]:checked').value;
-        effect.textContent =
-          mode === 'term'
-            ? 'Платёж по графику останется прежним, срок сократится.'
-            : 'Срок останется прежним, ежемесячный платёж станет меньше.';
+        effect.textContent = mode === 'term' ? EFFECT.term : EFFECT.payment;
       }
       input.addEventListener('input', update);
       partial.addEventListener('change', update);

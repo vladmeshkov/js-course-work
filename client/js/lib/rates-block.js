@@ -80,35 +80,42 @@ export function mountConverter(root) {
     img.alt = f.alt;
   };
 
+  // Под результатом - та же сумма в остальных валютах.
+  const showAlso = (others, answers) =>
+    also.replaceChildren(
+      blockView.part('also', {
+        rows: others.map((o, i) => ({
+          flag: flagOf(o.dataset.code, { round: true }),
+          currency: o.value,
+          amount: answers[i].ok ? formatAmount(answers[i].result) : '–'
+        }))
+      })
+    );
+
+  const showResult = (answer) => {
+    if (answer.ok) return tween(result, answer.result);
+    result.textContent = '–';
+    result.dataset.value = '0';
+  };
+
   async function update() {
+    // seq - номер запроса: если пользователь успел изменить сумму, ответ на старый запрос не показываем.
     const mine = ++seq;
     const from = fromSel.value;
     const to = toSel.value;
+    const others = [...fromSel.options].filter((o) => o.value !== from && o.value !== to);
     try {
-      const others = [...fromSel.options].filter((o) => o.value !== from && o.value !== to);
-      const [d, one, ...rest] = await Promise.all([
+      const [main, one, ...rest] = await Promise.all([
         api.get('/rates/convert', { from, to, amount: amount.value }),
         api.get('/rates/convert', { from, to, amount: '1' }),
         ...others.map((o) => api.get('/rates/convert', { from, to: o.value, amount: amount.value }))
       ]);
       if (mine !== seq) return;
-      also.replaceChildren(
-        blockView.part('also', {
-          rows: others.map((o, i) => ({
-            flag: flagOf(o.dataset.code, { round: true }),
-            currency: o.value,
-            amount: rest[i].ok ? formatAmount(rest[i].result) : '–'
-          }))
-        })
-      );
-      if (d.ok) tween(result, d.result);
-      else {
-        result.textContent = '–';
-        result.dataset.value = '0';
-      }
+      showAlso(others, rest);
+      showResult(main);
       rateLine.textContent = one.ok ? `1 ${from} = ${formatAmount(one.result)} ${to}` : '';
     } catch {
-      /* оставляем прежний результат */
+      // Сеть подвела - оставляем прежний результат.
     }
   }
 
