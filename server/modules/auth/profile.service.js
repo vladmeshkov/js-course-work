@@ -8,6 +8,9 @@ import * as auditService from '../audit/audit.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 import { hashPassword, verifyPassword } from './auth.service.js';
 
+// Личный кабинет: просмотр своих данных, смена контактов, логина и пароля.
+// Всё, что касается входа, подтверждается текущим паролем и попадает в журнал аудита.
+
 /**
  * Данные личного кабинета: учётная запись, анкета клиента (без паспорта и идентификационного номера),
  * состояние защиты и последние входы.
@@ -136,7 +139,7 @@ export async function changeLogin(user, form, ip) {
       );
     });
   } catch (error) {
-    // логин могли занять между проверкой и записью: срабатывает уникальный индекс
+    // Логин могли занять между проверкой и записью - тогда срабатывает уникальный индекс в базе.
     if (isDuplicate(error)) throw new ValidationError({ login: 'Этот логин уже занят' });
     throw error;
   }

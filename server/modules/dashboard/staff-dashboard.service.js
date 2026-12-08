@@ -26,20 +26,16 @@ const SECTIONS = {
   '/admin/eod': ['calendar', 'Закрытие операционного дня']
 };
 
-/**
- * Главная сотрудника: показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
- * @param {{permissions:string[]}} user
- */
-export async function forUser(user) {
-  const can = (p) => user.permissions.includes(p);
-  const metrics = [];
-  const queues = [];
+/** Плитка-показатель. hot - подсветить, если в очереди кто-то ждёт. */
+const metric = (label, value, href, icon, hot = false) => ({ label, value, href, icon, hot });
 
-  if (can('kyc.review')) {
-    const rows = await staffModel.submittedKyc();
-    const n = await staffModel.count('kycSubmitted');
-    metrics.push({ label: 'Анкеты на проверке', value: n, href: '/staff/kyc', icon: 'check', hot: n > 0 });
-    queues.push({
+/** Очередь сотрудника по его правам: показатель, список ближайших задач. Пустой результат - права нет. */
+async function kycBlock() {
+  const n = await staffModel.count('kycSubmitted');
+  const rows = await staffModel.submittedKyc();
+  return {
+    metrics: [metric('Анкеты на проверке', n, '/staff/kyc', 'check', n > 0)],
+    queue: {
       title: 'Анкеты на проверке',
       href: '/staff/kyc',
       empty: 'Новых анкет нет.',
@@ -48,35 +44,19 @@ export async function forUser(user) {
         meta: `подана ${formatDate(new Date(r.created_at))}`,
         href: `/staff/kyc/${r.id}`
       }))
-    });
-  }
-  if (can('cash.operate')) {
-    metrics.push({
-      label: 'Кассовых операций сегодня',
-      value: await staffModel.count('cashToday'),
-      href: '/staff/cash',
-      icon: 'cash'
-    });
-  }
-  if (can('account.freeze')) {
-    metrics.push({
-      label: 'Заблокированных счетов',
-      value: await staffModel.count('frozenAccounts'),
-      href: '/staff/accounts',
-      icon: 'lock'
-    });
-  }
-  if (can('loan.review')) {
-    const rows = await staffModel.loansToReview();
-    const n = await staffModel.count('loansToReview');
-    metrics.push({ label: 'Заявки на кредит', value: n, href: '/staff/loans', icon: 'percent', hot: n > 0 });
-    metrics.push({
-      label: 'Кредитов с просрочкой',
-      value: await staffModel.count('overdueLoans'),
-      href: '/admin/reports',
-      icon: 'hourglass'
-    });
-    queues.push({
+    }
+  };
+}
+
+async function loansBlock() {
+  const n = await staffModel.count('loansToReview');
+  const rows = await staffModel.loansToReview();
+  return {
+    metrics: [
+      metric('Заявки на кредит', n, '/staff/loans', 'percent', n > 0),
+      metric('Кредитов с просрочкой', await staffModel.count('overdueLoans'), '/admin/reports', 'hourglass')
+    ],
+    queue: {
       title: 'Заявки на кредит',
       href: '/staff/loans',
       empty: 'Заявок на рассмотрении нет.',
@@ -85,13 +65,16 @@ export async function forUser(user) {
         meta: `балл ${r.score}, сумма ${formatAmount(r.amount)} BYN`,
         href: `/staff/loans/${r.id}`
       }))
-    });
-  }
-  if (can('fraud.review')) {
-    const rows = await staffModel.openFraudCases();
-    const n = await staffModel.count('openFraudCases');
-    metrics.push({ label: 'Задержанные переводы', value: n, href: '/staff/fraud', icon: 'shield', hot: n > 0 });
-    queues.push({
+    }
+  };
+}
+
+async function fraudBlock() {
+  const n = await staffModel.count('openFraudCases');
+  const rows = await staffModel.openFraudCases();
+  return {
+    metrics: [metric('Задержанные переводы', n, '/staff/fraud', 'shield', n > 0)],
+    queue: {
       title: 'Задержанные переводы',
       href: '/staff/fraud',
       empty: 'Очередь пуста.',
@@ -100,48 +83,71 @@ export async function forUser(user) {
         meta: `риск ${r.score} баллов, ${formatAmount(r.amount_byn)} BYN`,
         href: `/staff/fraud/${r.id}`
       }))
-    });
+    }
+  };
+}
+
+/** Показатели администратора: пользователи и неудачные входы. */
+async function adminMetrics(can) {
+  const list = [];
+  if (can('users.manage')) {
+    list.push(metric('Пользователей', await staffModel.count('users'), '/admin/users', 'key'));
+    list.push(metric('Заблокировано', await staffModel.count('blockedUsers'), '/admin/users', 'lock'));
   }
+  if (can('audit.view')) {
+    list.push(
+      metric('Неудачных входов за сутки', await staffModel.count('failedLoginsDay'), '/admin/audit', 'journal')
+    );
+  }
+  return list;
+}
+
+/** «Состояние системы»: сверка проводок по валютам, клиринг, деньги банка, резервные копии, последние события. */
+async function systemState(can) {
+  const eod = can('eod.run');
+  const trial = eod ? await ledgerService.trialBalance(pool) : [];
+  const backups = can('backup.manage') ? await listBackups() : [];
+  return {
+    balanced: trial.every((t) => t.ok),
+    currencies: trial.map((t) => ({ currency: t.currency, ok: t.ok })),
+    clearingQueue: eod ? (await interbankService.clearingOverview()).queue.length : 0,
+    showTrial: eod,
+    liquidity: eod ? await liquidityService.overview(pool) : null,
+    lastBackup: backups[0] ? new Date(backups[0].createdAt).toISOString().slice(0, 16).replace('T', ' ') : null,
+    showBackup: can('backup.manage'),
+    events: can('audit.view') ? await staffModel.recentAuditEvents() : []
+  };
+}
+
+/**
+ * Главная сотрудника: показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
+ * @param {{permissions:string[]}} user
+ */
+export async function forUser(user) {
+  const can = (p) => user.permissions.includes(p);
+  const metrics = [];
+  const queues = [];
+  const add = ({ metrics: m, queue }) => {
+    metrics.push(...m);
+    queues.push(queue);
+  };
+
+  if (can('kyc.review')) add(await kycBlock());
+  if (can('cash.operate')) {
+    metrics.push(metric('Кассовых операций сегодня', await staffModel.count('cashToday'), '/staff/cash', 'cash'));
+  }
+  if (can('account.freeze')) {
+    metrics.push(metric('Заблокированных счетов', await staffModel.count('frozenAccounts'), '/staff/accounts', 'lock'));
+  }
+  if (can('loan.review')) add(await loansBlock());
+  if (can('fraud.review')) add(await fraudBlock());
 
   let admin = null;
-  if (can('users.manage') || can('audit.view') || can('eod.run') || can('backup.manage')) {
-    const trial = can('eod.run') ? await ledgerService.trialBalance(pool) : [];
-    const backups = can('backup.manage') ? await listBackups() : [];
-    const events = can('audit.view') ? await staffModel.recentAuditEvents() : [];
-    if (can('users.manage')) {
-      metrics.push({
-        label: 'Пользователей',
-        value: await staffModel.count('users'),
-        href: '/admin/users',
-        icon: 'key'
-      });
-      metrics.push({
-        label: 'Заблокировано',
-        value: await staffModel.count('blockedUsers'),
-        href: '/admin/users',
-        icon: 'lock'
-      });
-    }
-    if (can('audit.view')) {
-      metrics.push({
-        label: 'Неудачных входов за сутки',
-        value: await staffModel.count('failedLoginsDay'),
-        href: '/admin/audit',
-        icon: 'journal'
-      });
-    }
-    admin = {
-      balanced: trial.every((t) => t.ok),
-      currencies: trial.map((t) => ({ currency: t.currency, ok: t.ok })),
-      clearingQueue: can('eod.run') ? (await interbankService.clearingOverview()).queue.length : 0,
-      showTrial: can('eod.run'),
-      liquidity: can('eod.run') ? await liquidityService.overview(pool) : null,
-      lastBackup: backups[0] ? new Date(backups[0].createdAt).toISOString().slice(0, 16).replace('T', ' ') : null,
-      showBackup: can('backup.manage'),
-      events
-    };
+  if (['users.manage', 'audit.view', 'eod.run', 'backup.manage'].some(can)) {
+    admin = await systemState(can);
+    metrics.push(...(await adminMetrics(can)));
   }
-  // разделы роли из того же списка, что и верхнее меню, без самого рабочего места
+  // Разделы роли берём из того же списка, что и верхнее меню (без самого рабочего места).
   const sections = navFor(user)
     .filter((i) => SECTIONS[i.href])
     .map((i) => ({ ...i, icon: SECTIONS[i.href][0], hint: SECTIONS[i.href][1] }));

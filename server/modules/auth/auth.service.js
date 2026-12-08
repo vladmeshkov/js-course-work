@@ -9,33 +9,34 @@ import * as clientModel from '../clients/client.model.js';
 import * as auditService from '../audit/audit.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 
+// Регистрация, вход по паролю и завершение входа.
+// Пароли хранятся только как хэш bcrypt, паспорт и идентификационный номер - зашифрованными.
+
 const BCRYPT_ROUNDS = 12;
-// хэш для выравнивания времени ответа, когда логин не найден
+// Если логина нет, всё равно сравниваем пароль с этим хэшем: тогда по времени ответа не понять, есть ли такой логин.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
 
-/**
- * Заявка гостя на подключение: создаёт пользователя-клиента и анкету со статусом «подана».
- * Счёт откроется после проверки анкеты операционистом.
- * @param {Record<string, string>} form
- * @param {string} [ip]
- */
-export async function register(form, ip) {
-  const f = Object.fromEntries(
-    [
-      'lastName',
-      'firstName',
-      'patronymic',
-      'birthDate',
-      'phone',
-      'email',
-      'idNumber',
-      'passport',
-      'login',
-      'password',
-      'passwordRepeat'
-    ].map((k) => [k, text(form[k])])
-  );
-  const values = {
+const FORM_FIELDS = [
+  'lastName',
+  'firstName',
+  'patronymic',
+  'birthDate',
+  'phone',
+  'email',
+  'idNumber',
+  'passport',
+  'login',
+  'password',
+  'passwordRepeat'
+];
+
+const ID_TAKEN = { idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' };
+const LOGIN_TAKEN = { login: 'Этот логин уже занят' };
+
+/** Поля анкеты в едином виде: без лишних пробелов, логин строчными, документы прописными. */
+function readForm(form) {
+  const f = Object.fromEntries(FORM_FIELDS.map((k) => [k, text(form[k])]));
+  return {
     ...f,
     lastName: f.lastName.trim(),
     firstName: f.firstName.trim(),
@@ -46,6 +47,9 @@ export async function register(form, ip) {
     passport: f.passport.trim().toUpperCase(),
     phone: f.phone.replace(/[\s()-]/g, '')
   };
+}
+
+function checkForm(values) {
   const errors = check(values, {
     lastName: [rules.required, rules.personName, rules.maxLength(100)],
     firstName: [rules.required, rules.personName, rules.maxLength(100)],
@@ -60,18 +64,32 @@ export async function register(form, ip) {
   });
   if (values.password !== values.passwordRepeat) errors.passwordRepeat = 'Пароли не совпадают';
   if (Object.keys(errors).length) throw new ValidationError(errors);
+}
 
-  if (await userModel.findByLogin(values.login)) throw new ValidationError({ login: 'Этот логин уже занят' });
-  const idHash = lookupHash(values.idNumber);
-  if (await clientModel.existsByIdHash(idHash)) {
-    throw new ValidationError({ idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' });
-  }
+/** Логин, идентификационный номер и телефон не должны повторяться у разных клиентов. */
+async function ensureUnique(values, idHash) {
+  if (await userModel.findByLogin(values.login)) throw new ValidationError(LOGIN_TAKEN);
+  if (await clientModel.existsByIdHash(idHash)) throw new ValidationError(ID_TAKEN);
   if (await clientModel.existsByPhone(values.phone)) {
     throw new ValidationError({ phone: 'Этот номер телефона уже указан у другого клиента' });
   }
+}
+
+/**
+ * Заявка гостя на подключение: создаёт пользователя-клиента и анкету со статусом «подана».
+ * Счёт откроется после проверки анкеты операционистом.
+ * @param {Record<string, string>} form
+ * @param {string} [ip]
+ */
+export async function register(form, ip) {
+  const values = readForm(form);
+  checkForm(values);
+  const idHash = lookupHash(values.idNumber);
+  await ensureUnique(values, idHash);
 
   const passwordHash = await bcrypt.hash(values.password, BCRYPT_ROUNDS);
-  // проверки выше не защищают от двух одновременных анкет: окончательно решают уникальные индексы
+  // Две одинаковые анкеты могут прийти одновременно и обе пройти проверку выше.
+  // Окончательно решают уникальные индексы в базе: вторая анкета получит ту же понятную ошибку.
   return withTransaction(async (db) => {
     const userId = await userModel.create(db, { login: values.login, passwordHash, roleCode: 'client' });
     const clientId = await clientModel.create(db, {
@@ -90,13 +108,12 @@ export async function register(form, ip) {
     return { userId, clientId };
   }).catch((error) => {
     if (!isDuplicate(error)) throw error;
-    throw new ValidationError(
-      /id_number_hash/.test(error.sqlMessage)
-        ? { idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' }
-        : { login: 'Этот логин уже занят' }
-    );
+    throw new ValidationError(/id_number_hash/.test(error.sqlMessage) ? ID_TAKEN : LOGIN_TAKEN);
   });
 }
+
+/** Учётная запись временно заблокирована после серии неудачных входов. */
+const isLockedNow = (user) => Boolean(user.locked_until) && new Date(user.locked_until) > new Date();
 
 /**
  * Проверка логина и пароля с блокировкой после серии неудач.
@@ -108,16 +125,15 @@ export async function login(loginName, password, ip) {
   const name = text(loginName).trim().toLowerCase().slice(0, 64);
   const user = await userModel.findByLogin(name);
   if (!user) {
-    // сравнение с фиктивным хэшем выравнивает время ответа
     await bcrypt.compare(text(password), DUMMY_HASH);
-    // в журнал попадает только нормализованный и обрезанный логин (не пароль, введённый не в то поле)
+    // В журнал пишем только короткий логин: вдруг человек ввёл пароль не в то поле.
     await auditService.log({ action: 'auth.login', result: 'failure', ip, details: { login: name.slice(0, 32) } });
     throw generic;
   }
   const ok = await bcrypt.compare(text(password), (await userModel.findSecrets(user.id)).password_hash);
-  // во время временной блокировки ответ одинаковый при любом пароле: иначе по разнице 401 и 429
-  // перебор продолжался бы и под блокировкой
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
+  // Пока действует блокировка, ответ одинаковый при любом пароле.
+  // Иначе по разнице ответов (401 или 429) перебор паролей продолжался бы и под блокировкой.
+  if (isLockedNow(user)) {
     await auditService.log({ userId: user.id, action: 'auth.login', result: 'failure', ip, details: { locked: true } });
     throw new AppError('Слишком много неудачных попыток входа. Повторите позже', 429, 'locked');
   }
@@ -126,9 +142,9 @@ export async function login(loginName, password, ip) {
     await auditService.log({ userId: user.id, action: 'auth.login', result: 'failure', ip });
     throw generic;
   }
-  // о блокировке администратором узнаёт только тот, кто знает пароль
+  // Что учётную запись заблокировал администратор, сообщаем только тому, кто знает пароль.
   if (user.status === 'blocked') throw new AppError('Учётная запись заблокирована. Обратитесь в банк', 403, 'blocked');
-  // счётчик неудач сбрасывается только после полного входа (completeLogin), иначе второй фактор можно перебирать
+  // Счётчик неудач сбрасываем только после полного входа (completeLogin), иначе можно перебирать второй фактор.
   await auditService.log({ userId: user.id, action: 'auth.login', ip });
   return user;
 }
@@ -166,8 +182,7 @@ export const recordFailedLogin = (userId) =>
 /** Пользователь, если он не заблокирован и не исчерпал попытки входа, иначе null. */
 export async function findActiveUser(userId) {
   const user = await userModel.findById(userId);
-  if (!user || user.status === 'blocked' || (user.locked_until && new Date(user.locked_until) > new Date()))
-    return null;
+  if (!user || user.status === 'blocked' || isLockedNow(user)) return null;
   return user;
 }
 

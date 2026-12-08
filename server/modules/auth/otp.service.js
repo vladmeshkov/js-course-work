@@ -5,6 +5,9 @@ import { AppError, ValidationError } from '../../shared/errors.js';
 import * as otpModel from './otp.model.js';
 import * as mailService from '../notifications/mail.service.js';
 
+// Одноразовые коды подтверждения операций (перевод, межбанк, подписание кредита).
+// В базе лежит только хэш кода: даже с доступом к базе код не узнать.
+
 const TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 3;
 
@@ -58,22 +61,20 @@ export async function deliver(userId, code, label) {
  * @throws {AppError} если код неверный, просрочен или попытки исчерпаны
  */
 export async function verify(userId, purpose, code) {
-  // опечатка в формате (буквы, не та длина) не тратит попытку
-  if (!/^\d{6}$/.test(String(code ?? '').trim()))
-    throw new ValidationError({ code: 'Код состоит из 6 цифр' }, 'Код состоит из 6 цифр');
+  const typed = String(code ?? '').trim();
+  // Опечатка в формате (буквы, не та длина) попытку не тратит.
+  if (!/^\d{6}$/.test(typed)) throw new ValidationError({ code: 'Код состоит из 6 цифр' }, 'Код состоит из 6 цифр');
   const failure = await withTransaction(async (db) => {
     const row = await otpModel.lockActive(db, userId, purpose);
     if (!row) return new AppError('Код недействителен или истёк. Запросите новый', 400, 'otp_expired');
-    if (lookupHash(`${userId}:${purpose}:${String(code ?? '').trim()}`) !== row.code_hash) {
+    if (lookupHash(`${userId}:${purpose}:${typed}`) !== row.code_hash) {
       const attempts = row.attempts + 1;
-      // после последней попытки код гасится
-      await otpModel.registerAttempt(db, row.id, attempts, attempts >= MAX_ATTEMPTS);
       const left = MAX_ATTEMPTS - attempts;
-      return new AppError(
-        left > 0 ? `Неверный код. Осталось попыток: ${left}` : 'Неверный код. Попытки исчерпаны, запросите новый',
-        400,
-        'otp_wrong'
-      );
+      // После последней попытки код гасится.
+      await otpModel.registerAttempt(db, row.id, attempts, left <= 0);
+      const message =
+        left > 0 ? `Неверный код. Осталось попыток: ${left}` : 'Неверный код. Попытки исчерпаны, запросите новый';
+      return new AppError(message, 400, 'otp_wrong');
     }
     await otpModel.markUsed(db, row.id);
     return null;

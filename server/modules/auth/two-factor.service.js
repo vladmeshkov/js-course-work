@@ -11,12 +11,10 @@ import * as auditService from '../audit/audit.service.js';
 import { verifyPassword } from './auth.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 
-/*
- * Двухфакторная аутентификация (TOTP).
- * Включение: сервер выдаёт секрет и QR, пользователь вводит код из приложения, после этого 2FA включается
- * и выдаются 10 резервных кодов (хранятся только хэши, показываются один раз).
- * Вход: после пароля требуется код из приложения или резервный код. Секрет хранится зашифрованным (AES-256-GCM).
- */
+// Двухфакторная защита (TOTP, коды из приложения вроде Google Authenticator).
+// Включение: сервер выдаёт секрет и QR, пользователь вводит код из приложения - защита включается,
+// и он получает 10 резервных кодов. Мы храним только их хэши, поэтому показать коды можно лишь один раз.
+// Вход: после пароля нужен код из приложения или резервный код. Секрет в базе зашифрован (AES-256-GCM).
 
 const RECOVERY_COUNT = 10;
 
@@ -102,33 +100,40 @@ export async function confirmSetup(user, pending, password, code) {
   return codes;
 }
 
+/** Код из приложения. Один и тот же код дважды не принимается. */
+async function appCodeOk(userId, secrets, code) {
+  const lastStep = secrets.totp_last_step === null ? null : Number(secrets.totp_last_step);
+  const step = verify(decrypt(secrets.totp_secret_enc), code, { lastStep });
+  if (step === null) return null;
+  // Запись в базе с условием «шаг больше прошлого»: из двух одновременных входов с одним кодом пройдёт один.
+  return twoFactorModel.acceptStep(userId, step);
+}
+
+/** Резервный код: годится один раз, о его использовании пользователь получает уведомление. */
+async function recoveryCodeOk(userId, code) {
+  const clean = normalizeCode(code);
+  if (clean.length < 8) return false;
+  if (!(await twoFactorModel.useRecoveryCode(userId, lookupHash(clean)))) return false;
+  await auditService.log({ userId, action: '2fa.recovery_used', entity: 'user', entityId: userId });
+  await notificationService.notify(userId, {
+    type: 'security',
+    title: 'Вход по резервному коду',
+    body: 'Использован один из резервных кодов. Проверьте, что это были вы.',
+    link: '/security'
+  });
+  return true;
+}
+
 /**
  * Проверка второго фактора при входе: код из приложения или резервный код.
  * @returns {Promise<boolean>}
  */
 export async function verifyLogin(userId, code) {
-  const user = await userModel.findSecrets(userId);
-  if (!user?.totp_secret_enc) return false;
-  const step = verify(decrypt(user.totp_secret_enc), code, {
-    lastStep: user.totp_last_step === null ? null : Number(user.totp_last_step)
-  });
-  if (step !== null) {
-    // условие step > last защищает от гонки двух одновременных входов с одним кодом
-    return twoFactorModel.acceptStep(userId, step);
-  }
-  const hash = lookupHash(normalizeCode(code));
-  if (!hash || normalizeCode(code).length < 8) return false;
-  if (await twoFactorModel.useRecoveryCode(userId, hash)) {
-    await auditService.log({ userId, action: '2fa.recovery_used', entity: 'user', entityId: userId });
-    await notificationService.notify(userId, {
-      type: 'security',
-      title: 'Вход по резервному коду',
-      body: 'Использован один из резервных кодов. Проверьте, что это были вы.',
-      link: '/security'
-    });
-    return true;
-  }
-  return false;
+  const secrets = await userModel.findSecrets(userId);
+  if (!secrets?.totp_secret_enc) return false;
+  const byApp = await appCodeOk(userId, secrets, code);
+  if (byApp !== null) return byApp;
+  return recoveryCodeOk(userId, code);
 }
 
 export const recoveryLeft = (userId) => twoFactorModel.recoveryLeft(userId);

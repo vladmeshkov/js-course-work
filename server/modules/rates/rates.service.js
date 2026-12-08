@@ -5,6 +5,9 @@ import { FOREIGN as NAMES } from '../../shared/currencies.js';
 import * as ratesModel from './rates.model.js';
 import * as auditService from '../audit/audit.service.js';
 
+// Курсы валют: официальные курсы Нацбанка (api.nbrb.by) и курс банка = курс Нацбанка плюс-минус спред.
+// Клиент продаёт валюту банку дешевле официального курса, а покупает дороже - на этой разнице банк зарабатывает.
+
 const FOREIGN = Object.keys(NAMES);
 
 // Курсы по умолчанию, если API Нацбанка недоступен (учебные значения)
@@ -21,33 +24,29 @@ const FALLBACK = {
  * @returns {Promise<'nbrb' | 'fallback'>}
  */
 export async function refreshRates(fetchFn = fetch) {
-  let rates = null;
-  let source = 'fallback';
+  const official = await fetchNbrb(fetchFn);
+  const used = official ?? FALLBACK;
+  for (const currency of FOREIGN) await ratesModel.upsertRate(currency, used[currency]);
+  return official ? 'nbrb' : 'fallback';
+}
+
+/** Курсы наших валют с сайта Нацбанка или null, если сайт недоступен или прислал не все валюты. */
+async function fetchNbrb(fetchFn) {
   try {
     const response = await fetchFn('https://api.nbrb.by/exrates/rates?periodicity=0', {
       signal: AbortSignal.timeout(5000)
     });
-    if (response.ok) {
-      const list = await response.json();
-      const found = {};
-      for (const item of list) {
-        if (FOREIGN.includes(item.Cur_Abbreviation)) {
-          found[item.Cur_Abbreviation] = { rate: item.Cur_OfficialRate, scale: item.Cur_Scale };
-        }
-      }
-      if (FOREIGN.every((c) => found[c])) {
-        rates = found;
-        source = 'nbrb';
+    if (!response.ok) return null;
+    const found = {};
+    for (const item of await response.json()) {
+      if (FOREIGN.includes(item.Cur_Abbreviation)) {
+        found[item.Cur_Abbreviation] = { rate: item.Cur_OfficialRate, scale: item.Cur_Scale };
       }
     }
+    return FOREIGN.every((c) => found[c]) ? found : null;
   } catch {
-    // сеть недоступна: используем запасные значения
+    return null; // нет сети - возьмём запасные значения
   }
-  const used = rates ?? FALLBACK;
-  for (const currency of FOREIGN) {
-    await ratesModel.upsertRate(currency, used[currency]);
-  }
-  return source;
 }
 
 /**
@@ -143,28 +142,27 @@ export async function updateSpreads(userId, values) {
   const errors = {};
   const parsed = [];
   for (const [currency, v] of Object.entries(values)) {
-    const buy = Number(String(v.buy).replace(',', '.'));
-    const sell = Number(String(v.sell).replace(',', '.'));
-    if (Number.isNaN(buy) || buy < 0 || buy > 20) errors[`${currency}_buy`] = 'От 0 до 20 %';
-    if (Number.isNaN(sell) || sell < 0 || sell > 20) errors[`${currency}_sell`] = 'От 0 до 20 %';
+    const buy = parsePercent(v.buy);
+    const sell = parsePercent(v.sell);
+    if (buy === null) errors[`${currency}_buy`] = 'От 0 до 20 %';
+    if (sell === null) errors[`${currency}_sell`] = 'От 0 до 20 %';
     parsed.push({ currency, buy, sell });
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
   await withTransaction(async (db) => {
     for (const p of parsed) {
-      if (await ratesModel.updateSpread(db, p))
-        await auditService.log(
-          {
-            userId,
-            action: 'rates.spread',
-            entity: 'currency',
-            entityId: p.currency,
-            details: { buy: p.buy, sell: p.sell }
-          },
-          db
-        );
+      const changed = await ratesModel.updateSpread(db, p);
+      if (!changed) continue;
+      const details = { buy: p.buy, sell: p.sell };
+      await auditService.log({ userId, action: 'rates.spread', entity: 'currency', entityId: p.currency, details }, db);
     }
   });
+}
+
+/** Спред в процентах: число от 0 до 20, запятая допускается. null - если введено что-то другое. */
+function parsePercent(value) {
+  const n = Number(String(value).replace(',', '.'));
+  return Number.isNaN(n) || n < 0 || n > 20 ? null : n;
 }
 
 /** Обновление курсов по команде сотрудника, с записью в журнал аудита. */

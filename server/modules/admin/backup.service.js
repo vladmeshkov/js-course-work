@@ -13,16 +13,30 @@ import * as auditService from '../audit/audit.service.js';
 
 const run = promisify(execFile);
 
-/*
- * Резервное копирование. Копия создаётся утилитой mysqldump (SQL-скрипт со схемой, триггерами и данными) и сразу шифруется AES-256-GCM
- * тем же ключом DATA_KEY, что и персональные данные: файл копии без ключа прочитать нельзя.
- * Формат файла: 12 байт IV, шифртекст, 16 байт тега аутентификации.
- * Восстановление выполняет клиент mysql: таблицы пересоздаются из копии.
- * Таблица сессий в копию не входит, после восстановления все сессии завершаются. Журнал аудита не теряется:
- * записи, сделанные после создания копии, переносятся в восстановленный журнал.
- */
+// Резервное копирование базы.
+// Копию делает утилита mysqldump (SQL-скрипт со схемой, триггерами и данными), и мы сразу шифруем её AES-256-GCM
+// тем же ключом DATA_KEY, что и персональные данные: без ключа файл копии бесполезен.
+// Файл копии: 12 байт IV, затем шифртекст, в конце 16 байт тега, по которому видно, что файл не испорчен.
+// Восстанавливает клиент mysql. Сессии в копию не входят, поэтому после восстановления все входят заново.
+// Журнал аудита не теряется: записи, сделанные после создания копии, переносятся в восстановленный журнал.
 
 const EXT = '.sql.enc';
+
+// Что попадает в дамп: всё, кроме сессий, в одной согласованной транзакции, вместе с триггерами и процедурами.
+const DUMP_OPTIONS = [
+  '--single-transaction',
+  '--routines',
+  '--triggers',
+  '--no-tablespaces',
+  '--set-gtid-purged=OFF',
+  '--default-character-set=utf8mb4'
+];
+
+/** Понятная ошибка, когда утилиты MySQL нет на компьютере. */
+const missingTool = (name) =>
+  new BusinessError(
+    `Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`
+  );
 
 function tool(name) {
   const bin = config.backup.mysqlBinDir;
@@ -45,16 +59,9 @@ async function runTool(name, args, env) {
   try {
     await run(tool(name), args, { env, maxBuffer: 1024 * 1024 * 20 });
   } catch (error) {
-    if (error.code === 'ENOENT') {
-      throw new BusinessError(
-        `Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`
-      );
-    }
-    throw new BusinessError(
-      `Ошибка ${name}: ${String(error.stderr || error.message)
-        .trim()
-        .slice(0, 300)}`
-    );
+    if (error.code === 'ENOENT') throw missingTool(name);
+    const reason = String(error.stderr || error.message).trim();
+    throw new BusinessError(`Ошибка ${name}: ${reason.slice(0, 300)}`);
   }
 }
 
@@ -66,22 +73,16 @@ function runSqlFile(args, env, file) {
     child.stderr.on('data', (chunk) => {
       stderr += chunk;
     });
-    child.on('error', (error) =>
-      reject(
-        error.code === 'ENOENT'
-          ? new BusinessError(
-              'Не найдена программа mysql. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env'
-            )
-          : error
-      )
-    );
-    child.on('close', (code) =>
-      code === 0 ? resolve() : reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`))
-    );
+    child.on('error', (error) => reject(error.code === 'ENOENT' ? missingTool('mysql') : error));
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`));
+    });
     fs.createReadStream(file).pipe(child.stdin);
   });
 }
 
+/** Шифрует файл потоком, чтобы большой дамп не читать в память целиком. */
 async function encryptFile(source, target) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', config.dataKey, iv);
@@ -92,6 +93,7 @@ async function encryptFile(source, target) {
   await new Promise((resolve, reject) => out.end((e) => (e ? reject(e) : resolve())));
 }
 
+/** Расшифровывает копию. Если ключ другой или файл испорчен, тег не сойдётся и будет понятная ошибка. */
 async function decryptFile(source, target) {
   const { size } = await stat(source);
   if (size < 28) throw new BusinessError('Файл копии повреждён');
@@ -125,7 +127,7 @@ async function privateTempFile() {
 /** Создаёт зашифрованную копию базы данных. @returns {Promise<{name:string, size:number}>} */
 export async function createBackup(userId = null) {
   await mkdir(dir(), { recursive: true });
-  // с миллисекундами: две копии подряд (кнопка и расписание) не перезапишут друг друга
+  // Имя с миллисекундами: две копии подряд (кнопка и расписание) не перезапишут друг друга.
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 23);
   const name = `talerbank-${stamp}${EXT}`;
   const tmp = await privateTempFile();
@@ -133,19 +135,7 @@ export async function createBackup(userId = null) {
   try {
     await runTool(
       'mysqldump',
-      [
-        ...args,
-        `--ignore-table=${database}.sessions`,
-        '--single-transaction',
-        '--routines',
-        '--triggers',
-        '--no-tablespaces',
-        '--set-gtid-purged=OFF',
-        '--default-character-set=utf8mb4',
-        '--result-file',
-        tmp,
-        database
-      ],
+      [...args, `--ignore-table=${database}.sessions`, ...DUMP_OPTIONS, '--result-file', tmp, database],
       env
     );
     await encryptFile(tmp, path.join(dir(), name));
@@ -180,6 +170,7 @@ async function pruneBackups() {
   for (const old of all.slice(config.backup.keep)) await rm(path.join(dir(), old.name), { force: true });
 }
 
+/** Имя файла только нашего вида: так через имя нельзя добраться до чужих файлов (../ и т. п.). */
 function safeName(name) {
   if (!/^talerbank-[\dT-]+\.sql\.enc$/.test(String(name))) throw new AppError('Некорректное имя копии', 400);
   return name;
@@ -191,7 +182,7 @@ export async function restoreBackup(userId, name) {
   if (!(await stat(file).catch(() => null))) throw new NotFoundError('Копия не найдена');
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
-  // журнал аудита неизменяем: перед восстановлением он сохраняется, потом новые записи возвращаются
+  // Журнал аудита менять нельзя: сохраняем его до восстановления, а потом возвращаем записи, которых нет в копии.
   await backupModel.keepAuditLog();
   try {
     await decryptFile(file, tmp);
@@ -201,7 +192,7 @@ export async function restoreBackup(userId, name) {
     await rm(tmp, { force: true });
     await backupModel.dropAuditLogCopy();
   }
-  // состояние учётных записей вернулось к копии: все сессии завершаются, войти нужно заново
+  // Учётные записи теперь такие, как в копии: завершаем все сессии, пусть все войдут заново.
   await backupModel.deleteSessions();
   await auditService.log({ userId, action: 'backup.restore', entity: 'backup', entityId: name });
 }

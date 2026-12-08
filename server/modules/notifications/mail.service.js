@@ -4,12 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { AppError, BusinessError } from '../../shared/errors.js';
 import * as mailModel from './mail.model.js';
 
-/*
- * Почта вместо SMS. Если в .env задан SMTP_HOST, коды подтверждения уходят письмом на адрес клиента,
- * а уведомления дублируются на почту через очередь mail_outbox: письмо ставится в очередь в той же транзакции,
- * что и событие, поэтому не уйдёт, если операция откатилась. Отправляет очередь функция processOutbox.
- * Без SMTP_HOST код показывается на странице (учебный режим), письма не отправляются. С SMTP_HOST код только в письме.
- */
+// Почта вместо SMS.
+// Если в .env задан SMTP_HOST, коды подтверждения уходят письмом сразу, а уведомления - через очередь mail_outbox.
+// Письмо попадает в очередь в той же транзакции, что и само событие: откатилась операция - не уйдёт и письмо.
+// Без SMTP_HOST работает учебный режим: код показывается прямо на странице, письма не отправляются.
 
 const MAX_ATTEMPTS = 5;
 /** Пауза перед повтором после 1-й, 2-й, ... неудачной попытки, минуты: сбой SMTP не забивает очередь. */
@@ -50,10 +48,8 @@ const escapeHtml = (s) =>
 
 const EMBLEM = fileURLToPath(new URL('../../../client/img/emblem.png', import.meta.url));
 
-/*
- * Письмо: таблицы и встроенные стили - почтовые программы не понимают внешних таблиц стилей.
- * Эмблема вложена в письмо (cid), поэтому видна и без загрузки картинок из интернета.
- */
+// Вёрстка письма таблицами и встроенными стилями: почтовые программы не понимают внешних таблиц стилей.
+// Эмблема вложена в само письмо (cid), поэтому видна, даже если картинки из интернета отключены.
 function letter({ title, text, code }) {
   const codeBlock = code
     ? `<tr><td style="padding:8px 32px 24px"><div style="background:#FDF1EA;border-radius:14px;padding:18px;text-align:center;font-size:34px;font-weight:700;letter-spacing:10px;color:#151A21">${escapeHtml(code)}</div></td></tr>`
@@ -105,19 +101,22 @@ export const emailOf = (userId, db) => mailModel.emailOf(userId, {}, db);
  * @returns {Promise<string | null>} замаскированный адрес или null, если письмо не отправлено
  */
 export async function sendCode(userId, code, label, { required = false } = {}) {
-  if (!enabled()) {
-    if (required) throw new AppError('Отправка кодов временно недоступна. Обратитесь в банк.', 503, 'mail_disabled');
+  // Без обязательной почты (учебный режим) молча возвращаем null: код покажет страница.
+  const fail = (error) => {
+    if (required) throw error;
     return null;
+  };
+  if (!enabled()) {
+    return fail(new AppError('Отправка кодов временно недоступна. Обратитесь в банк.', 503, 'mail_disabled'));
   }
   const email = await emailOf(userId);
   if (!email) {
-    if (required) {
-      throw new BusinessError(
+    return fail(
+      new BusinessError(
         'Код подтверждения приходит на электронную почту. Укажите адрес в личном кабинете и повторите операцию.',
         'no_email'
-      );
-    }
-    return null;
+      )
+    );
   }
   try {
     await deliver({
@@ -129,9 +128,7 @@ export async function sendCode(userId, code, label, { required = false } = {}) {
     return maskEmail(email);
   } catch (error) {
     console.error('Не удалось отправить код на почту:', error.message);
-    if (required)
-      throw new AppError('Не удалось отправить письмо с кодом. Повторите через минуту.', 502, 'mail_failed');
-    return null;
+    return fail(new AppError('Не удалось отправить письмо с кодом. Повторите через минуту.', 502, 'mail_failed'));
   }
 }
 
@@ -142,12 +139,12 @@ export async function enqueue(userId, { title, body }, db = { query }) {
   if (to) await mailModel.enqueue(db, { userId, to, subject: title, body: body || title });
 }
 
-/** Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой, после пяти попыток письмо помечается как неотправленное. */
+// Идёт ли сейчас рассылка: медленный SMTP не должен получить одни и те же письма от двух запусков таймера.
 let processing = false;
 
+/** Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой, после пяти попыток письмо помечается как неотправленное. */
 export async function processOutbox(limit = 20) {
   if (!enabled()) return { sent: 0, failed: 0 };
-  // медленный SMTP: следующий запуск по таймеру не берёт те же письма, пока идёт предыдущий
   if (processing) return { sent: 0, failed: 0 };
   processing = true;
   try {

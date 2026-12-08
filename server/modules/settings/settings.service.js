@@ -101,6 +101,21 @@ export async function list() {
 }
 
 /**
+ * Введённое значение настройки -> строка для базы. Суммы хранятся в копейках, числа - как есть.
+ * @returns {{stored?: string, error?: string}}
+ */
+function parseSetting(meta, text) {
+  if (meta.money) {
+    const minor = parseAmount(text);
+    return minor === null ? { error: 'Введите сумму, например 1500,00' } : { stored: String(minor) };
+  }
+  const max = meta.max ?? 1e9;
+  const n = Number(text.replace(',', '.'));
+  if (!text || Number.isNaN(n) || n < 0 || n > max) return { error: `Число от 0 до ${max}` };
+  return { stored: String(n) };
+}
+
+/**
  * Сохраняет изменённые настройки.
  * @param {number} userId
  * @param {Record<string,string>} values ключ -> введённое значение
@@ -110,32 +125,20 @@ export async function update(userId, values) {
   const changes = [];
   for (const [key, meta] of Object.entries(META)) {
     if (!(key in values)) continue;
-    const text = String(values[key]).trim();
-    let stored;
-    if (meta.money) {
-      const minor = parseAmount(text);
-      if (minor === null) errors[key] = 'Введите сумму, например 1500,00';
-      else stored = String(minor);
-    } else {
-      const n = Number(text.replace(',', '.'));
-      if (!text || Number.isNaN(n) || n < 0 || n > (meta.max ?? 1e9)) errors[key] = `Число от 0 до ${meta.max ?? 1e9}`;
-      else stored = String(n);
-    }
-    if (stored !== undefined) changes.push({ key, stored });
+    const { stored, error } = parseSetting(meta, String(values[key]).trim());
+    if (error) errors[key] = error;
+    else changes.push({ key, stored });
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
     let changed = 0;
     for (const { key, stored } of changes) {
       const old = await settingsModel.lockValue(db, key);
-      if (old !== undefined && old !== stored) {
-        await settingsModel.set(key, stored, db);
-        await auditService.log(
-          { userId, action: 'settings.update', entity: 'setting', entityId: key, details: { from: old, to: stored } },
-          db
-        );
-        changed += 1;
-      }
+      if (old === undefined || old === stored) continue;
+      await settingsModel.set(key, stored, db);
+      const details = { from: old, to: stored };
+      await auditService.log({ userId, action: 'settings.update', entity: 'setting', entityId: key, details }, db);
+      changed += 1;
     }
     return changed;
   });
