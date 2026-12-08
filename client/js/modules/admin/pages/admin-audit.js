@@ -1,6 +1,7 @@
 import { api, query, ApiError } from '../../../lib/api.js';
 import { showAlert } from '../../../lib/ui.js';
 import { view } from '../../../lib/view.js';
+import { loadPager } from '../../../lib/pager.js';
 import { stamp, replaceUrl } from '../admin-ui.js';
 import { actionLabel, actionChoices, entityLabel } from '../../../lib/labels.js';
 
@@ -17,36 +18,9 @@ const objectLabel = (r) => {
   return `${entityLabel(r.entity)} ${id.length > 12 ? '…' + id.slice(-6) : `№ ${id}`}`;
 };
 
-/** Номера страниц для переключателя: первая, последняя и соседние с текущей, пропуски заменяет многоточие. */
-function pageItems(page, pages) {
-  const shown = [...new Set([1, page - 1, page, page + 1, pages])]
-    .filter((n) => n >= 1 && n <= pages)
-    .sort((a, b) => a - b);
-  const items = [];
-  shown.forEach((n, i) => {
-    if (i && n - shown[i - 1] > 1) items.push({ gap: true });
-    items.push({ page: n, current: n === page ? 'page' : null, label: `Страница ${n}` });
-  });
-  return items;
-}
-
-/** Переключатель страниц и подпись «Записи 51-100 из N»; при одной странице не показывается. */
-function pagerData({ page, pages, pageSize, total }) {
-  if (pages <= 1) return null;
-  const from = (page - 1) * pageSize + 1;
-  return {
-    range: `Записи ${from}-${Math.min(page * pageSize, total)} из ${total.toLocaleString('ru-RU')}`,
-    prev: page - 1,
-    next: page + 1,
-    first: page === 1,
-    last: page === pages,
-    items: pageItems(page, pages)
-  };
-}
-
 /** Строки журнала для шаблона table: строка раскрывается и показывает адрес и подробности. */
-const tableData = ({ rows, ...paging }) => ({
-  pager: pagerData(paging),
+const tableData = (pager, { rows, ...paging }) => ({
+  pager: pager(paging, { label: 'Страницы журнала' }),
   rows: rows.map((r) => ({
     id: r.id,
     rowId: `a${r.id}`,
@@ -63,7 +37,11 @@ const tableData = ({ rows, ...paging }) => ({
 });
 
 export default async function page({ query: params }) {
-  const [log, v] = await Promise.all([api.get('/admin/audit', params), view(import.meta.url, 'admin-audit.html')]);
+  const [log, v, pager] = await Promise.all([
+    api.get('/admin/audit', params),
+    view(import.meta.url, 'admin-audit.html'),
+    loadPager()
+  ]);
   return {
     title: 'Журнал аудита',
     body: v.render({
@@ -77,7 +55,7 @@ export default async function page({ query: params }) {
       periods: PERIODS.map(([d, name]) => ({ value: d, label: name, selected: log.filters.days === d })),
       success: log.filters.result === 'success',
       failure: log.filters.result === 'failure',
-      table: v.part('table', tableData(log))
+      table: v.part('table', tableData(pager, log))
     }),
     mount(root) {
       const form = root.querySelector('#audit-filter');
@@ -112,7 +90,7 @@ export default async function page({ query: params }) {
           );
           if (page > 1) filter.page = String(page);
           const result = await api.get('/admin/audit', filter);
-          target.replaceChildren(v.part('table', tableData(result)));
+          target.replaceChildren(v.part('table', tableData(pager, result)));
           root.querySelector('#audit-count').textContent = `Найдено записей: ${result.total.toLocaleString('ru-RU')}`;
           if (result.page > 1) filter.page = String(result.page);
           else delete filter.page;

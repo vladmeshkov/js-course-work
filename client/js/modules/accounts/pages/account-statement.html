@@ -48,21 +48,7 @@
     </div>
   </div>
   <div class="talon-wide__cut"></div>
-  <div class="stmt__days">
-    <template data-each="days">
-      <div>
-        <div class="stmt__day" data-text="date"></div>
-        <template data-each="rows">
-          <div class="stmt__row">
-            <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
-            <span class="stmt__what"><b data-text="description"></b><small data-text="balance"></small></span>
-            <span data-attr="class:amountClass" data-text="amount"></span>
-          </div>
-        </template>
-      </div>
-    </template>
-    <template data-unless="days.length"><div class="stmt__empty">За выбранный период операций нет. Выберите другой месяц.</div></template>
-  </div>
+  <div class="stmt__days" id="stmt-ops"><template data-slot="ops"></template></div>
   <div class="talon-wide__cut"></div>
   <div class="talon-wide__bottom">
     <div class="talon-wide__facts">
@@ -73,3 +59,21 @@
     <div class="actions"><a class="btn btn--lg btn--ghost" data-attr="href:xlsxHref">Excel</a><a class="btn btn--lg" data-attr="href:pdfHref">Скачать PDF</a></div>
   </div>
 </section>
+
+<!-- операции одной страницы по дням и переключатель страниц: при переключении перерисовывается только эта часть -->
+<template id="ops">
+  <template data-each="days">
+    <div>
+      <div class="stmt__day" data-text="date"></div>
+      <template data-each="rows">
+        <div class="stmt__row">
+          <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
+          <span class="stmt__what"><b data-text="description"></b><small data-text="balance"></small></span>
+          <span data-attr="class:amountClass" data-text="amount"></span>
+        </div>
+      </template>
+    </div>
+  </template>
+  <template data-unless="days.length"><div class="stmt__empty">За выбранный период операций нет. Выберите другой месяц.</div></template>
+  <template data-slot="pager"></template>
+</template>

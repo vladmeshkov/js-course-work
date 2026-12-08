@@ -62,13 +62,15 @@ export async function insertPayment(db, p) {
   return (await db.query('SELECT * FROM payments WHERE id = ?', [insertId])).rows[0];
 }
 
-export async function recent(clientId, limit = 10) {
+/** Платежи клиента, новые первыми: страница limit записей с offset и общее число. */
+export async function recent(clientId, { limit = 10, offset = 0 } = {}) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name FROM payments pay JOIN payment_providers pr ON pr.id = pay.provider_id
-     WHERE pay.client_id = ? ORDER BY pay.id DESC LIMIT ?`,
-    [clientId, limit]
+     WHERE pay.client_id = ? ORDER BY pay.id DESC LIMIT ? OFFSET ?`,
+    [clientId, limit, offset]
   );
-  return rows;
+  const { rows: count } = await query('SELECT COUNT(*) AS total FROM payments WHERE client_id = ?', [clientId]);
+  return { rows, total: Number(count[0].total) };
 }
 
 /** Прошлые платежи клиента одному получателю (для правой колонки формы оплаты). */

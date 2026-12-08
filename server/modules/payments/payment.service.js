@@ -14,6 +14,7 @@ import { money } from '../../shared/money.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { idempotencyKey } from '../../shared/validate.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
+import { paged } from '../../shared/paging.js';
 
 /*
  * Оплата услуг по каталогу (по образцу ЕРИП): категория -> город -> поставщик -> реквизит и сумма.
@@ -156,13 +157,18 @@ export async function pay(userId, input) {
   });
 }
 
-export async function overview(userId) {
+/** Платежей (квитанций) на одной странице списка. */
+const RECEIPTS_PAGE = 10;
+
+/** Шаблоны, автоплатежи и страница платежей с квитанциями. */
+export async function overview(userId, page = 1) {
   const client = await clientModel.findByUserId(userId);
-  if (!client) return { templates: [], autopayments: [], recent: [] };
+  const empty = { rows: [], total: 0, page: 1, pages: 1, pageSize: RECEIPTS_PAGE };
+  if (!client) return { templates: [], autopayments: [], recent: empty };
   return {
     templates: await paymentModel.templates(client.id),
     autopayments: await paymentModel.autopayments(client.id),
-    recent: await paymentModel.recent(client.id)
+    recent: await paged(page, RECEIPTS_PAGE, (slice) => paymentModel.recent(client.id, slice))
   };
 }
 

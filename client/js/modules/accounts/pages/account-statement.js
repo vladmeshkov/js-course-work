@@ -1,6 +1,7 @@
 import { opIconOf } from '../../../lib/icons.js';
-import { api, ApiError } from '../../../lib/api.js';
+import { api, ApiError, query as queryString } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
+import { loadPager, slicePage } from '../../../lib/pager.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 
 /** Дата «ГГГГ-ММ-ДД» из года, месяца (с нуля) и дня; переполнение месяца и дня Date.UTC переносит сам. */
@@ -21,10 +22,37 @@ function presets(today) {
   ];
 }
 
+/** Операций на странице выписки (итоги и файлы PDF и Excel - за весь период). */
+const PAGE_SIZE = 50;
+
+/** Операции одной страницы, сгруппированные по дням. */
+function daysOf(ops) {
+  const groups = [];
+  for (const o of ops) {
+    const d = String(o.date).slice(0, 10);
+    let g = groups[groups.length - 1];
+    if (!g || g.d !== d) {
+      g = { d, rows: [] };
+      groups.push(g);
+    }
+    g.rows.push(o);
+  }
+  return groups.map((g) => ({
+    date: dmy(g.d),
+    rows: g.rows.map((o) => ({
+      op: opIconOf(o.type, o.description, o.amount > 0),
+      description: o.description,
+      balance: `Остаток ${formatAmount(o.balance)}`,
+      amountClass: `stmt__amt${o.amount > 0 ? ' text-good' : ''}`,
+      amount: `${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}`
+    }))
+  }));
+}
+
 /** Выписка по счёту: фильтры (счёт, период, вид операций) и талон с операциями по дням. */
 export default async function page({ params, query, navigate }) {
   const path = `/accounts/${params.id}/statement`;
-  const v = await view(import.meta.url, 'account-statement.html');
+  const [v, pager] = await Promise.all([view(import.meta.url, 'account-statement.html'), loadPager()]);
   let data;
   let errors = {};
   let kind = ['in', 'out'].includes(query.kind) ? query.kind : '';
@@ -45,16 +73,17 @@ export default async function page({ params, query, navigate }) {
   const inFrom = failed && query.from ? query.from : statement.from;
   const inTo = failed && query.to ? query.to : statement.to;
   const shownOps = statement.operations.filter((o) => !kind || (kind === 'in' ? o.amount > 0 : o.amount < 0));
-  const groups = [];
-  for (const o of shownOps) {
-    const d = String(o.date).slice(0, 10);
-    let g = groups[groups.length - 1];
-    if (!g || g.d !== d) {
-      g = { d, rows: [] };
-      groups.push(g);
-    }
-    g.rows.push(o);
-  }
+  const opsPart = (page) => {
+    const { rows, ...paging } = slicePage(shownOps, page, PAGE_SIZE);
+    return {
+      page: paging.page,
+      node: v.part('ops', {
+        days: daysOf(rows),
+        pager: pager(paging, { label: 'Страницы выписки', noun: 'Операции' })
+      })
+    };
+  };
+  const first = opsPart(query.page);
   const period = `from=${statement.from}&to=${statement.to}`;
   return {
     title: 'Выписка по счёту',
@@ -89,16 +118,7 @@ export default async function page({ params, query, navigate }) {
       subtitle: `${formatIban(acc.iban)}, ${dmy(statement.from)} – ${dmy(statement.to)}`,
       opening: formatAmount(statement.opening),
       closing: `${formatAmount(statement.closing)} ${acc.currency}`,
-      days: groups.map((g) => ({
-        date: dmy(g.d),
-        rows: g.rows.map((o) => ({
-          op: opIconOf(o.type, o.description, o.amount > 0),
-          description: o.description,
-          balance: `Остаток ${formatAmount(o.balance)}`,
-          amountClass: `stmt__amt${o.amount > 0 ? ' text-good' : ''}`,
-          amount: `${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}`
-        }))
-      })),
+      ops: first.node,
       credit: formatAmount(statement.credit),
       debit: formatAmount(statement.debit),
       countLabel: kind ? 'Показано операций' : 'Операций',
@@ -107,6 +127,19 @@ export default async function page({ params, query, navigate }) {
       pdfHref: `/api${base}.pdf?${period}`
     }),
     mount(root) {
+      // страницы операций: выписка уже загружена целиком, перерисовывается только список, номер страницы в адресе
+      const keep = failed ? {} : { from: query.from, to: query.to, kind };
+      const pageUrl = (page) => base + queryString({ ...keep, page: page > 1 ? page : '' });
+      if (String(first.page) !== String(query.page ?? 1)) history.replaceState(null, '', pageUrl(first.page));
+      const ops = root.querySelector('#stmt-ops');
+      ops.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-page]');
+        if (!button || button.disabled) return;
+        const next = opsPart(button.dataset.page);
+        ops.replaceChildren(next.node);
+        history.replaceState(null, '', pageUrl(next.page));
+        ops.scrollIntoView({ block: 'start' });
+      });
       // свои даты: переход на ту же страницу с новым периодом (вид операций сохраняется)
       root.querySelector('#stmt-form').addEventListener('submit', (event) => {
         event.preventDefault();

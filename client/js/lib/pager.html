@@ -1,0 +1,14 @@
+<!-- переключатель страниц списка: подпись «Записи 51-100 из N», стрелки, номера и многоточие -->
+<template id="pager">
+  <nav class="pager" data-attr="aria-label:label">
+    <span class="muted small" data-text="range"></span>
+    <div class="pager__pages">
+      <button class="chip" type="button" data-attr="data-page:prev; disabled:first" aria-label="Предыдущая страница">‹</button>
+      <template data-each="items">
+        <template data-if="gap"><span class="pager__gap" aria-hidden="true">…</span></template>
+        <template data-unless="gap"><button class="chip" type="button" data-attr="data-page:page; aria-current:current; aria-label:label" data-text="page"></button></template>
+      </template>
+      <button class="chip" type="button" data-attr="data-page:next; disabled:last" aria-label="Следующая страница">›</button>
+    </div>
+  </nav>
+</template>

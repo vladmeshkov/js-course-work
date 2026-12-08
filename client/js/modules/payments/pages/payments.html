@@ -28,12 +28,16 @@
     </template>
   </section>
 </template>
-<template data-if="recent.length">
-  <section class="tile">
-    <h2 class="mb10">Последние платежи</h2>
-    <template data-each="recent">
-      <a class="account" data-attr="href:href"><div><div class="account__title" data-text="name"></div><div class="account__iban" data-text="meta"></div></div>
-        <div class="amount"><template data-slot="sum"></template> <small>BYN</small></div></a>
-    </template>
-  </section>
+<template data-if="receiptsShown">
+  <section class="tile" id="receipts"><template data-slot="receipts"></template></section>
+</template>
+
+<!-- платежи с квитанциями: страница списка, при переключении страниц перерисовывается только эта часть -->
+<template id="receipts">
+  <h2 class="mb10">Последние платежи</h2>
+  <template data-each="rows">
+    <a class="account" data-attr="href:href"><div><div class="account__title" data-text="name"></div><div class="account__iban" data-text="meta"></div></div>
+      <div class="amount"><template data-slot="sum"></template> <small>BYN</small></div></a>
+  </template>
+  <template data-slot="pager"></template>
 </template>

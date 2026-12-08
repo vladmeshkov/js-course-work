@@ -1,4 +1,5 @@
 import * as auditModel from './audit.model.js';
+import { paged } from '../../shared/paging.js';
 
 /**
  * Записывает событие в журнал аудита. Можно передать клиент транзакции, чтобы запись
@@ -21,18 +22,7 @@ export function recentForUser(userId, actions, limit) {
 /** Записей журнала на одной странице. */
 export const PAGE_SIZE = 50;
 
-/**
- * Журнал с фильтрами по страницам (рабочее место администратора). Номер страницы за последней
- * приводится к последней, чтобы после смены фильтров не получить пустую страницу.
- * @returns {Promise<{rows:object[], total:number, page:number, pages:number, pageSize:number}>}
- */
-export async function search(filters, page = 1) {
-  let current = Math.max(1, Math.trunc(Number(page)) || 1);
-  let found = await auditModel.search(filters, { limit: PAGE_SIZE, offset: (current - 1) * PAGE_SIZE });
-  const pages = Math.max(1, Math.ceil(found.total / PAGE_SIZE));
-  if (current > pages) {
-    current = pages;
-    found = await auditModel.search(filters, { limit: PAGE_SIZE, offset: (current - 1) * PAGE_SIZE });
-  }
-  return { rows: found.rows, total: found.total, page: current, pages, pageSize: PAGE_SIZE };
+/** Журнал с фильтрами по страницам (рабочее место администратора). */
+export function search(filters, page = 1) {
+  return paged(page, PAGE_SIZE, (slice) => auditModel.search(filters, slice));
 }

@@ -7,7 +7,7 @@ import * as paymentService from './payment.service.js';
 
 /** Платежи и переводы: шаблоны, автоплатежи, последние платежи. */
 export async function hub(req, res) {
-  res.json(await paymentService.overview(req.user.id));
+  res.json(await paymentService.overview(req.user.id, req.query.page));
 }
 
 /** Каталог: категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи. */

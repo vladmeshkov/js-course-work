@@ -1,13 +1,27 @@
-import { api, ApiError } from '../../../lib/api.js';
+import { api, ApiError, query as queryString } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
+import { loadPager } from '../../../lib/pager.js';
 import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
 
-export default async function page({ navigate, refreshSession }) {
-  const [{ templates, autopayments, recent }, v] = await Promise.all([
-    api.get('/payments'),
-    view(import.meta.url, 'payments.html')
+/** Строки платежей со ссылками на квитанции и переключатель страниц. */
+const receiptsData = (pager, { rows, ...paging }) => ({
+  rows: rows.map((p) => ({
+    href: `/payments/${p.id}/receipt`,
+    name: p.provider_name,
+    meta: `${dmy(p.bank_date)}, ${p.requisite}${p.source === 'autopay' ? ', автоплатёж' : ''}`,
+    sum: `−${formatAmount(p.amount + p.fee)}`
+  })),
+  pager: pager(paging, { label: 'Страницы платежей', noun: 'Платежи' })
+});
+
+export default async function page({ query, navigate, refreshSession }) {
+  const [{ templates, autopayments, recent }, v, pager] = await Promise.all([
+    api.get('/payments', { page: query.page }),
+    view(import.meta.url, 'payments.html'),
+    loadPager()
   ]);
+  const receiptsPart = (data) => v.part('receipts', receiptsData(pager, data));
   return {
     title: 'Платежи и переводы',
     body: v.render({
@@ -27,14 +41,31 @@ export default async function page({ navigate, refreshSession }) {
           confirm: `Удалить шаблон «${t.name}»?`
         };
       }),
-      recent: recent.map((p) => ({
-        href: `/payments/${p.id}/receipt`,
-        name: p.provider_name,
-        meta: `${dmy(p.bank_date)}, ${p.requisite}${p.source === 'autopay' ? ', автоплатёж' : ''}`,
-        sum: `−${formatAmount(p.amount + p.fee)}`
-      }))
+      receiptsShown: recent.total > 0,
+      receipts: receiptsPart(recent)
     }),
     mount(root) {
+      // страницы квитанций: перерисовывается только список, номер страницы попадает в адрес
+      const receipts = root.querySelector('#receipts');
+      receipts?.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-page]');
+        if (!button || button.disabled) return;
+        button.classList.add('is-loading');
+        try {
+          const data = await api.get('/payments', { page: button.dataset.page });
+          receipts.replaceChildren(receiptsPart(data.recent));
+          history.replaceState(
+            null,
+            '',
+            '/payments' + queryString({ page: data.recent.page > 1 ? data.recent.page : '' })
+          );
+          receipts.scrollIntoView({ block: 'start' });
+        } catch (error) {
+          if (!(error instanceof ApiError)) throw error;
+          button.classList.remove('is-loading');
+          showAlert(root, 'error', error.message);
+        }
+      });
       // действие с последующим обновлением страницы; ошибка показывается сообщением вверху
       const act = async (button, request, type) => {
         if (button) button.disabled = true;
