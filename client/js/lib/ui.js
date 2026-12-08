@@ -1,30 +1,6 @@
-// Общие помощники интерфейса: формы, сообщения, хлебные крошки.
-import { html } from './html.js';
+// Общие помощники интерфейса: формы и сообщения.
 import { ApiError } from './api.js';
 import * as motion from './motion.js';
-
-/** Место под сообщение об ошибке поля: заполняется bindForm по ответу сервера. */
-export function errorSlot(name) {
-  return html`<span class="field__error" data-error="${name}" hidden></span>`;
-}
-
-/** Общее сообщение об ошибке формы (ошибки без привязки к полю). */
-export function formError() {
-  return html`<div class="alert alert--error" role="alert" data-form-error hidden></div>`;
-}
-
-/** Пустое состояние: объёмный значок и короткий текст вместо пустого списка. */
-export function emptyState(icon, text) {
-  return html`<div class="empty"><img class="empty__img" src="/img/3d/${icon}.webp" alt="" width="120" height="120" loading="lazy"><p class="empty__text">${text}</p></div>`;
-}
-
-/** Хлебные крошки: crumbs([['Главная', '/cabinet'], ['Платежи', '/payments'], 'Перевод']). Последний элемент без ссылки. */
-export function crumbs(items) {
-  return html`<nav class="crumbs" aria-label="Навигационная цепочка">${items.map((item, i) => [
-    i ? html` &nbsp;›&nbsp; ` : '',
-    Array.isArray(item) ? html`<a href="${item[1]}">${item[0]}</a>` : item
-  ])}</nav>`;
-}
 
 /** Собирает значения полей формы: флажок даёт 'on' (если выбран), у переключателей берётся выбранное значение. */
 function formData(form) {

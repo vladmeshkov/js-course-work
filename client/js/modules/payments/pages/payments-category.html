@@ -1,0 +1,15 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/payments/catalog">Платежи</a> &nbsp;›&nbsp; <template data-slot="name"></template></nav>
+<section class="pay-banner">
+  <div><h1 data-text="name"></h1><div class="muted2" data-text="count"></div></div>
+  <img data-attr="src:img" alt="">
+</section>
+<section class="panel pay-found">
+  <template data-unless="providers.length"><div class="pay-empty">В этой категории пока нет организаций.</div></template>
+  <template data-each="providers">
+    <a class="pay-row pay-row--icon" data-attr="href:href">
+      <span class="pay-row__thumb"><img data-attr="src:img" alt=""></span>
+      <span class="pay-row__txt"><b data-text="name"></b><small data-text="meta"></small></span>
+      <span class="pay-row__go">→</span>
+    </a>
+  </template>
+</section>

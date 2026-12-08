@@ -1,0 +1,33 @@
+<h1>Входящие платежи</h1>
+<div class="with-aside">
+  <form class="tile form" id="incoming-form" novalidate>
+    <p class="muted m0">Регистрация платежа из другого банка: деньги зачисляются с корреспондентского счёта на счёт клиента.</p>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="field"><label for="bankCode">Банк отправителя</label>
+      <select id="bankCode" name="bankCode"><template data-each="banks"><option data-attr="value:code" data-text="name"></option></template></select><span class="field__error" data-error="bankCode" hidden></span></div>
+    <div class="field"><label for="name">Отправитель</label><input id="name" name="name"><span class="field__error" data-error="name" hidden></span></div>
+    <div class="field"><label for="iban">Счёт клиента ТалерБанка (IBAN)</label><input id="iban" name="iban" autocomplete="off"><span class="field__error" data-error="iban" hidden></span></div>
+    <div class="field"><label for="amount">Сумма, BYN</label><input id="amount" name="amount" inputmode="decimal"><span class="field__error" data-error="amount" hidden></span></div>
+    <div class="field"><label for="purpose">Назначение</label><input id="purpose" name="purpose"></div>
+    <div><button class="btn btn--lg" type="submit">Зачислить</button></div>
+  </form>
+
+  <aside class="aside-card">
+    <img class="aside-card__img" src="/img/3d/two-banks.webp" alt="" width="120" height="120">
+    <h2 class="aside-card__title">Входящий платёж</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#in"></use></svg></span>
+        <span><b>Зачисление</b>Деньги поступают с корреспондентского счёта на счёт клиента.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg></span>
+        <span><b>Счёт получателя</b>Проверьте IBAN клиента ТалерБанка и валюту BYN.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span>
+        <span><b>Учёт</b>Платёж виден в выписке клиента и в журнале аудита.</span>
+      </li>
+    </ul>
+  </aside>
+</div>

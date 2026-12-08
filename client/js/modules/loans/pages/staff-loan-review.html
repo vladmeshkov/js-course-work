@@ -1,0 +1,93 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/workplace">Рабочее место</a> &nbsp;›&nbsp; <a href="/staff/loans">Заявки на кредит</a> &nbsp;›&nbsp; <template data-slot="no"></template></nav>
+<section class="panel lr-hero">
+  <div class="lr-hero__who">
+    <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span>
+    <div>
+      <h1 class="lr-hero__name" data-text="fullName"></h1>
+      <div class="lr-hero__meta">
+        <span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#user"></use></svg><template data-slot="age"></template></span>
+        <span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg><template data-slot="created"></template></span>
+        <template data-if="open"><span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg><template data-slot="waiting"></template></span></template>
+      </div>
+      <span data-attr="class:statusCls" data-text="statusText"></span>
+    </div>
+  </div>
+  <div class="lr-hero__sum">
+    <small data-text="product"></small>
+    <b><template data-slot="amount"></template> <span>BYN</span></b>
+    <div class="lr-hero__terms"><span><b data-text="term"></b> мес.</span><span><b data-text="rate"></b> годовых</span><span><b data-text="firstPayment"></b> платёж</span></div>
+  </div>
+</section>
+<div class="lr-grid">
+  <div class="stack">
+    <section class="tile">
+      <div class="between"><h2>Оценка риска</h2><span class="muted2 small" data-text="method"></span></div>
+      <template data-if="regression">
+        <div class="meter">
+          <div class="meter__top"><span data-attr="class:valueCls" data-text="riskValue"></span><span data-attr="class:risk.cls"><i aria-hidden="true"></i><template data-slot="risk.label"></template></span></div>
+          <div class="meter__scale" role="img" data-attr="aria-label:meter.label">
+            <span class="meter__zone meter__zone--low" data-attr="data-w:meter.low"></span>
+            <span class="meter__zone meter__zone--mid" data-attr="data-w:meter.mid"></span>
+            <span class="meter__zone meter__zone--high"></span>
+            <span class="meter__mark" data-attr="data-left:meter.mark"></span>
+          </div>
+          <div class="meter__legend"><span data-text="meter.approve"></span><span data-text="meter.manual"></span><span>отказ</span></div>
+        </div>
+        <div class="factors">
+          <template data-each="factors">
+            <div class="factor">
+              <span class="factor__name"><b data-text="factor"></b><small data-text="text"></small></span>
+              <span class="factor__bar"><span class="factor__half"><template data-if="down"><span class="factor__fill factor__fill--down" data-attr="data-progress:width"></span></template></span><span class="factor__half"><template data-if="up"><span class="factor__fill factor__fill--up" data-attr="data-progress:width"></span></template></span></span>
+              <b data-attr="class:ptsCls" data-text="pts"></b>
+            </div>
+          </template>
+          <p class="muted2 small m0">Процентные пункты: насколько признак меняет вероятность дефолта относительно среднего заёмщика. Зелёный снижает риск, красный повышает.</p>
+        </div>
+      </template>
+      <template data-unless="regression">
+        <div class="meter"><div class="meter__top"><span data-attr="class:valueCls" data-text="riskValue"></span><span data-attr="class:risk.cls"><i aria-hidden="true"></i><template data-slot="risk.label"></template></span></div></div>
+        <dl class="lr-facts lr-facts--one"><template data-each="factors"><div><dt><template data-slot="factor"></template><small data-text="text"></small></dt><dd data-text="pts"></dd></div></template></dl>
+      </template>
+    </section>
+    <section class="tile">
+      <h2 class="mb10">Доходы и обязательства</h2>
+      <div class="dti">
+        <div class="dti__top"><span>Долговая нагрузка с новым платежом</span><b data-class="text-bad:dti.over" data-text="dti.text"></b></div>
+        <div class="dti__scale"><span class="dti__fill" data-class="dti__fill--hi:dti.high" data-attr="data-progress:dti.bar"></span><span class="dti__limit" data-attr="data-left:dti.limitAt"><small data-text="dti.limit"></small></span></div>
+      </div>
+      <dl class="lr-facts">
+        <div><dt>Доход в месяц</dt><dd data-text="income"></dd></div>
+        <div><dt>Платежи по другим кредитам, включая наш банк</dt><dd data-text="obligations"></dd></div>
+        <div><dt>Платёж по новому кредиту</dt><dd data-text="newPayment"></dd></div>
+        <div><dt>Остаётся после платежей</dt><dd data-class="text-bad:leftNeg" data-text="left"></dd></div>
+        <div><dt>Стаж на текущем месте</dt><dd data-text="experience"></dd></div>
+        <div><dt>Иждивенцы</dt><dd data-text="dependents"></dd></div>
+        <div><dt>График</dt><dd data-text="schedule"></dd></div>
+        <div><dt>Сумма к годовому доходу</dt><dd data-text="toIncome"></dd></div>
+      </dl>
+    </section>
+  </div>
+  <div class="stack lr-side">
+    <section class="tile">
+      <div class="between"><h2>История в банке</h2><span data-attr="class:history.cls" data-text="history.tag"></span></div>
+      <dl class="lr-facts lr-facts--one"><template data-each="history.rows"><div><dt data-text="name"></dt><dd data-text="value"></dd></div></template></dl>
+    </section>
+    <template data-if="open">
+      <form class="tile form lr-decide" id="decision-form" novalidate>
+        <h2>Решение</h2>
+        <div class="field"><label for="comment">Комментарий <span class="field__opt">обязателен при отказе</span></label><textarea id="comment" name="comment" rows="3" placeholder="Причина отказа или условия одобрения"></textarea><span class="field__error" data-error="comment" hidden></span></div>
+        <div class="reasons" aria-label="Частые причины отказа"><template data-each="reasons"><button class="chip chip--btn" type="button" data-attr="data-reason:item" data-text="item"></button></template></div>
+        <div class="alert alert--error" role="alert" data-form-error hidden></div>
+        <div class="actions actions--tight"><button class="btn btn--good" type="submit" data-decision="approve">Одобрить</button><button class="btn btn--bad" type="submit" data-decision="reject">Отказать</button></div>
+        <p class="muted2 small m0">Клиент получит уведомление. После одобрения он подписывает договор кодом, и деньги поступают на его счёт.</p>
+      </form>
+    </template>
+    <template data-unless="open">
+      <section data-attr="class:done.cls">
+        <span class="lr-done__ico"><svg class="ico" width="26" height="26" aria-hidden="true"><use data-attr="href:done.icon"></use></svg></span>
+        <div><h2 data-text="done.title"></h2>
+        <p class="m0 muted"><template data-slot="done.text"></template><template data-if="done.comment"><br><template data-slot="done.comment"></template></template></p></div>
+      </section>
+    </template>
+  </div>
+</div>

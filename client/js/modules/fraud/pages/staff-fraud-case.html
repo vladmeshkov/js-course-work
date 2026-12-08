@@ -1,0 +1,24 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/staff/fraud">Антифрод</a> &nbsp;›&nbsp; <template data-slot="title"></template></nav>
+<h1 data-text="title"></h1>
+<section class="tile">
+  <dl class="facts">
+    <div><dt>Вид перевода</dt><dd data-text="kind"></dd></div>
+    <div><dt>Клиент</dt><dd data-text="login"></dd></div>
+    <div><dt>Сумма</dt><dd data-text="amount"></dd></div>
+    <div><dt>Со счёта</dt><dd data-text="from"></dd></div>
+    <div><dt>На счёт</dt><dd data-text="to"></dd></div>
+    <div><dt>Назначение</dt><dd data-text="comment"></dd></div>
+    <div><dt>Балл риска</dt><dd data-text="score"></dd></div>
+  </dl>
+  <h2 class="mb10">Сработавшие правила</h2>
+  <template data-each="reasons"><div class="account"><div class="account__title" data-text="text"></div><b data-text="points"></b></div></template>
+</section>
+<template data-if="open">
+  <form class="tile form decision" id="decision-form" novalidate>
+    <h2>Решение</h2>
+    <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><input id="comment" name="comment"><span class="field__error" data-error="comment" hidden></span></div>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="actions"><button class="btn btn--good" type="submit" data-choice="approve" data-text="approveText"></button><button class="btn btn--bad" type="submit" data-choice="reject">Отклонить</button></div>
+  </form>
+</template>
+<template data-unless="open"><div class="alert alert--info" data-text="verdict"></div></template>

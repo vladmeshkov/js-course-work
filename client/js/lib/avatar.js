@@ -1,5 +1,5 @@
 // Аватар пользователя: инициалы на цветном круге, цвет выбирается по логину и не меняется между страницами.
-import { html } from './html.js';
+// В разметке: <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span>
 
 /** Номер оттенка 0-5 по логину. */
 export function avatarTone(login) {
@@ -14,8 +14,12 @@ export function initials(login, lastName, firstName) {
 }
 
 /**
+ * Классы и инициалы аватара.
  * @param {{login:string, lastName?:string, firstName?:string, size?:''|'sm'|'xl'}} p
  */
-export function avatar({ login, lastName = '', firstName = '', size = '' }) {
-  return html`<span class="avatar avatar--${avatarTone(login)}${size ? ` avatar--${size}` : ''}" aria-hidden="true">${initials(login, lastName, firstName)}</span>`;
+export function avatarOf({ login, lastName = '', firstName = '', size = '' }) {
+  return {
+    cls: `avatar avatar--${avatarTone(login)}${size ? ` avatar--${size}` : ''}`,
+    initials: initials(login, lastName, firstName)
+  };
 }

@@ -1,0 +1,49 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; Платежи</nav>
+<div class="pay-head">
+  <h1>Оплата услуг</h1>
+  <form class="pay-search" id="search-form" role="search">
+    <label for="find">Найти услугу</label>
+    <input id="find" name="q" data-attr="value:q" placeholder="Квартплата, МТС, налог" autocomplete="off">
+  </form>
+</div>
+<template data-if="q">
+  <section class="panel pay-found">
+    <template data-each="found"><a class="pay-row" data-attr="href:href"><span><b data-text="name"></b><small data-text="category"></small></span><span class="pay-row__go">→</span></a></template>
+    <template data-unless="found.length">
+      <div class="empty">
+        <img class="empty__img" src="/img/3d/magnifier.webp" alt="" width="120" height="120" loading="lazy">
+        <p class="empty__text">Такой услуги нет в каталоге. Попробуйте другое слово.</p>
+      </div>
+    </template>
+  </section>
+</template>
+<template data-unless="q">
+  <section class="cat-grid">
+    <template data-each="categories">
+      <a data-attr="class:cls; href:href">
+        <span class="cat-tile__name" data-text="name"></span>
+        <span class="cat-tile__hint" data-text="hint"></span>
+        <img data-attr="src:img" alt="" loading="lazy">
+      </a>
+    </template>
+  </section>
+  <section class="pay-two">
+    <div class="panel pay-two__pop">
+      <h2>Популярное</h2>
+      <div class="chips">
+        <template data-each="popular"><a class="chip" data-attr="href:href" data-text="name"></a></template>
+      </div>
+    </div>
+    <div class="panel pay-two__tpl">
+      <h2>Шаблоны и автоплатежи</h2>
+      <template data-unless="templates.length"><p class="muted m0">Сохраните платёж как шаблон при оплате, и он появится здесь.</p></template>
+      <template data-each="templates">
+        <a class="tpl-row" data-attr="href:href">
+          <span><b data-text="name"></b><small data-text="meta"></small></span>
+          <b data-text="amount"></b>
+        </a>
+      </template>
+      <a class="link" href="/payments">Управлять шаблонами</a>
+    </div>
+  </section>
+</template>

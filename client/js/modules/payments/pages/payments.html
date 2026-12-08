@@ -1,0 +1,39 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; Платежи и переводы</nav>
+<h1>Платежи и переводы</h1>
+<section class="tiles tiles--4">
+  <a class="tile-link" href="/transfers/new?kind=client"><img class="tile-link__icon" src="/img/3d/phone.webp" alt="" width="80" height="80" loading="lazy"><h2>Перевод клиенту банка</h2><span class="muted">По номеру счёта, с подтверждением кодом</span></a>
+  <a class="tile-link" href="/transfers/new?kind=own"><img class="tile-link__icon" src="/img/3d/coins.webp" alt="" width="80" height="80" loading="lazy"><h2>Между своими счетами</h2><span class="muted">Мгновенно, с конвертацией валют</span></a>
+  <a class="tile-link" href="/transfers/interbank"><img class="tile-link__icon" src="/img/3d/bank.webp" alt="" width="80" height="80" loading="lazy"><h2>В другой банк</h2><span class="muted">Через клиринг, отправка при закрытии дня</span></a>
+  <a class="tile-link" href="/payments/catalog"><img class="tile-link__icon" src="/img/3d/wallet.webp" alt="" width="80" height="80" loading="lazy"><h2>Оплата услуг</h2><span class="muted">Коммунальные услуги, связь, интернет, налоги</span></a>
+</section>
+<template data-if="templates.length">
+  <section class="tile">
+    <h2 class="mb10">Шаблоны и автоплатежи</h2>
+    <template data-each="templates">
+      <div class="account">
+        <div><div class="account__title" data-text="name"></div><div class="account__iban"><template data-slot="info"></template><template data-if="auto"><br><template data-slot="autoText"></template></template></div></div>
+        <div class="actions">
+          <a class="btn btn--small" data-attr="href:payHref">Оплатить</a>
+          <template data-if="auto"><button class="link-button text-bad" type="button" data-attr="data-autopay-cancel:auto.id">Отключить автоплатёж</button></template>
+          <template data-unless="auto">
+            <form class="actions" data-attr="data-autopay:id" novalidate>
+              <input class="mini" name="amount" inputmode="decimal" placeholder="Сумма" aria-label="Сумма автоплатежа" data-attr="value:amount">
+              <input class="mini mini--day" name="day" type="number" min="1" max="28" placeholder="День" aria-label="День месяца" value="1">
+              <button class="btn btn--ghost btn--small" type="submit">Автоплатёж</button>
+            </form>
+          </template>
+          <form data-attr="data-template-delete:id; data-confirm:confirm"><button class="link-button text-bad" type="submit">Удалить</button></form>
+        </div>
+      </div>
+    </template>
+  </section>
+</template>
+<template data-if="recent.length">
+  <section class="tile">
+    <h2 class="mb10">Последние платежи</h2>
+    <template data-each="recent">
+      <a class="account" data-attr="href:href"><div><div class="account__title" data-text="name"></div><div class="account__iban" data-text="meta"></div></div>
+        <div class="amount"><template data-slot="sum"></template> <small>BYN</small></div></a>
+    </template>
+  </section>
+</template>

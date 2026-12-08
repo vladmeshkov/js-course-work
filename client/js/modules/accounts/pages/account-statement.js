@@ -1,7 +1,6 @@
-import { html } from '../../../lib/html.js';
-import { opIcon } from '../../../lib/icons.js';
+import { opIconOf } from '../../../lib/icons.js';
 import { api, ApiError } from '../../../lib/api.js';
-import { crumbs } from '../../../lib/ui.js';
+import { view } from '../../../lib/view.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 
 /** Дата «ГГГГ-ММ-ДД» из года, месяца (с нуля) и дня; переполнение месяца и дня Date.UTC переносит сам. */
@@ -25,6 +24,7 @@ function presets(today) {
 /** Выписка по счёту: фильтры (счёт, период, вид операций) и талон с операциями по дням. */
 export default async function page({ params, query, navigate }) {
   const path = `/accounts/${params.id}/statement`;
+  const v = await view(import.meta.url, 'account-statement.html');
   let data;
   let errors = {};
   let kind = ['in', 'out'].includes(query.kind) ? query.kind : '';
@@ -58,77 +58,54 @@ export default async function page({ params, query, navigate }) {
   const period = `from=${statement.from}&to=${statement.to}`;
   return {
     title: 'Выписка по счёту',
-    body: html`${crumbs([['Главная', '/cabinet'], ['Счета и карты', '/accounts'], [acc.title, `/accounts/${acc.id}`], 'Выписка'])}
-<h1>Выписка по счёту</h1>
-<form class="panel stmt-filter" id="stmt-form" novalidate>
-  ${
-    accounts.length > 1
-      ? html`<div class="stmt-filter__col">
-    <div class="stmt-filter__label">Счёт</div>
-    <div class="chips">
-      ${accounts.map((a) => html`<a class="chip" aria-current="${a.id === acc.id ? 'page' : 'false'}" href="/accounts/${a.id}/statement?${period}">${a.title}</a>`)}
-    </div>
-  </div>`
-      : ''
-  }
-  <div class="stmt-filter__col">
-    <div class="stmt-filter__label">Период</div>
-    <div class="chips">
-      ${presets(statement.today).map((p) => html`<a class="chip" aria-current="${p[1] === statement.from && p[2] === statement.to ? 'page' : 'false'}" href="${base}?from=${p[1]}&to=${p[2]}${kind ? '&kind=' + kind : ''}">${p[0]}</a>`)}
-    </div>
-  </div>
-  <div class="stmt-filter__col">
-    <div class="stmt-filter__label">Операции</div>
-    <div class="chips">
-      <a class="chip" aria-current="${!kind ? 'page' : 'false'}" href="${base}?${period}">Все</a>
-      <a class="chip" aria-current="${kind === 'in' ? 'page' : 'false'}" href="${base}?${period}&kind=in">Поступления</a>
-      <a class="chip" aria-current="${kind === 'out' ? 'page' : 'false'}" href="${base}?${period}&kind=out">Списания</a>
-    </div>
-  </div>
-  <div class="stmt-filter__col">
-    <div class="stmt-filter__label">Свои даты</div>
-    <div class="stmt-filter__dates">
-      <label class="muted2" for="from">С</label><input id="from" name="from" type="date" value="${inFrom}">
-      <label class="muted2" for="to">По</label><input id="to" name="to" type="date" value="${inTo}">
-      <button class="btn btn--small" type="submit">Показать</button>
-    </div>
-    ${errors.from ? html`<span class="field__error">${errors.from}</span>` : ''}
-  </div>
-</form>
-<section class="talon-wide stmt">
-  <div class="talon-wide__top">
-    <div class="talon-wide__who"><img src="/img/emblem.png" alt="" width="48" height="48"><div><div class="muted2 small">ТалерБанк, выписка</div><div class="stmt__title">${acc.title}</div><div class="muted2 small">${formatIban(acc.iban)}, ${dmy(statement.from)} – ${dmy(statement.to)}</div></div></div>
-    <div class="talon-wide__facts">
-      <div><small>Входящий остаток</small><b>${formatAmount(statement.opening)}</b></div>
-      <div><small>Исходящий остаток</small><b>${formatAmount(statement.closing)} ${acc.currency}</b></div>
-    </div>
-  </div>
-  <div class="talon-wide__cut"></div>
-  <div class="stmt__days">
-    ${groups.map(
-      (g) => html`<div>
-        <div class="stmt__day">${dmy(g.d)}</div>
-        ${g.rows.map(
-          (o) => html`<div class="stmt__row">
-            ${opIcon(o.type, o.description, o.amount > 0)}
-            <span class="stmt__what"><b>${o.description}</b><small>Остаток ${formatAmount(o.balance)}</small></span>
-            <span class="stmt__amt${o.amount > 0 ? ' text-good' : ''}">${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}</span>
-          </div>`
-        )}
-      </div>`
-    )}
-    ${groups.length ? '' : html`<div class="stmt__empty">За выбранный период операций нет. Выберите другой месяц.</div>`}
-  </div>
-  <div class="talon-wide__cut"></div>
-  <div class="talon-wide__bottom">
-    <div class="talon-wide__facts">
-      <div><small>Поступления за период</small><b class="text-good">${formatAmount(statement.credit)}</b></div>
-      <div><small>Списания за период</small><b>${formatAmount(statement.debit)}</b></div>
-      <div><small>${kind ? 'Показано операций' : 'Операций'}</small><b>${shownOps.length}</b></div>
-    </div>
-    <div class="actions"><a class="btn btn--lg btn--ghost" href="/api${base}.xlsx?${period}">Excel</a><a class="btn btn--lg" href="/api${base}.pdf?${period}">Скачать PDF</a></div>
-  </div>
-</section>`,
+    body: v.render({
+      account: acc,
+      accountHref: `/accounts/${acc.id}`,
+      accountChips:
+        accounts.length > 1
+          ? accounts.map((a) => ({
+              title: a.title,
+              current: a.id === acc.id ? 'page' : 'false',
+              href: `/accounts/${a.id}/statement?${period}`
+            }))
+          : null,
+      presets: presets(statement.today).map(([title, from, to]) => ({
+        title,
+        current: from === statement.from && to === statement.to ? 'page' : 'false',
+        href: `${base}?from=${from}&to=${to}${kind ? '&kind=' + kind : ''}`
+      })),
+      kinds: [
+        ['', 'Все'],
+        ['in', 'Поступления'],
+        ['out', 'Списания']
+      ].map(([code, title]) => ({
+        title,
+        current: kind === code ? 'page' : 'false',
+        href: `${base}?${period}${code ? '&kind=' + code : ''}`
+      })),
+      inFrom,
+      inTo,
+      periodError: errors.from ?? '',
+      subtitle: `${formatIban(acc.iban)}, ${dmy(statement.from)} – ${dmy(statement.to)}`,
+      opening: formatAmount(statement.opening),
+      closing: `${formatAmount(statement.closing)} ${acc.currency}`,
+      days: groups.map((g) => ({
+        date: dmy(g.d),
+        rows: g.rows.map((o) => ({
+          op: opIconOf(o.type, o.description, o.amount > 0),
+          description: o.description,
+          balance: `Остаток ${formatAmount(o.balance)}`,
+          amountClass: `stmt__amt${o.amount > 0 ? ' text-good' : ''}`,
+          amount: `${o.amount > 0 ? '+' : ''}${formatAmount(o.amount)}`
+        }))
+      })),
+      credit: formatAmount(statement.credit),
+      debit: formatAmount(statement.debit),
+      countLabel: kind ? 'Показано операций' : 'Операций',
+      count: shownOps.length,
+      xlsxHref: `/api${base}.xlsx?${period}`,
+      pdfHref: `/api${base}.pdf?${period}`
+    }),
     mount(root) {
       // свои даты: переход на ту же страницу с новым периодом (вид операций сохраняется)
       root.querySelector('#stmt-form').addEventListener('submit', (event) => {

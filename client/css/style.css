@@ -208,6 +208,14 @@ html.dark .stmt__mark--in {
 html {
   scroll-behavior: smooth;
 }
+/* линейный значок из спрайта /img/icons.svg: <svg class="ico"><use href="/img/icons.svg#имя"></use></svg> */
+.ico {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* полоса прокрутки: в Chromium (Chrome, Яндекс, Opera) своя - капсула с градиентом на стеклянной дорожке,
    стандартные scrollbar-* отключили бы ::-webkit-scrollbar, поэтому они только для Firefox */
 @supports not selector(::-webkit-scrollbar) {

@@ -1,0 +1,50 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; Кредиты</nav>
+<section class="cat-hero">
+  <div class="cat-hero__text">
+    <h1>Кредиты</h1>
+    <p class="cat-hero__lead">Рассчитайте платёж, подайте заявку онлайн и получите решение. Деньги поступают на ваш счёт сразу после подписания договора.</p>
+    <div class="cat-hero__facts"><template data-each="facts"><div><b data-text="value"></b><small data-text="label"></small></div></template></div>
+  </div>
+  <img class="cat-hero__img" src="/img/3d/percent.webp" alt="" width="260" height="260">
+</section>
+<template data-if="loans.length">
+  <section class="tile">
+    <h2 class="mb10">Мои кредиты</h2>
+    <template data-each="loans">
+      <a class="account account--row" data-attr="href:href">
+        <span class="op-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="/img/icons.svg#percent"></use></svg></span>
+        <div class="account__main"><div class="account__title" data-text="title"></div><div class="account__iban" data-text="sub"></div></div>
+        <div class="amount"><template data-slot="amount"></template> <small data-text="currency"></small></div>
+      </a>
+    </template>
+  </section>
+</template>
+<template data-if="applications.length">
+  <section class="tile">
+    <h2 class="mb10">Мои заявки</h2>
+    <template data-each="applications">
+      <a class="account account--row" data-attr="href:href">
+        <span class="op-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span>
+        <div class="account__main"><div class="account__title" data-text="title"></div><div class="account__iban" data-text="sub"></div></div>
+        <div class="amount"><template data-slot="amount"></template> <small data-text="currency"></small></div>
+      </a>
+    </template>
+  </section>
+</template>
+<section class="offers">
+  <template data-each="offers">
+    <article class="offer" data-class="offer--popular:popular">
+      <template data-if="popular"><span class="offer__badge">Популярный</span></template>
+      <img class="offer__img" data-attr="src:img" alt="" width="84" height="84" loading="lazy">
+      <h2 class="offer__name" data-text="name"></h2>
+      <div class="offer__rate"><template data-slot="rate"></template><small> годовых</small></div>
+      <ul class="dots"><template data-each="points"><li data-text="item"></li></template></ul>
+      <template data-if="href"><a class="btn offer__cta" data-attr="href:href" data-text="cta"></a></template>
+    </article>
+  </template>
+</section>
+<section class="trust">
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg></span><div><b>Решение онлайн</b><small>Заявку оценивает скоринговая модель, сложные случаи смотрит специалист</small></div></div>
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span><div><b>Прозрачные условия</b><small>Полная стоимость кредита и график платежей до подписания</small></div></div>
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#card"></use></svg></span><div><b>Без визита в банк</b><small>Договор подписывается кодом из письма</small></div></div>
+</section>

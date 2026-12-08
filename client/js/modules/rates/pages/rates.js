@@ -1,14 +1,17 @@
-import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
-import { crumbs } from '../../../lib/ui.js';
-import { ratesBlock, mountConverter } from '../../../lib/rates-block.js';
+import { view } from '../../../lib/view.js';
+import { loadRatesBlock, mountConverter } from '../../../lib/rates-block.js';
 
 export default async function page({ session }) {
   const staff = Boolean(session.user && session.user.roleCode !== 'client');
-  const { rates } = await api.get('/rates');
+  const [{ rates }, v, ratesBlock] = await Promise.all([
+    api.get('/rates'),
+    view(import.meta.url, 'rates.html'),
+    loadRatesBlock()
+  ]);
   return {
     title: 'Курсы валют',
-    body: html`${crumbs([['Главная', '/'], 'Курсы валют'])}<h1>Курсы валют</h1>${ratesBlock(rates, { exchange: !staff })}`,
+    body: v.render({ block: ratesBlock(rates, { exchange: !staff }) }),
     mount: mountConverter
   };
 }

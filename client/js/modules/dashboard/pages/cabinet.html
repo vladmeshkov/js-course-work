@@ -1,0 +1,69 @@
+<template id="pending">
+  <h1>Здравствуйте, <template data-slot="name"></template></h1>
+  <div class="alert alert--info" role="status" data-text="message"></div>
+</template>
+
+<section class="overview">
+  <div class="overview__main">
+    <h1 class="overview__hello heading-plain">Здравствуйте, <template data-slot="name"></template>. Всего на счетах</h1>
+    <div class="balance-xl"><span data-attr="data-count:count" data-text="whole"></span><span class="balance-xl__cents" data-text="cents"></span> <span class="balance-xl__unit">BYN</span></div>
+    <div class="actions mt10">
+      <a class="btn" href="/transfers/new">Перевести</a>
+      <a class="btn btn--ghost" href="/payments/catalog">Оплатить услугу</a>
+      <a class="btn btn--ghost" href="/accounts/topup">Пополнить</a>
+    </div>
+    <template data-if="payment"><a class="overview__note" data-class="text-bad:payment.overdue" href="/loans" data-text="payment.text"></a></template>
+  </div>
+  <div class="tile overview__accounts">
+    <template data-each="accounts">
+      <a class="account account--row" data-attr="href:href">
+        <span class="op-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:icon"></use></svg></span>
+        <span class="account__main"><span class="account__title" data-text="title"></span><span class="account__iban" data-text="iban"></span></span>
+        <span class="amount"><template data-slot="balance"></template> <small data-text="currency"></small><template data-if="available"><small class="amount__held" data-text="available"></small></template></span>
+      </a>
+    </template>
+    <template data-unless="accounts.length"><p class="muted m0">Счетов пока нет.</p></template>
+  </div>
+</section>
+
+<section class="quad">
+  <a class="quad__tile quad__cards" href="/cards">
+    <h2>Платёжные карты</h2>
+    <p data-text="cardsText"></p>
+    <span class="quad__card" aria-hidden="true"><span class="quad__card-bank">ТалерБанк</span><span class="quad__card-chip"></span><span class="quad__card-num" data-text="cardNum"></span></span>
+  </a>
+  <a class="quad__tile quad__deposits" href="/deposits">
+    <h2>Вклады</h2>
+    <p data-text="depositsText"></p>
+    <img class="quad__coin" src="/img/3d/deposit.webp" alt="" width="260" height="299">
+  </a>
+  <a class="quad__tile quad__loans" href="/loans">
+    <h2>Кредиты</h2>
+    <p data-text="loansText"></p>
+    <template data-if="hasLoans"><img class="quad__coin" src="/img/3d/percent.webp" alt="" width="240" height="240"></template>
+    <template data-unless="hasLoans"><span class="quad__rate" aria-hidden="true" data-text="loanRate"></span></template>
+  </a>
+  <a class="quad__tile quad__pay" href="/payments">
+    <h2>Платежи и переводы</h2>
+    <p>Коммунальные услуги, связь, налоги и переводы клиентам банка.</p>
+    <img class="quad__coin quad__coin--pay" src="/img/3d/phone-wifi.webp" alt="" width="220" height="221">
+  </a>
+</section>
+
+<section class="split split--cab">
+  <div class="tile">
+    <div class="between"><h2>Последние операции</h2><a class="link" data-attr="href:statementHref">Выписка</a></div>
+    <template data-unless="operations.length"><p class="muted">Операций пока нет. Пополните счёт в отделении или переведите деньги.</p></template>
+    <template data-each="operations">
+      <div class="op op--icon">
+        <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
+        <div class="op__main"><div class="op__title" data-text="title"></div><div class="op__meta" data-text="date"></div></div>
+        <div class="op__sum" data-class="text-good:incoming" data-text="sum"></div>
+      </div>
+    </template>
+  </div>
+  <div class="tile">
+    <div class="between"><h2>Курсы Нацбанка</h2><a class="link" href="/rates">Конвертер</a></div>
+    <template data-each="rates"><div class="op op--icon"><span class="op__flag"><img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="34" height="34"></span><div class="op__main op__title"><template data-slot="currency"></template><template data-if="scaleText"> <span class="muted2" data-text="scaleText"></span></template></div><div class="op__sum" data-text="rateText"></div></div></template>
+  </div>
+</section>

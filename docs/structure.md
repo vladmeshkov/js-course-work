@@ -67,7 +67,7 @@ docs/                      документация
 | Оболочка приложения | `client/index.html` |
 | Единственная таблица стилей | `client/css/style.css` |
 | Изображения | `client/img/` |
-| Общие модули | `client/js/lib/` (маршрутизатор, запросы к API, шаблоны `html`, формы, анимации, шапка и поиск) |
+| Общие модули | `client/js/lib/` (маршрутизатор, запросы к API, заполнение разметки `view.js`, формы, анимации, шапка и поиск) |
 | Точка входа и список маршрутов | `client/js/app.js`, `client/js/routes.js` |
 | Экраны модуля | `client/js/modules/<модуль>/routes.js` и `client/js/modules/<модуль>/pages/*.js` |
 

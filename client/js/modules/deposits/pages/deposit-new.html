@@ -1,0 +1,47 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; <a href="/deposits">Вклады</a> &nbsp;›&nbsp; Открыть вклад</nav>
+<h1>Открыть вклад</h1>
+<section class="dep">
+  <div class="dep__main">
+    <div class="dep__block">
+      <h2>Выберите вклад</h2>
+      <template data-each="products">
+        <a class="dep__prod" data-attr="href:href; aria-current:current">
+          <span><span class="dep__name" data-text="name"></span><span class="dep__note" data-text="note"></span></span>
+          <span class="dep__rate" data-text="rate"></span>
+        </a>
+      </template>
+    </div>
+    <form class="dep__form" id="dep-form" novalidate>
+      <input type="hidden" name="productId" data-attr="value:productId">
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <div class="field">
+        <label for="sourceAccountId">Списать со счёта</label>
+        <select id="sourceAccountId" name="sourceAccountId"><template data-each="accounts"><option data-attr="value:id; disabled:disabled; selected:selected" data-text="label"></option></template></select>
+        <template data-unless="accounts.length"><span class="field__hint">Нет счёта в валюте <template data-slot="currency"></template>. Сначала откройте такой счёт.</span></template>
+        <span class="field__error" data-error="sourceAccountId" hidden></span>
+      </div>
+      <div class="field">
+        <label for="amount">Сумма вклада, <template data-slot="currency"></template></label>
+        <input id="amount" name="amount" data-attr="value:startAmount; placeholder:placeholder" inputmode="decimal" autocomplete="off">
+        <input class="range" id="amount-range" type="range" data-attr="min:minRub; value:minRub" max="50000" step="100" aria-label="Сумма вклада ползунком">
+        <div class="range__scale"><span data-text="minRub"></span><span>50 000</span></div>
+        <span class="field__error" data-error="amount" hidden></span>
+      </div>
+    </form>
+    <div>
+      <div class="dep__bar" aria-hidden="true"><div class="dep__bar-main" id="dep-bar"></div><div class="dep__bar-income"></div></div>
+      <div class="dep__bar-caption"><span class="muted">Вы вложите <span id="dep-sum">–</span></span><b id="dep-income-cap">Доход –</b></div>
+    </div>
+  </div>
+  <aside class="dep__aside" aria-live="polite">
+    <div class="dep__aside-lead" data-text="lead"></div>
+    <div class="dep__total" id="calc-total">–</div>
+    <div class="dep__facts">
+      <div><span>Ставка</span><span data-text="rate"></span></div>
+      <div><span>Доход за срок</span><span id="calc-income">–</span></div>
+      <div><span>Проценты</span><span data-text="interestMode"></span></div>
+    </div>
+    <p class="dep__aside-note" data-text="note"></p>
+    <button class="btn btn--lg" type="submit" form="dep-form" data-attr="disabled:noAccounts">Открыть вклад</button>
+  </aside>
+</section>

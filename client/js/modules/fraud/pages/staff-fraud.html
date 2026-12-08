@@ -1,0 +1,26 @@
+<div class="q-head"><h1>Антифрод</h1><div class="muted" data-text="queueText"></div></div>
+<section class="tile queue" aria-label="Задержанные переводы">
+  <div class="between"><h2>Задержанные переводы</h2><span class="muted small">Сначала самые давние</span></div>
+  <template data-unless="cases.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/check.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Задержанных переводов нет.</p>
+    </div>
+  </template>
+  <div class="stubs">
+    <template data-each="cases">
+      <a class="stub" data-attr="href:href">
+        <span class="stub__top"><span class="muted2" data-text="head"></span><span data-attr="class:tagCls" data-text="tag"></span></span>
+        <span class="stub__name" data-text="login"></span>
+        <span class="stub__sum"><template data-slot="amount"></template> <small data-text="currency"></small></span>
+        <span class="stub__meta" data-text="meta"></span>
+      </a>
+    </template>
+  </div>
+</section>
+<section class="tile">
+  <h2 class="mb10">Операции особого контроля</h2>
+  <p class="muted2 small mb10">Переводы на сумму не ниже порога по Закону № 165-З (порог задаётся в настройках).</p>
+  <template data-unless="special.length"><p class="muted m0">Таких операций пока нет.</p></template>
+  <template data-each="special"><div class="account"><div><div class="account__title" data-text="login"></div><div class="account__iban" data-text="meta"></div></div><div class="amount"><template data-slot="amount"></template> <small>BYN</small></div></div></template>
+</section>

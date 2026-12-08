@@ -1,0 +1,75 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/accounts">Счета и карты</a> &nbsp;›&nbsp; <a data-attr="href:accountHref" data-text="account.title"></a> &nbsp;›&nbsp; Выписка</nav>
+<h1>Выписка по счёту</h1>
+<form class="panel stmt-filter" id="stmt-form" novalidate>
+  <template data-if="accountChips">
+    <div class="stmt-filter__col">
+      <div class="stmt-filter__label">Счёт</div>
+      <div class="chips">
+        <template data-each="accountChips"><a class="chip" data-attr="aria-current:current; href:href" data-text="title"></a></template>
+      </div>
+    </div>
+  </template>
+  <div class="stmt-filter__col">
+    <div class="stmt-filter__label">Период</div>
+    <div class="chips">
+      <template data-each="presets"><a class="chip" data-attr="aria-current:current; href:href" data-text="title"></a></template>
+    </div>
+  </div>
+  <div class="stmt-filter__col">
+    <div class="stmt-filter__label">Операции</div>
+    <div class="chips">
+      <template data-each="kinds"><a class="chip" data-attr="aria-current:current; href:href" data-text="title"></a></template>
+    </div>
+  </div>
+  <div class="stmt-filter__col">
+    <div class="stmt-filter__label">Свои даты</div>
+    <div class="stmt-filter__dates">
+      <label class="muted2" for="from">С</label><input id="from" name="from" type="date" data-attr="value:inFrom">
+      <label class="muted2" for="to">По</label><input id="to" name="to" type="date" data-attr="value:inTo">
+      <button class="btn btn--small" type="submit">Показать</button>
+    </div>
+    <template data-if="periodError"><span class="field__error" data-text="periodError"></span></template>
+  </div>
+</form>
+
+<section class="talon-wide stmt">
+  <div class="talon-wide__top">
+    <div class="talon-wide__who">
+      <img src="/img/emblem.png" alt="" width="48" height="48">
+      <div>
+        <div class="muted2 small">ТалерБанк, выписка</div>
+        <div class="stmt__title" data-text="account.title"></div>
+        <div class="muted2 small" data-text="subtitle"></div>
+      </div>
+    </div>
+    <div class="talon-wide__facts">
+      <div><small>Входящий остаток</small><b data-text="opening"></b></div>
+      <div><small>Исходящий остаток</small><b data-text="closing"></b></div>
+    </div>
+  </div>
+  <div class="talon-wide__cut"></div>
+  <div class="stmt__days">
+    <template data-each="days">
+      <div>
+        <div class="stmt__day" data-text="date"></div>
+        <template data-each="rows">
+          <div class="stmt__row">
+            <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
+            <span class="stmt__what"><b data-text="description"></b><small data-text="balance"></small></span>
+            <span data-attr="class:amountClass" data-text="amount"></span>
+          </div>
+        </template>
+      </div>
+    </template>
+    <template data-unless="days.length"><div class="stmt__empty">За выбранный период операций нет. Выберите другой месяц.</div></template>
+  </div>
+  <div class="talon-wide__cut"></div>
+  <div class="talon-wide__bottom">
+    <div class="talon-wide__facts">
+      <div><small>Поступления за период</small><b class="text-good" data-text="credit"></b></div>
+      <div><small>Списания за период</small><b data-text="debit"></b></div>
+      <div><small data-text="countLabel"></small><b data-text="count"></b></div>
+    </div>
+    <div class="actions"><a class="btn btn--lg btn--ghost" data-attr="href:xlsxHref">Excel</a><a class="btn btn--lg" data-attr="href:pdfHref">Скачать PDF</a></div>
+  </div>
+</section>

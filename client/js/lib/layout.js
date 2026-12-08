@@ -1,70 +1,40 @@
 // Шапка сайта: утилитная полоса, поиск, логотип, меню по роли. Обработчики навешиваются один раз на контейнер (делегирование),
 // поэтому шапку можно перерисовывать при каждом переходе.
-import { html } from './html.js';
 import { api } from './api.js';
-import { avatar } from './avatar.js';
-import { icon } from './icons.js';
-import { flag } from './flags.js';
+import { avatarOf } from './avatar.js';
+import { iconNode } from './icons.js';
+import { flagNode } from './flags.js';
 import { formatAmount, formatIban } from './format.js';
+import { view } from './view.js';
 
-const LOGO = html`<img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="54" height="54">
-        <span>Талер<span class="logo__bank">Банк</span></span>`;
+let headerView = null;
 
-/** Разметка шапки по состоянию сессии и текущему пути. */
-export function headerHtml(session, path) {
+/** Загружает разметку шапки (layout.html) один раз при запуске приложения. */
+export async function loadHeader() {
+  headerView = await view(import.meta.url, 'layout.html');
+}
+
+/** Шапка по состоянию сессии и текущему пути (узел для вставки в #site-header). */
+export function headerNode(session, path) {
   const { user, nav, unread } = session;
-  return html`
-<header class="site-header">
-  <div class="util-bar">
-    <div class="util-bar__in">
-      <span class="util-bar__role">${user ? user.roleName : ''}</span>
-      <div class="util-bar__links">
-        <a class="util-bar__rates" href="/rates">Курсы валют</a>
-        <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel" title="Поиск (клавиша /)">Поиск ${icon('search', 15)}</button>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему">${icon('moon', 15)}<span data-theme-label>Тёмная тема</span></button>
-        ${
-          user
-            ? html`
-          <a href="/security">Безопасность</a>
-          <a class="bell" href="/notifications" aria-label="Уведомления${unread ? ', непрочитанных: ' + unread : ''}">Уведомления${unread ? html`<span class="bell__count">${unread > 99 ? '99+' : unread}</span>` : ''}</a>`
-            : ''
-        }
-        <a class="phone-link" href="tel:147">147</a>
-      </div>
-    </div>
-  </div>
-  <div class="search-panel" id="search-panel" role="dialog" aria-label="Поиск по банку" hidden>
-    <div class="search-panel__in">
-      <div class="search-panel__row">
-        <label class="search-field" for="search-q">
-          <span class="search-field__ico">${icon('search', 22)}</span>
-          <span class="sr-only">Что вы ищете</span>
-          <input id="search-q" type="search" placeholder="Перевод, ЖКУ, вклад, номер счёта" autocomplete="off">
-          <kbd class="search-field__kbd" aria-hidden="true">Esc</kbd>
-        </label>
-        <button class="search-close" type="button" id="search-close" aria-label="Закрыть поиск" title="Закрыть (Esc)">${icon('close', 20)}</button>
-      </div>
-      <div class="chips search-cats" id="search-cats"></div>
-      <div id="search-results" aria-live="polite"></div>
-    </div>
-  </div>
-  <div class="top-bar">
-    <div class="top-bar__in">
-      <a class="logo" href="/">${LOGO}</a>
-      <nav class="main-nav${nav.length > 5 ? ' main-nav--dense' : ''}" aria-label="Основное меню">
-        ${nav.map((item) => html`<a href="${item.href}"${path === item.href || (item.href !== '/' && path.startsWith(`${item.href}/`)) ? html` aria-current="page"` : ''}>${item.label}</a>`)}
-      </nav>
-      <div class="top-bar__actions">
-        ${
-          user
-            ? html`<a class="me-link" href="/profile" title="Личный кабинет"${path === '/profile' ? html` aria-current="page"` : ''}>${avatar({ login: user.login, lastName: user.lastName, firstName: user.firstName, size: 'sm' })}<span class="me-link__name">${user.firstName || user.login}</span></a><button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>`
-            : html`<a class="btn btn--ghost btn--small" href="/login">Войти</a><a class="btn btn--small" href="/register">Стать клиентом</a>`
-        }
-      </div>
-    </div>
-  </div>
-  ${user || ['/login', '/register'].includes(path) ? '' : html`<div class="guest-strip"><div class="guest-strip__in">Вы в гостевом режиме. Доступны курсы валют и калькуляторы. Для платежей и переводов <a href="/login">войдите в кабинет</a>.</div></div>`}
-</header>`;
+  return headerView.render({
+    user,
+    role: user ? user.roleName : '',
+    unread,
+    unreadText: unread > 99 ? '99+' : unread,
+    bellLabel: `Уведомления${unread ? ', непрочитанных: ' + unread : ''}`,
+    dense: nav.length > 5,
+    nav: nav.map((item) => ({
+      ...item,
+      current: path === item.href || (item.href !== '/' && path.startsWith(`${item.href}/`)) ? 'page' : null
+    })),
+    profileCurrent: path === '/profile' ? 'page' : null,
+    avatar: user
+      ? avatarOf({ login: user.login, lastName: user.lastName, firstName: user.firstName, size: 'sm' })
+      : null,
+    userName: user ? user.firstName || user.login : '',
+    guestStrip: !user && !['/login', '/register'].includes(path)
+  });
 }
 
 // поиск по банку
@@ -118,9 +88,8 @@ function renderSearch() {
       const a = el('a', 'search-item');
       a.href = it.href;
       a.style.setProperty('--i', String(Math.min(n++, 12)));
-      // значок и флаг - доверенная разметка из icons.js и flags.js, текст пунктов идёт через textContent
       const mark = el('span', `search-item__ico${it.currency ? ' search-item__ico--flag' : ''}`);
-      mark.innerHTML = String(it.currency ? flag(it.currency, 30, { round: true }) : icon(it.icon, 20));
+      mark.append(it.currency ? flagNode(it.currency, 30, { round: true }) : iconNode(it.icon, 20));
       a.appendChild(mark);
       const t = el('span', 'search-item__txt');
       t.appendChild(el('b', '', it.title));
@@ -128,7 +97,7 @@ function renderSearch() {
       a.appendChild(t);
       a.appendChild(el('span', 'search-item__hint', it.hint));
       const go = el('span', 'search-item__go');
-      go.innerHTML = String(icon('chevron', 18));
+      go.append(iconNode('chevron', 18));
       a.appendChild(go);
       box.appendChild(a);
     }

@@ -1,0 +1,31 @@
+<!-- шапка страниц перевода: заголовок, преимущества и выбор вида перевода -->
+<template id="head">
+  <div class="xfer-head">
+    <h1 class="h-ico"><img data-attr="src:img" alt="" width="64" height="64"><template data-slot="title"></template></h1>
+    <div class="chips perks"><template data-each="perks"><span class="chip"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><template data-slot="item"></template></span></template></div>
+    <nav class="xfer-tabs" aria-label="Вид перевода"><template data-each="modes"><a class="xfer-tabs__item" data-attr="aria-current:current; href:href"><svg class="ico" width="20" height="20" aria-hidden="true"><use data-attr="href:icon"></use></svg><template data-slot="label"></template></a></template></nav>
+  </div>
+</template>
+
+<!-- подтверждение перевода кодом из письма -->
+<template id="confirm">
+  <h1 class="h-ico"><img src="/img/3d/envelope.webp" alt="" width="64" height="64">Подтвердите перевод</h1>
+  <form class="tile form w640" id="confirm-form" novalidate>
+    <div>
+      <div class="muted2">Сумма</div>
+      <div class="balance-big balance-mid"><template data-slot="amount"></template> <small class="muted unit unit--sm" data-text="currency"></small></div>
+    </div>
+    <div class="muted"><template data-each="details"><template data-if="index"><br></template><template data-slot="item"></template></template></div>
+    <div class="field">
+      <label for="code">Код из письма</label>
+      <input class="otp-input" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus>
+      <span class="field__hint" id="code-timer" aria-live="polite"></span>
+    </div>
+    <template data-if="demoCode"><div class="alert alert--info">Учебная версия: код вместо письма показан здесь: <b data-text="demoCode"></b></div></template>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="actions">
+      <button class="btn btn--lg btn--good" type="submit">Подтвердить</button>
+      <button class="btn btn--ghost btn--bad" type="button" id="cancel">Отменить</button>
+    </div>
+  </form>
+</template>

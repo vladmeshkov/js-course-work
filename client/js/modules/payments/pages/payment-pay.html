@@ -1,0 +1,30 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/payments/catalog">Платежи</a> &nbsp;›&nbsp; <a data-attr="href:categoryHref" data-text="category"></a> &nbsp;›&nbsp; <template data-slot="name"></template></nav>
+<section class="pay-banner">
+  <div><h1 data-text="name"></h1><div class="muted2" data-text="category"></div></div>
+  <img data-attr="src:img" alt="">
+</section>
+<section class="pay-svc">
+  <form class="panel form pay-svc__form" id="pay-form" novalidate>
+    <input type="hidden" name="providerId" data-attr="value:providerId">
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="field"><label for="requisite" data-text="requisiteLabel"></label>
+      <input id="requisite" name="requisite" data-attr="value:requisite" autocomplete="off"><span class="field__hint" data-text="requisiteHint"></span>
+      <span class="field__error" data-error="requisite" hidden></span></div>
+    <div class="field"><label for="amount">Сумма, BYN</label>
+      <input id="amount" name="amount" data-attr="value:amount" inputmode="decimal" autocomplete="off">
+      <span class="field__hint" data-text="limits"></span>
+      <span class="field__error" data-error="amount" hidden></span></div>
+    <div class="field"><label for="fromAccountId">Со счёта</label>
+      <select id="fromAccountId" name="fromAccountId"><template data-each="accounts"><option data-attr="value:id; disabled:disabled; selected:selected" data-text="label"></option></template></select>
+      <span class="field__error" data-error="fromAccountId" hidden></span></div>
+    <label class="check"><input type="checkbox" name="saveTemplate"> Сохранить как шаблон</label>
+    <div class="field"><label for="templateName">Название шаблона</label><input id="templateName" name="templateName" placeholder="Например, Квартира"></div>
+    <label class="check"><input type="checkbox" name="saveAmount"> Запомнить сумму в шаблоне</label>
+    <div><button class="btn btn--lg" type="submit">Оплатить</button></div>
+  </form>
+  <aside class="panel pay-svc__hist">
+    <h2>Прошлые платежи</h2>
+    <template data-unless="history.length"><p class="muted m0">Платежей этому получателю ещё не было.</p></template>
+    <template data-each="history"><a class="hist-row" data-attr="href:href"><span class="muted" data-text="date"></span><b data-text="sum"></b></a></template>
+  </aside>
+</section>

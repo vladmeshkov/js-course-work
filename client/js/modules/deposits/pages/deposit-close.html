@@ -1,0 +1,34 @@
+<h1>Закрыть вклад досрочно</h1>
+<div class="with-aside">
+  <form class="tile form" id="close-form" data-confirm="Закрыть вклад досрочно? Проценты будут пересчитаны, отменить закрытие нельзя.">
+    <p class="muted m0">При досрочном закрытии весь срок пересчитывается по ставке «до востребования» (<template data-slot="demandRate"></template>%). Излишне начисленные проценты удерживаются.</p>
+    <dl class="facts">
+      <div><dt>Сумма на вкладе</dt><dd data-text="balance"></dd></div>
+      <div><dt>Проценты по ставке вклада</dt><dd data-text="paid"></dd></div>
+      <div><dt>Проценты по ставке до востребования</dt><dd data-text="demand"></dd></div>
+      <div><dt>Пересчёт</dt><dd data-text="adjustment"></dd></div>
+    </dl>
+    <div><div class="muted2">Вы получите на текущий счёт</div><div class="balance-big balance-mid"><template data-slot="payout"></template> <small class="muted unit unit--sm" data-text="currency"></small></div></div>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="actions"><button class="btn btn--bad" type="submit">Закрыть вклад</button><a class="btn btn--ghost btn--quiet" data-attr="href:backHref">Отмена</a></div>
+  </form>
+
+  <aside class="aside-card">
+    <img class="aside-card__img" src="/img/3d/deposit.webp" alt="" width="120" height="120">
+    <h2 class="aside-card__title">Перед закрытием</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#percent"></use></svg></span>
+        <span><b>Перерасчёт процентов</b>Весь срок пересчитывается по ставке «до востребования».</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#wallet"></use></svg></span>
+        <span><b>Деньги на счёт</b>Сумма поступит на текущий счёт сразу после закрытия.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#coins"></use></svg></span>
+        <span><b>Доход по ставке вклада</b>Сохраняется, если дождаться окончания срока.</span>
+      </li>
+    </ul>
+  </aside>
+</div>

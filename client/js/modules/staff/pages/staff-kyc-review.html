@@ -1,0 +1,22 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/staff/kyc">Анкеты клиентов</a> &nbsp;›&nbsp; <template data-slot="lastName"></template></nav>
+<h1 data-text="fullName"></h1>
+<section class="tile">
+  <dl class="facts">
+    <div><dt>Логин</dt><dd data-text="login"></dd></div>
+    <div><dt>Дата рождения</dt><dd data-text="birthDate"></dd></div>
+    <div><dt>Телефон</dt><dd data-text="phone"></dd></div>
+    <div><dt>Почта</dt><dd data-text="email"></dd></div>
+    <div><dt>Идентификационный номер</dt><dd data-text="idNumber"></dd></div>
+    <div><dt>Паспорт</dt><dd data-text="passport"></dd></div>
+  </dl>
+  <p class="muted2 small m0">Данные хранятся зашифрованными, факт просмотра записан в журнал аудита.</p>
+</section>
+<template data-if="open">
+  <form class="tile form decision" id="decision-form" novalidate>
+    <h2>Решение</h2>
+    <div class="field"><label for="comment">Комментарий (обязателен при отказе)</label><input id="comment" name="comment"><span class="field__error" data-error="comment" hidden></span></div>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="actions"><button class="btn btn--good" type="submit" data-choice="approve">Подтвердить и открыть счёт</button><button class="btn btn--bad" type="submit" data-choice="reject">Отклонить</button></div>
+  </form>
+</template>
+<template data-unless="open"><div class="alert alert--info">Анкета уже рассмотрена.</div></template>

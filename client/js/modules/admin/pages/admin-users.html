@@ -1,0 +1,63 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/workplace">Администрирование</a> &nbsp;›&nbsp; Пользователи</nav>
+<div class="q-head">
+  <h1>Пользователи</h1>
+  <div class="muted" data-text="summary"></div>
+</div>
+<form class="panel search" id="search-form" role="search">
+  <input name="q" data-attr="value:q" placeholder="Фамилия или логин" aria-label="Поиск пользователя">
+  <input type="hidden" name="role" data-attr="value:role">
+  <div class="chips">
+    <a class="chip" data-attr="aria-current:allCurrent; href:allHref">Все</a>
+    <template data-each="roleChips"><a class="chip" data-attr="aria-current:current; href:href" data-text="name"></a></template>
+  </div>
+</form>
+<section class="panel user-list">
+  <template data-unless="users.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/magnifier.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Никого не нашли. Проверьте фамилию или смените роль.</p>
+    </div>
+  </template>
+  <template data-each="users">
+    <div class="user-item">
+      <div class="account user-row">
+        <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span>
+        <div class="user-row__main">
+          <div class="account__title" data-text="name"></div>
+          <div class="account__iban" data-text="info"></div>
+        </div>
+        <template data-if="roleMenu">
+          <div class="role-menu user-row__role">
+            <button class="role-menu__btn" type="button" aria-haspopup="menu" aria-expanded="false" data-attr="data-role-menu:id"><span data-text="role_name"></span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#down"></use></svg></button>
+            <div class="role-menu__list" role="menu" aria-label="Роль сотрудника" hidden>
+              <template data-each="roleItems">
+                <button class="role-menu__item" type="button" role="menuitemradio" data-attr="aria-checked:checked; data-set-role:userId; data-code:code"><template data-slot="name"></template><template data-if="isCurrent"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg></template></button>
+              </template>
+            </div>
+          </div>
+        </template>
+        <template data-unless="roleMenu"><span class="user-row__role" data-text="role_name"></span></template>
+        <span class="user-row__status"><span data-attr="class:tagClass" data-text="state"></span></span>
+        <template data-unless="isMe"><button data-attr="class:toggleClass; data-confirm-toggle:formId" type="button" data-text="actionText"></button></template>
+        <template data-if="isMe"><span class="muted2 user-row__btn">это вы</span></template>
+      </div>
+      <template data-unless="isMe">
+        <form class="user-confirm" data-attr="id:formId; data-block:id; data-action:action" hidden>
+          <span data-text="confirmText"></span>
+          <span class="user-confirm__btns"><button data-attr="class:submitClass" type="submit" data-text="actionText"></button><button class="btn btn--ghost btn--small btn--quiet" type="button" data-attr="data-confirm-cancel:formId">Отмена</button></span>
+        </form>
+      </template>
+    </div>
+  </template>
+</section>
+<form class="panel form w640" id="create-form" novalidate>
+  <h2>Добавить сотрудника</h2>
+  <div class="field"><label for="login">Логин</label><input id="login" name="login" autocomplete="off"><span class="field__error" data-error="login" hidden></span></div>
+  <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="new-password"><span class="field__error" data-error="password" hidden></span></div>
+  <div class="field">
+    <label for="roleCode">Роль</label>
+    <select id="roleCode" name="roleCode"><template data-each="staffRoles"><option data-attr="value:code" data-text="name"></option></template></select><span class="field__error" data-error="roleCode" hidden></span>
+  </div>
+  <div class="alert alert--error" role="alert" data-form-error hidden></div>
+  <div><button class="btn" type="submit">Добавить</button></div>
+</form>

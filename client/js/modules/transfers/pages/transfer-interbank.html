@@ -1,0 +1,57 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/payments">Платежи и переводы</a> &nbsp;›&nbsp; В другой банк</nav>
+<template data-slot="head"></template>
+<section class="tile xfer">
+  <form class="xfer__form" id="interbank-form" novalidate>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="xfer__pair">
+      <div class="xfer__side">
+        <div><h2 class="xfer__h heading-plain"><span class="xfer__n">1</span>Со счёта</h2><div class="muted2">ТалерБанк, только BYN</div></div>
+        <div class="xfer__box">
+          <label for="fromAccountId">Счёт списания</label>
+          <select id="fromAccountId" name="fromAccountId"><template data-each="accounts"><option data-attr="value:id; disabled:disabled; selected:selected" data-text="label"></option></template></select>
+        </div>
+        <span class="field__error" data-error="fromAccountId" hidden></span>
+      </div>
+      <div class="xfer__side">
+        <div><h2 class="xfer__h heading-plain"><span class="xfer__n">2</span>Получатель</h2><div class="muted2">Банк определяется по номеру счёта</div></div>
+        <div class="xfer__box">
+          <label for="name">Имя или название</label>
+          <input id="name" name="name" autocomplete="off" placeholder="Иванов Иван Иванович">
+        </div>
+        <span class="field__error" data-error="name" hidden></span>
+        <div class="xfer__box">
+          <label for="iban">Номер счёта (IBAN)</label>
+          <input id="iban" name="iban" autocomplete="off" placeholder="BY00 DRZH 2400 0000 0000 0000 0001">
+        </div>
+        <span class="field__error" data-error="iban" hidden></span>
+      </div>
+    </div>
+    <div class="xfer__row">
+      <div class="xfer__box xfer__box--sum">
+        <label for="amount">Сумма</label>
+        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      </div>
+      <div class="xfer__box xfer__box--cur"><div class="xfer__curlabel">Валюта</div><div class="xfer__curval">BYN</div></div>
+      <div class="xfer__box xfer__box--comment">
+        <label for="purpose">Назначение платежа</label>
+        <input id="purpose" name="purpose" maxlength="140">
+      </div>
+    </div>
+    <span class="field__error" data-error="amount" hidden></span>
+    <div class="xfer__foot">
+      <p class="xfer__note" data-text="note"></p>
+      <button class="btn btn--lg xfer__go" type="submit">Продолжить</button>
+    </div>
+  </form>
+</section>
+<section class="tile">
+  <h2 class="mb10">Мои переводы в другие банки</h2>
+  <template data-unless="history.length"><p class="muted m0">Переводов пока нет.</p></template>
+  <template data-each="history">
+    <div class="account">
+      <div><div class="account__title" data-text="title"></div><div class="account__iban" data-text="status"></div></div>
+      <div class="actions"><div class="amount"><template data-slot="amount"></template> <small>BYN</small></div>
+        <template data-if="cancellable"><button class="link-button text-bad" type="button" data-attr="data-cancel:id">Отменить</button></template></div>
+    </div>
+  </template>
+</section>

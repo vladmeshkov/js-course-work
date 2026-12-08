@@ -1,0 +1,38 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; Вклады</nav>
+<section class="cat-hero">
+  <div class="cat-hero__text">
+    <h1>Вклады</h1>
+    <p class="cat-hero__lead">Откройте вклад онлайн за пару минут и смотрите, как растут сбережения. Доход считается каждый день.</p>
+    <div class="cat-hero__facts"><template data-each="facts"><div><b data-text="value"></b><small data-text="label"></small></div></template></div>
+  </div>
+  <img class="cat-hero__img" src="/img/3d/deposit.webp" alt="" width="260" height="260">
+</section>
+<template data-if="mine.length">
+  <section class="tile">
+    <h2 class="mb10">Мои вклады</h2>
+    <template data-each="mine">
+      <a class="account account--row" data-attr="href:href">
+        <span class="op-ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="/img/icons.svg#coins"></use></svg></span>
+        <div class="account__main"><div class="account__title" data-text="title"></div><div class="account__iban" data-text="sub"></div></div>
+        <div class="amount"><template data-slot="amount"></template> <small data-text="currency"></small></div>
+      </a>
+    </template>
+  </section>
+</template>
+<section class="offers">
+  <template data-each="offers">
+    <article class="offer" data-class="offer--popular:popular">
+      <template data-if="popular"><span class="offer__badge">Популярный</span></template>
+      <img class="offer__img" data-attr="src:img" alt="" width="84" height="84" loading="lazy">
+      <h2 class="offer__name" data-text="name"></h2>
+      <div class="offer__rate"><template data-slot="rate"></template><small> годовых</small></div>
+      <ul class="dots"><template data-each="points"><li data-text="item"></li></template></ul>
+      <template data-if="href"><a class="btn offer__cta" data-attr="href:href" data-text="cta"></a></template>
+    </article>
+  </template>
+</section>
+<section class="trust">
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#safe"></use></svg></span><div><b>Ваши средства под защитой</b><small>Вклады физических лиц гарантируются в полном объёме</small></div></div>
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span><div><b>Прозрачные условия</b><small>Ставка фиксируется в договоре и не меняется до конца срока</small></div></div>
+  <div class="trust__item"><span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="/img/icons.svg#phone"></use></svg></span><div><b>Всё онлайн</b><small>Открытие, пополнение и закрытие в интернет-банке</small></div></div>
+</section>

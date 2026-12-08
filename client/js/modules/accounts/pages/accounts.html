@@ -1,0 +1,35 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; Счета и карты</nav>
+<h1>Счета и карты</h1>
+<section class="tile">
+  <div class="between mb10">
+    <h2>Счета</h2>
+    <span class="actions"><a class="btn btn--small" href="/accounts/topup"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Пополнить</a><a class="btn btn--ghost btn--small" href="/accounts/new">Открыть счёт</a></span>
+  </div>
+  <template data-unless="accounts.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/wallet.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Счетов пока нет. Откройте первый счёт за минуту.</p>
+    </div>
+  </template>
+  <template data-each="accounts">
+    <a class="account account--row" data-attr="href:href">
+      <span class="op-ico op-ico--lg"><svg class="ico" width="24" height="24" aria-hidden="true"><use data-attr="href:icon"></use></svg></span>
+      <span class="account__main">
+        <span class="account__title"><template data-slot="title"></template><template data-if="frozen"> <span class="tag tag--bad">заблокирован</span></template></span>
+        <span class="account__iban" data-text="iban"></span>
+      </span>
+      <span class="amount"><template data-slot="balance"></template> <small data-text="currency"></small><template data-if="available"><small class="amount__held" data-text="available"></small></template></span>
+      <span class="account__go"><svg class="ico" width="20" height="20" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></span>
+    </a>
+  </template>
+</section>
+<section class="tile">
+  <div class="between mb10">
+    <h2>Карты</h2>
+    <span class="muted small" data-text="cardsHint"></span>
+  </div>
+  <div class="card-row">
+    <template data-each="cards"><a data-attr="class:cls; href:href; aria-label:label"><template data-slot="face"></template></a></template>
+    <a class="bank-card bank-card--new" href="/cards/new"><span><svg class="ico" width="28" height="28" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Выпустить карту</span></a>
+  </div>
+</section>

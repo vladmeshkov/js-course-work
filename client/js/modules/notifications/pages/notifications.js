@@ -1,26 +1,24 @@
-import { html } from '../../../lib/html.js';
-import { emptyState } from '../../../lib/ui.js';
 import { api } from '../../../lib/api.js';
+import { view } from '../../../lib/view.js';
 import { dateTime } from '../../../lib/format.js';
 
-/** Одно уведомление; новые (непрочитанные до показа) выделены. */
-const note = (n) => html`<div class="note${n.read_at ? '' : ' note--new'}">
-  <div class="note__head"><b>${n.link ? html`<a class="link" href="${n.link}">${n.title}</a>` : n.title}</b><span class="muted2 small">${dateTime(n.created_at)}</span></div>
-  ${n.body ? html`<div class="muted">${n.body}</div>` : ''}
-</div>`;
+const notesData = (items) => ({
+  items: items.map((n) => ({
+    fresh: !n.read_at,
+    link: n.link,
+    title: n.title,
+    at: dateTime(n.created_at),
+    body: n.body
+  }))
+});
 
 /** Уведомления страницами по 20: «Показать ещё» догружает следующую страницу. */
 export default async function page({ refreshSession }) {
-  const first = await api.get('/notifications');
+  const [first, v] = await Promise.all([api.get('/notifications'), view(import.meta.url, 'notifications.html')]);
   await refreshSession(); // счётчик в шапке уменьшился на показанные
   return {
     title: 'Уведомления',
-    body: html`<h1>Уведомления</h1>
-<section class="tile">
-  ${first.items.length ? '' : emptyState('bell', 'Уведомлений пока нет. Здесь появятся сообщения о платежах и операциях.')}
-  <div id="notes">${first.items.map(note)}</div>
-  <div class="more"${first.next ? '' : ' hidden'} id="more-wrap"><button class="btn btn--ghost" type="button" id="more">Показать ещё</button></div>
-</section>`,
+    body: v.render({ items: first.items, last: !first.next, notes: v.part('notes', notesData(first.items)) }),
     mount(root) {
       let next = first.next;
       const list = root.querySelector('#notes');
@@ -30,7 +28,7 @@ export default async function page({ refreshSession }) {
         btn.disabled = true;
         try {
           const data = await api.get(`/notifications?before=${next}`);
-          list.insertAdjacentHTML('beforeend', String(html`${data.items.map(note)}`));
+          list.append(v.part('notes', notesData(data.items)));
           next = data.next;
           wrap.hidden = !next;
           await refreshSession();

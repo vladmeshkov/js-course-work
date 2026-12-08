@@ -1,4 +1,3 @@
-import { html } from '../../../lib/html.js';
 import { api } from '../../../lib/api.js';
 import { formatAmount, formatIban } from '../../../lib/format.js';
 import { confirmPage } from '../xfer-ui.js';
@@ -12,7 +11,11 @@ export default async function page({ params, navigate, refreshSession }) {
     {
       amount: transfer.amount,
       currency: 'BYN',
-      details: html`Получатель: ${transfer.counterparty_name}, ${transfer.bank_name}<br>Счёт: ${formatIban(transfer.counterparty_iban)}<br>Комиссия: ${formatAmount(transfer.fee)} BYN`,
+      details: [
+        `Получатель: ${transfer.counterparty_name}, ${transfer.bank_name}`,
+        `Счёт: ${formatIban(transfer.counterparty_iban)}`,
+        `Комиссия: ${formatAmount(transfer.fee)} BYN`
+      ],
       code,
       demoCode,
       base: `/transfers/interbank/${params.id}`,

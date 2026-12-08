@@ -1,0 +1,71 @@
+<header class="site-header">
+  <div class="util-bar">
+    <div class="util-bar__in">
+      <span class="util-bar__role" data-text="role"></span>
+      <div class="util-bar__links">
+        <a class="util-bar__rates" href="/rates">Курсы валют</a>
+        <button class="search-toggle" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel" title="Поиск (клавиша /)">
+          Поиск <svg class="ico" width="15" height="15" aria-hidden="true"><use href="/img/icons.svg#search"></use></svg>
+        </button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="Переключить тему">
+          <svg class="ico" width="15" height="15" aria-hidden="true"><use href="/img/icons.svg#moon"></use></svg><span data-theme-label>Тёмная тема</span>
+        </button>
+        <template data-if="user">
+          <a href="/security">Безопасность</a>
+          <a class="bell" href="/notifications" data-attr="aria-label:bellLabel">Уведомления<template data-if="unread"><span class="bell__count" data-text="unreadText"></span></template></a>
+        </template>
+        <a class="phone-link" href="tel:147">147</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-panel" id="search-panel" role="dialog" aria-label="Поиск по банку" hidden>
+    <div class="search-panel__in">
+      <div class="search-panel__row">
+        <label class="search-field" for="search-q">
+          <span class="search-field__ico"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="/img/icons.svg#search"></use></svg></span>
+          <span class="sr-only">Что вы ищете</span>
+          <input id="search-q" type="search" placeholder="Перевод, ЖКУ, вклад, номер счёта" autocomplete="off">
+          <kbd class="search-field__kbd" aria-hidden="true">Esc</kbd>
+        </label>
+        <button class="search-close" type="button" id="search-close" aria-label="Закрыть поиск" title="Закрыть (Esc)">
+          <svg class="ico" width="20" height="20" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>
+        </button>
+      </div>
+      <div class="chips search-cats" id="search-cats"></div>
+      <div id="search-results" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <div class="top-bar__in">
+      <a class="logo" href="/">
+        <img src="/img/emblem.png" alt="Эмблема ТалерБанка: оранжевый круг с монограммой Тр" width="54" height="54">
+        <span>Талер<span class="logo__bank">Банк</span></span>
+      </a>
+      <nav class="main-nav" data-class="main-nav--dense:dense" aria-label="Основное меню">
+        <template data-each="nav"><a data-attr="href:href; aria-current:current" data-text="label"></a></template>
+      </nav>
+      <div class="top-bar__actions">
+        <template data-if="user">
+          <a class="me-link" href="/profile" title="Личный кабинет" data-attr="aria-current:profileCurrent">
+            <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span><span class="me-link__name" data-text="userName"></span>
+          </a>
+          <button class="btn btn--ghost btn--small" type="button" data-logout>Выйти &nbsp;→</button>
+        </template>
+        <template data-unless="user">
+          <a class="btn btn--ghost btn--small" href="/login">Войти</a>
+          <a class="btn btn--small" href="/register">Стать клиентом</a>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <template data-if="guestStrip">
+    <div class="guest-strip">
+      <div class="guest-strip__in">
+        Вы в гостевом режиме. Доступны курсы валют и калькуляторы. Для платежей и переводов <a href="/login">войдите в кабинет</a>.
+      </div>
+    </div>
+  </template>
+</header>

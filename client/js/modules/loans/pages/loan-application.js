@@ -1,6 +1,6 @@
-import { html } from '../../../lib/html.js';
+import { view } from '../../../lib/view.js';
 import { api } from '../../../lib/api.js';
-import { crumbs, bindForm, formError, flash, showAlert } from '../../../lib/ui.js';
+import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { formatAmount, percent } from '../../../lib/format.js';
 
 const ALERT_TYPE = { rejected: 'error', manual_review: 'info' };
@@ -14,43 +14,30 @@ function statusText(a) {
 
 /** Заявка клиента: решение по скорингу, условия, подписание договора кодом и пояснение балла. */
 export default async function page({ params, navigate }) {
-  const { application: a, demoCode } = await api.get(`/loans/applications/${params.id}`);
-  const approved = a.status === 'approved';
+  const [{ application: a, demoCode }, v] = await Promise.all([
+    api.get(`/loans/applications/${params.id}`),
+    view(import.meta.url, 'loan-application.html')
+  ]);
   return {
     title: `Заявка № ${a.id}`,
-    body: html`${crumbs([['Главная', '/'], ['Кредиты', '/loans'], `Заявка № ${a.id}`])}
-<h1>Заявка № ${a.id}</h1>
-<section class="tile">
-  <div class="alert alert--${ALERT_TYPE[a.status] ?? 'success'}" role="status">${statusText(a)}</div>
-  <dl class="facts">
-    <div><dt>Кредит</dt><dd>${a.product_name}</dd></div>
-    <div><dt>Сумма</dt><dd>${formatAmount(a.amount)} BYN</dd></div>
-    <div><dt>Срок</dt><dd>${a.term_months} мес.</dd></div>
-    <div><dt>Ставка</dt><dd>${percent(a.rate_percent)}% годовых</dd></div>
-    <div><dt>Платежи</dt><dd>${a.schedule_type === 'annuity' ? 'аннуитетные' : 'дифференцированные'}</dd></div>
-    <div><dt>Первый платёж</dt><dd>${formatAmount(a.first_payment)} BYN</dd></div>
-    <div><dt>Долговая нагрузка</dt><dd>${percent(a.dti_percent)}%</dd></div>
-    <div><dt>Скоринговый балл</dt><dd>${a.score} из 100</dd></div>
-  </dl>
-  ${
-    approved
-      ? html`<p class="muted measure">Условия на одной странице: сумма ${formatAmount(a.amount)} BYN, ставка ${percent(a.rate_percent)}% годовых, срок ${a.term_months} мес., первый платёж ${formatAmount(a.first_payment)} BYN. Платежи списываются со счёта зачисления в дату платежа. Договор подписывается кодом из письма.</p>
-    <form class="form w420" id="sign-form" novalidate>
-      <div class="field"><label for="code">Код из письма</label><input class="otp-input" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
-      <div class="alert alert--info" id="demo-box"${demoCode ? '' : html` hidden`}>Учебная версия: код вместо письма: <b id="demo-code">${demoCode}</b></div>
-      ${formError()}
-      <div class="actions">
-        <button class="btn btn--ghost" type="button" id="get-code">Получить код</button>
-        <button class="btn btn--good" type="submit">Подписать договор</button>
-      </div>
-    </form>`
-      : ''
-  }
-</section>
-<section class="tile">
-  <h2 class="mb10">Как посчитан балл</h2>
-  ${a.scoring_notes.map((n) => html`<div class="account"><div class="account__title">${n.factor}</div><div><span class="muted2">${n.text}</span> &nbsp; <b>${String(n.points).replace('.', ',')}</b></div></div>`)}
-</section>`,
+    body: v.render({
+      title: `Заявка № ${a.id}`,
+      alertCls: `alert alert--${ALERT_TYPE[a.status] ?? 'success'}`,
+      status: statusText(a),
+      product: a.product_name,
+      amount: `${formatAmount(a.amount)} BYN`,
+      term: `${a.term_months} мес.`,
+      rate: `${percent(a.rate_percent)}% годовых`,
+      scheduleType: a.schedule_type === 'annuity' ? 'аннуитетные' : 'дифференцированные',
+      firstPayment: `${formatAmount(a.first_payment)} BYN`,
+      dti: `${percent(a.dti_percent)}%`,
+      score: `${a.score} из 100`,
+      approved: a.status === 'approved',
+      terms: `Условия на одной странице: сумма ${formatAmount(a.amount)} BYN, ставка ${percent(a.rate_percent)}% годовых, срок ${a.term_months} мес., первый платёж ${formatAmount(a.first_payment)} BYN. Платежи списываются со счёта зачисления в дату платежа. Договор подписывается кодом из письма.`,
+      demoCode,
+      noDemo: !demoCode,
+      notes: a.scoring_notes.map((n) => ({ ...n, points: String(n.points).replace('.', ',') }))
+    }),
     mount(root) {
       const form = root.querySelector('#sign-form');
       if (!form) return;

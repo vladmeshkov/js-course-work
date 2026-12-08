@@ -1,0 +1,23 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/accounts">Счета и карты</a> &nbsp;›&nbsp; <template data-slot="title"></template></nav>
+<section class="tile">
+  <h1 class="muted2 heading-plain" data-text="title"></h1>
+  <div class="balance-big"><template data-slot="balance"></template> <small class="muted unit" data-text="currency"></small></div>
+  <template data-if="heldText"><p class="muted m0" data-text="heldText"></p></template>
+  <div class="account__iban iban-line" data-text="iban"></div>
+  <div class="actions"><template data-if="topup"><a class="btn" data-attr="href:topupHref">Пополнить</a></template><a class="btn btn--ghost" data-attr="href:transferHref">Перевести</a><a class="btn btn--ghost" data-attr="href:statementHref">Выписка</a><a class="link" data-attr="href:certificateHref">Справка об остатке</a>
+    <template data-if="closable"><form id="close-form" data-confirm="Закрыть счёт? Открыть его снова будет нельзя."><button class="link-button text-bad" type="submit">Закрыть счёт</button></form></template></div>
+</section>
+<section class="tile">
+  <h2 class="mb10">Операции</h2>
+  <template data-unless="operations.length"><p class="muted m0">Операций пока нет.</p></template>
+  <template data-each="operations">
+    <div class="account op-row">
+      <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
+      <div>
+        <div class="account__title" data-text="title"></div>
+        <div class="account__iban" data-text="date"></div>
+      </div>
+      <div data-attr="class:amountClass"><template data-slot="amount"></template> <small data-text="currency"></small></div>
+    </div>
+  </template>
+</section>

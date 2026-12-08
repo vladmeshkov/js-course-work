@@ -1,0 +1,42 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/accounts">Счета и карты</a> &nbsp;›&nbsp; Открыть счёт</nav>
+<h1 class="h-ico"><img src="/img/3d/coin.webp" alt="" width="64" height="64">Открыть счёт</h1>
+<form class="acc-new" id="acc-form" novalidate>
+  <div class="alert alert--error" role="alert" data-form-error hidden></div>
+  <fieldset class="acc-new__block">
+    <legend>В какой валюте</legend>
+    <div class="cur-cards">
+      <template data-each="currencies">
+        <label class="cur-card">
+          <input type="radio" name="currency" data-attr="value:code; checked:checked">
+          <span class="cur-card__in"><img class="flag" data-attr="src:flag.src; alt:flag.alt" width="44" height="30"><span><b data-text="code"></b><small data-text="name"></small></span></span>
+        </label>
+      </template>
+    </div>
+    <span class="field__error" data-error="currency" hidden></span>
+  </fieldset>
+  <fieldset class="acc-new__block">
+    <legend>Какой счёт</legend>
+    <div class="chips">
+      <label class="chip-radio"><input type="radio" name="kind" value="current" checked><span>Текущий</span></label>
+      <label class="chip-radio"><input type="radio" name="kind" value="savings"><span>Накопительный</span></label>
+    </div>
+    <p class="muted acc-new__note" id="kind-note">Текущий счёт нужен для платежей, переводов и карт.</p>
+    <span class="field__error" data-error="kind" hidden></span>
+  </fieldset>
+  <section class="talon-wide">
+    <div class="talon-wide__top">
+      <div class="talon-wide__who"><img src="/img/emblem.png" alt="" width="44" height="44"><span class="muted2">Реквизиты нового счёта</span></div>
+      <span class="talon-wide__st">Номер присваивается при открытии</span>
+    </div>
+    <div class="talon-wide__iban" aria-label="Номер счёта появится после открытия">BY•• TLRB 2400 •••• •••• •••• ••••</div>
+    <div class="talon-wide__cut"></div>
+    <div class="talon-wide__bottom">
+      <div class="talon-wide__facts">
+        <div><small>Валюта</small><b id="acc-cur">BYN</b></div>
+        <div><small>Формат номера</small><b>IBAN Беларуси, mod 97</b></div>
+        <div><small>Обслуживание</small><b>0 BYN</b></div>
+      </div>
+      <button class="btn btn--lg" type="submit">Открыть счёт</button>
+    </div>
+  </section>
+</form>

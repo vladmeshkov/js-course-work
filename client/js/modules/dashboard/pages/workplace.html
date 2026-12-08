@@ -1,0 +1,92 @@
+<div class="between"><h1>Рабочее место</h1><span class="muted" data-text="who"></span></div>
+<template data-if="nothing"><div class="alert alert--info">Для вашей роли пока нет доступных разделов.</div></template>
+
+<template data-if="metrics.length">
+  <section data-attr="class:metricsCls">
+    <div class="metric metric--date"><img class="metric__icon" src="/img/3d/calendar.webp" alt="" width="56" height="56"><span class="metric__value" data-text="dayMonth"></span><span class="metric__label" data-text="yearText"></span></div>
+    <template data-each="metrics"><a class="metric" data-class="metric--hot:hot" data-attr="href:href"><template data-if="iconSrc"><img class="metric__icon" data-attr="src:iconSrc" alt="" width="56" height="56"></template><span class="metric__value" data-text="value"></span><span class="metric__label" data-text="label"></span></a></template>
+  </section>
+</template>
+
+<template data-if="queues.length">
+  <section data-attr="class:queuesCls">
+    <template data-each="queues">
+      <div class="tile">
+        <div class="between"><h2 data-text="title"></h2><a class="link" data-attr="href:href">Все</a></div>
+        <template data-unless="items.length">
+          <div class="empty">
+            <img class="empty__img" src="/img/3d/check.webp" alt="" width="120" height="120" loading="lazy">
+            <p class="empty__text" data-text="empty"></p>
+          </div>
+        </template>
+        <template data-each="items"><a class="op" data-attr="href:href"><div><div class="op__title" data-text="title"></div><div class="op__meta" data-text="meta"></div></div><span class="link">Открыть</span></a></template>
+      </div>
+    </template>
+    <template data-if="sideBySide"><template data-slot="sections"></template></template>
+  </section>
+</template>
+
+<template data-if="admin">
+  <section class="split split--even">
+    <template data-if="admin.events.length">
+      <div class="tile">
+        <div class="between"><h2>Последние события</h2><a class="link" href="/admin/audit">Журнал</a></div>
+        <template data-each="events">
+          <div class="op">
+            <div><div class="op__title" data-text="name"></div><div class="op__meta" data-text="meta"></div></div>
+            <template data-if="ok"><span class="tag tag--good">успех</span></template>
+            <template data-unless="ok"><span class="tag tag--bad">отказ</span></template>
+          </div>
+        </template>
+      </div>
+    </template>
+    <div class="tile">
+      <h2 class="mb10">Состояние системы</h2>
+      <template data-if="admin.showTrial">
+        <div class="op"><div class="op__title">Двойная запись</div><span class="tag" data-class="tag--good:admin.balanced; tag--bad:unbalanced" data-text="balanceText"></span></div>
+        <div class="op">
+          <div><div class="op__title">Сверка по валютам</div><div class="op__meta">Сумма остатков каждой валюты равна нулю</div></div>
+          <span class="cur-checks"><template data-each="currencies"><span class="tag" data-class="tag--good:ok; tag--bad:bad" data-text="currency"></span></template></span>
+        </div>
+        <div class="op"><div><div class="op__title">Клиринг</div><div class="op__meta">Уйдут пакетом при закрытии дня</div></div><b data-text="clearingText"></b></div>
+        <div class="op"><div><div class="op__title">Банковская дата</div><div class="op__meta">Сдвигается закрытием дня</div></div><b data-text="bankDate"></b></div>
+      </template>
+      <template data-if="admin.showBackup">
+        <div class="op"><div class="op__title">Последняя резервная копия</div><b data-class="text-bad:noBackup" data-text="backupText"></b></div>
+      </template>
+      <div class="actions mt10"><template data-if="admin.showTrial"><a class="btn btn--ghost btn--small" href="/admin/eod">Операционный день</a></template><template data-if="admin.showBackup"><a class="btn btn--ghost btn--small" href="/admin/backups">Копии</a></template></div>
+    </div>
+  </section>
+
+  <template data-if="liquidity">
+    <section class="tile">
+      <div class="between"><h2>Деньги банка</h2><a class="link" href="/admin/reports">Отчёты</a></div>
+      <p class="muted small m0 mt8">Корсчёт и касса не могут уйти в минус: операцию, на которую у банка нет денег, система отклоняет. Открытая валютная позиция - разница между купленной и проданной клиентам валютой, её ограничивает лимит.</p>
+      <div class="scroll-x"><table class="table table--num liq">
+        <thead><tr><th>Валюта</th><th></th><th>Корсчёт</th><th>Касса</th><th>Валютная позиция</th><th>Лимит</th></tr></thead>
+        <tbody>
+          <template data-each="liquidity">
+            <tr>
+              <td><img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="24" height="24"></td><td><b data-text="currency"></b></td>
+              <td><span data-class="text-bad:correspondent.neg" data-text="correspondent.text"></span> <small class="muted2" data-text="currency"></small></td>
+              <td><span data-class="text-bad:cash.neg" data-text="cash.text"></span> <small class="muted2" data-text="currency"></small></td>
+              <td><template data-if="national"><span class="muted2">национальная валюта</span></template><template data-unless="national"><template data-slot="position"></template> <small class="muted2" data-text="side"></small></template></td>
+              <td><template data-if="hasLimit"><span class="liq__use"><span class="liq__bar"><span class="liq__fill" data-class="liq__fill--bad:hot" data-attr="data-progress:progress"></span></span><template data-slot="used"></template></span></template></td>
+            </tr>
+          </template>
+        </tbody>
+      </table></div>
+    </section>
+  </template>
+</template>
+
+<template data-unless="sideBySide"><template data-slot="sections"></template></template>
+
+<template id="sections">
+  <div class="tile">
+    <h2 class="mb10">Разделы</h2>
+    <div class="shortcuts">
+      <template data-each="sections"><a class="shortcut" data-attr="href:href"><img class="shortcut__icon" data-attr="src:iconSrc" alt="" width="48" height="48" loading="lazy"><span><b class="shortcut__title" data-text="label"></b><span class="shortcut__hint" data-text="hint"></span></span></a></template>
+    </div>
+  </div>
+</template>

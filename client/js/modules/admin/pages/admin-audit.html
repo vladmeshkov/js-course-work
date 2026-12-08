@@ -1,0 +1,61 @@
+<div class="q-head">
+  <div>
+    <h1 class="h-ico"><img src="/img/3d/journal.webp" alt="" width="64" height="64">Журнал аудита</h1>
+    <div class="muted" id="audit-count" data-text="countText"></div>
+  </div>
+  <a class="btn btn--ghost" href="/admin/backups">Резервные копии</a>
+</div>
+<form class="panel search" id="audit-filter" role="search">
+  <input name="login" data-attr="value:filters.login" placeholder="Пользователь" aria-label="Пользователь">
+  <select name="action" aria-label="Событие">
+    <option value="">Любое событие</option>
+    <template data-each="actions"><option data-attr="value:value; selected:selected" data-text="label"></option></template>
+  </select>
+  <select name="days" aria-label="Период">
+    <option value="">Весь период</option>
+    <template data-each="periods"><option data-attr="value:value; selected:selected" data-text="label"></option></template>
+  </select>
+  <select name="result" aria-label="Результат">
+    <option value="">Любой результат</option>
+    <option value="success" data-attr="selected:success">Успех</option>
+    <option value="failure" data-attr="selected:failure">Отказ</option>
+  </select>
+  <button class="btn" type="submit">Показать</button>
+</form>
+<section class="paper paper--table">
+  <div id="audit-table"><template data-slot="table"></template></div>
+  <p class="muted2 small mt10 m0">Журнал только дописывается: записи нельзя изменить или удалить, это обеспечивает база данных.</p>
+</section>
+
+<!-- таблица записей: обновляется при смене фильтров, строка раскрывается и показывает адрес и подробности -->
+<template id="table">
+  <div class="scroll-x">
+    <table class="table table--ledger">
+      <thead><tr><th>№</th><th>Дата и время</th><th>Пользователь</th><th>Событие</th><th>Объект</th><th>Результат</th></tr></thead>
+      <tbody>
+        <template data-each="rows">
+          <tr class="audit-row" tabindex="0" data-attr="data-audit-toggle:rowId" aria-expanded="false">
+            <td data-text="id"></td>
+            <td data-text="at"></td>
+            <td data-text="login"></td>
+            <td data-attr="title:action" data-text="actionName"></td>
+            <td data-attr="title:objectTitle" data-text="object"></td>
+            <td>
+              <template data-if="ok"><span class="tag tag--good">успех</span></template>
+              <template data-unless="ok"><span class="tag tag--bad">отказ</span></template>
+            </td>
+          </tr>
+          <tr class="audit-detail" data-attr="id:rowId" hidden>
+            <td colspan="6"><span class="muted2">Адрес</span> <b data-text="ip"></b> &nbsp; <span class="muted2">Подробности</span> <code class="audit-json" data-text="details"></code></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+  <template data-unless="rows.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/magnifier.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Записей с такими условиями нет.</p>
+    </div>
+  </template>
+</template>

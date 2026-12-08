@@ -1,0 +1,57 @@
+<!-- блок «Конвертер и курсы»: общий для главной гостя и страницы курсов -->
+<template id="block">
+  <section class="duo" aria-label="Валюты">
+    <div class="panel conv">
+      <div><h2>Конвертер валют</h2><p class="muted m0 mt8">Любая пара валют по курсам банка.</p></div>
+      <form class="conv__form" id="converter">
+        <div class="conv__box">
+          <label for="from-cur" class="small muted">Отдаёте</label>
+          <div class="conv__line">
+            <span class="conv__flag" data-flag="from"><img class="flag flag--round" data-attr="src:fromFlag.src; alt:fromFlag.alt" width="40" height="40"></span>
+            <input id="conv-amount" class="conv__input" value="1000" inputmode="decimal" autocomplete="off" aria-label="Сумма">
+            <select class="conv__select" id="from-cur" aria-label="Отдаёте: валюта"><template data-each="fromList"><option data-attr="value:currency; data-code:code; selected:selected" data-text="currency"></option></template></select>
+          </div>
+        </div>
+        <button class="conv__swap" type="button" id="conv-swap" aria-label="Поменять валюты местами"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="/img/icons.svg#swap"></use></svg></button>
+        <div class="conv__box">
+          <label for="to-cur" class="small muted">Получаете</label>
+          <div class="conv__line">
+            <span class="conv__flag" data-flag="to"><img class="flag flag--round" data-attr="src:toFlag.src; alt:toFlag.alt" width="40" height="40"></span>
+            <output class="conv__input conv__out" id="conv-result" aria-live="polite">–</output>
+            <select class="conv__select" id="to-cur" aria-label="Получаете: валюта"><template data-each="toList"><option data-attr="value:currency; data-code:code; selected:selected" data-text="currency"></option></template></select>
+          </div>
+        </div>
+        <p class="conv__rate small muted m0" id="conv-rate"></p>
+      </form>
+      <div class="conv__chips"><button class="chip chip--btn" type="button" data-amount="100">100</button><button class="chip chip--btn" type="button" data-amount="500">500</button><button class="chip chip--btn" type="button" data-amount="1000">1&nbsp;000</button><button class="chip chip--btn" type="button" data-amount="5000">5&nbsp;000</button></div>
+      <div class="conv__also">
+        <div class="small muted2">Эта сумма в других валютах</div>
+        <div id="conv-also"></div>
+      </div>
+      <div class="conv__foot"><span class="small muted">Обмен между своими счетами в интернет-банке без комиссии</span><template data-if="exchange"><a class="btn btn--ghost btn--small" href="/transfers/new?kind=own">Обменять</a></template></div>
+    </div>
+    <div class="panel rates">
+      <div class="between"><h2>Курсы банка</h2><span class="muted2 small" data-text="dateText"></span></div>
+      <div class="rates__head small muted2"><span>Валюта</span><span>НБ РБ</span><span>Покупаем</span><span>Продаём</span></div>
+      <template data-each="rates">
+        <div class="rate-row">
+          <span class="rate-row__cur"><img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="40" height="40"><span class="rate-row__name"><b data-text="currency"></b><span class="small muted2" data-text="name"></span></span></span>
+          <span class="rate-row__num rate-row__nb" data-text="nb"></span>
+          <b class="rate-row__num" data-text="buy"></b>
+          <b class="rate-row__num" data-text="sell"></b>
+        </div>
+      </template>
+      <div class="rates__facts">
+        <div><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><span><b>Курс фиксируется</b> в момент операции</span></div>
+        <div><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#percent"></use></svg><span><b>Без комиссии</b> между своими счетами</span></div>
+        <div><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#swap"></use></svg><span><b>Обновление</b> каждый банковский день</span></div>
+      </div>
+      <p class="small muted2 m0">Покупка и продажа: курс Национального банка со спредом ТалерБанка.</p>
+    </div>
+  </section>
+</template>
+
+<!-- сумма конвертера в остальных валютах -->
+<template id="also">
+  <template data-each="rows"><div class="conv__row"><img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="26" height="26"><span data-text="currency"></span><b data-text="amount"></b></div></template>
+</template>

@@ -1,0 +1,19 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/security">Безопасность</a> &nbsp;›&nbsp; Включение</nav>
+<h1>Включить двухфакторную защиту</h1>
+<section class="row">
+  <div class="tile grow">
+    <h2 class="mb10">1. Добавьте аккаунт в приложение</h2>
+    <p class="muted">Отсканируйте QR-код приложением-аутентификатором или введите ключ вручную.</p>
+    <div class="qr" role="img" aria-label="QR-код для приложения-аутентификатора" data-svg="qr"></div>
+    <p class="small muted2 mt10 m0">Ключ вручную:</p>
+    <p class="secret" data-text="secret"></p>
+  </div>
+  <form class="tile form grow" id="setup-form" novalidate>
+    <h2>2. Введите код</h2>
+    <p class="muted m0">Приложение покажет шестизначный код. Введите его и пароль от кабинета, чтобы подтвердить настройку.</p>
+    <div class="field"><label for="code">Код из приложения</label><input id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="otp-input"><span class="field__error" data-error="code" hidden></span></div>
+    <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password"><span class="field__error" data-error="password" hidden></span></div>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div><button class="btn btn--lg" type="submit">Включить</button></div>
+  </form>
+</section>

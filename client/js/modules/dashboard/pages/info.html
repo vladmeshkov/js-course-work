@@ -1,0 +1,23 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; <template data-slot="title"></template></nav>
+<div class="with-aside">
+  <section class="tile info">
+    <template data-if="plain"><h1 data-text="title"></h1></template>
+    <template data-unless="plain"><h1 class="h-ico"><img src="/img/3d/key.webp" alt="" width="64" height="64"><template data-slot="title"></template></h1></template>
+    <template data-each="blocks"><h2 data-text="head"></h2><p data-text="text"></p></template>
+  </section>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">Полезные разделы</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#phone"></use></svg></span>
+        <span><b>Телефон 147</b>Круглосуточно, звонок по Беларуси бесплатный.</span>
+      </li>
+    </ul>
+    <nav class="aside-links">
+      <template data-each="links">
+        <a data-attr="href:href"><span><b data-text="text"></b><small data-text="sub"></small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+      </template>
+    </nav>
+  </aside>
+</div>

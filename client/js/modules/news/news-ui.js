@@ -1,12 +1,18 @@
-import { html } from '../../lib/html.js';
+// Карточка новости для списка и главной. Разметка в news-card.html.
+import { view } from '../../lib/view.js';
 import { dmy } from '../../lib/format.js';
 
-/** Карточка новости для списка и главной. */
-export function newsCard(n) {
-  return html`<a class="news-card" href="/news/${n.slug}">
-  <img class="news-card__img" src="/img/3d/${n.img}.webp" alt="" width="72" height="72" loading="lazy">
-  <span class="news-card__meta"><span class="tag tag--accent">${n.tag}</span><time datetime="${n.date}">${dmy(n.date)}</time></span>
-  <b class="news-card__title">${n.title}</b>
-  <span class="news-card__lead">${n.lead}</span>
-</a>`;
+/** Загружает разметку и возвращает функцию (новость) -> узел карточки. */
+export async function loadNewsCard() {
+  const v = await view(import.meta.url, 'news-card.html');
+  return (n) =>
+    v.part('card', {
+      href: `/news/${n.slug}`,
+      img: `/img/3d/${n.img}.webp`,
+      tag: n.tag,
+      date: n.date,
+      dateText: dmy(n.date),
+      title: n.title,
+      lead: n.lead
+    });
 }

@@ -1,0 +1,70 @@
+<section class="profile-hero">
+  <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span>
+  <div class="profile-hero__main">
+    <h1 class="profile-hero__name" data-text="fullName"></h1>
+    <div class="profile-hero__meta">
+      <template data-if="client"><span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#user"></use></svg><template data-slot="login"></template></span></template>
+      <span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg><template data-slot="roleName"></template></span>
+      <span><svg class="ico" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg><template data-slot="since"></template></span>
+    </div>
+  </div>
+  <div class="profile-hero__tags">
+    <template data-if="client"><span data-attr="class:kycCls" data-text="kycText"></span></template>
+    <span class="tag" data-class="tag--good:totp" data-text="totpText"></span>
+  </div>
+</section>
+<div class="with-aside">
+  <div class="stack">
+    <template data-if="client">
+      <section class="tile">
+        <h2 class="mb10">Личные данные</h2>
+        <dl class="sum-list sum-list--plain">
+          <div><dt>Фамилия, имя, отчество</dt><dd data-text="fullName"></dd></div>
+          <div><dt>Дата рождения</dt><dd data-text="birthDate"></dd></div>
+          <div><dt>Паспорт и идентификационный номер</dt><dd>хранятся в зашифрованном виде</dd></div>
+        </dl>
+        <p class="muted2 small mt8 m0">Чтобы изменить ФИО или паспортные данные, обратитесь в отделение банка с паспортом.</p>
+        <form class="form contacts-form" id="contacts-form" novalidate>
+          <h3>Контакты</h3>
+          <div class="form-row">
+            <div class="field"><label for="phone">Телефон</label><input id="phone" name="phone" data-attr="value:client.phone" autocomplete="tel" inputmode="tel"><span class="field__error" data-error="phone" hidden></span></div>
+            <div class="field"><label for="email">Электронная почта</label><input id="email" name="email" type="email" data-attr="value:email" autocomplete="email"><span class="field__error" data-error="email" hidden></span></div>
+          </div>
+          <div class="alert alert--error" role="alert" data-form-error hidden></div>
+          <div><button class="btn btn--ghost" type="submit">Сохранить контакты</button></div>
+        </form>
+      </section>
+    </template>
+    <form class="tile form" id="login-form" novalidate>
+      <h2>Логин для входа</h2>
+      <p class="muted m0">Сейчас вы входите как <b data-text="login"></b>. После смены входите с новым логином, пароль остаётся прежним.</p>
+      <div class="form-row">
+        <div class="field"><label for="new-login">Новый логин</label><input id="new-login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32"><span class="field__hint">3-32 символа: латинские строчные буквы, цифры, точка, дефис, подчёркивание</span><span class="field__error" data-error="login" hidden></span></div>
+        <div class="field"><label for="login-password">Пароль для подтверждения</label><input id="login-password" name="password" type="password" autocomplete="current-password"><span class="field__error" data-error="password" hidden></span></div>
+      </div>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <div><button class="btn btn--ghost" type="submit">Сменить логин</button></div>
+    </form>
+    <form class="tile form" id="password-form" novalidate>
+      <h2>Смена пароля</h2>
+      <div class="field"><label for="current">Текущий пароль</label><input id="current" name="current" type="password" autocomplete="current-password"><span class="field__error" data-error="current" hidden></span></div>
+      <div class="form-row">
+        <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" autocomplete="new-password"><span class="field__hint">Не короче 8 символов, буквы и цифры</span><span class="field__error" data-error="password" hidden></span></div>
+        <div class="field"><label for="password2">Повторите новый пароль</label><input id="password2" name="password2" type="password" autocomplete="new-password"><span class="field__error" data-error="password2" hidden></span></div>
+      </div>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <div><button class="btn" type="submit">Сменить пароль</button></div>
+    </form>
+  </div>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">Последние входы</h2>
+    <template data-if="logins.length"><ul class="logins"><template data-each="logins"><li><span class="op-ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use data-attr="href:icon"></use></svg></span><span><b data-text="at"></b><small data-text="ip"></small></span></li></template></ul></template>
+    <template data-unless="logins.length"><p class="muted m0">Входов ещё не было.</p></template>
+    <p class="muted2 small m0">Если видите вход, который совершали не вы, смените пароль и включите двухфакторную защиту.</p>
+    <nav class="aside-links">
+      <a href="/security"><span><b>Безопасность</b><small data-text="securityHint"></small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+      <a href="/notifications"><span><b>Уведомления</b><small data-text="notifyHint"></small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+    </nav>
+  </aside>
+</div>

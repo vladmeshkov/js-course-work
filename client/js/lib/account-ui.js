@@ -1,5 +1,8 @@
-// Выбор счёта в формах и плашка учебного кода подтверждения: общие для переводов, платежей, вкладов, кредитов и карт.
-import { html } from './html.js';
+// Выбор счёта в формах: общий для переводов, платежей, вкладов, кредитов и карт.
+// В разметке: <select><template data-each="accounts"><option data-attr="value:id; data-currency:currency;
+// disabled:disabled; selected:selected" data-text="label"></option></template></select>
+// Учебный код подтверждения (когда почта не настроена) страницы показывают блоком
+// <template data-if="demoCode"><div class="alert alert--info">… <b data-text="demoCode"></b></div></template>.
 import { formatAmount } from './format.js';
 
 /**
@@ -12,14 +15,12 @@ export function accountOptions(accounts, selected, { withCurrency = false, skip 
   return accounts.map((a) => {
     const frozen = a.status === 'frozen';
     const sum = a.held > 0 ? `доступно ${formatAmount(a.balance - a.held)}` : formatAmount(a.balance);
-    const label = frozen ? `${a.title}, заблокирован` : `${a.title}, ${sum} ${a.currency}`;
-    return html`<option value="${a.id}"${withCurrency ? html` data-currency="${a.currency}"` : ''}${frozen ? ' disabled' : ''}${String(chosen) === String(a.id) ? ' selected' : ''}>${label}</option>`;
+    return {
+      id: a.id,
+      currency: withCurrency ? a.currency : null,
+      disabled: frozen,
+      selected: String(chosen) === String(a.id),
+      label: frozen ? `${a.title}, заблокирован` : `${a.title}, ${sum} ${a.currency}`
+    };
   });
-}
-
-/** Плашка с учебным кодом подтверждения (когда почта не настроена). */
-export function demoCodeNote(demoCode) {
-  return demoCode
-    ? html`<div class="alert alert--info">Учебная версия: код вместо письма показан здесь: <b>${demoCode}</b></div>`
-    : '';
 }

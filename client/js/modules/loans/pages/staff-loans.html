@@ -1,0 +1,48 @@
+<h1>Заявки на кредит</h1>
+<section class="lq-stats">
+  <div class="lq-stat lq-stat--accent"><b data-text="count"></b><span>ждут решения</span></div>
+  <div class="lq-stat"><b><template data-slot="total"></template> <small>BYN</small></b><span>сумма в очереди</span></div>
+  <div class="lq-stat"><b data-text="oldest"></b><span>ждёт самая давняя</span></div>
+  <div class="lq-stat"><b data-text="avgPd"></b><span>средняя вероятность дефолта</span></div>
+</section>
+<section class="tile lq">
+  <div class="lq__head">
+    <div class="chips" role="tablist" aria-label="Заявки">
+      <button class="chip" type="button" role="tab" aria-selected="true" data-lq-tab="queue">На рассмотрении <span class="chip__n" data-text="count"></span></button>
+      <button class="chip" type="button" role="tab" aria-selected="false" data-lq-tab="done">Решённые <span class="chip__n" data-text="decidedCount"></span></button>
+    </div>
+    <span class="muted small" data-lq-note="queue">Сначала самые давние</span>
+    <span class="muted small" data-lq-note="done" hidden data-text="decidedNote"></span>
+  </div>
+  <div class="lq-list" data-lq-panel="queue">
+    <template data-each="queue"><template data-slot="row"></template></template>
+    <template data-unless="queue.length">
+      <div class="empty">
+        <img class="empty__img" src="/img/3d/check.webp" alt="" width="120" height="120" loading="lazy">
+        <p class="empty__text">Заявок на рассмотрении нет. Все решения приняты.</p>
+      </div>
+    </template>
+  </div>
+  <div class="lq-list" data-lq-panel="done" hidden>
+    <template data-each="done"><template data-slot="row"></template></template>
+    <template data-unless="done.length">
+      <div class="empty">
+        <img class="empty__img" src="/img/3d/check.webp" alt="" width="120" height="120" loading="lazy">
+        <p class="empty__text">Решений пока нет.</p>
+      </div>
+    </template>
+  </div>
+</section>
+
+<!-- строка заявки: заёмщик, сумма и срок, риск и нагрузка, сколько ждёт или чем закончилась -->
+<template id="row">
+  <a class="lq-row" data-attr="href:href">
+    <span data-attr="class:avatar.cls" aria-hidden="true" data-text="avatar.initials"></span>
+    <span class="lq-row__who"><b data-text="name"></b><small data-text="meta"></small></span>
+    <span class="lq-row__sum"><b><template data-slot="amount"></template> <small>BYN</small></b><small data-text="terms"></small></span>
+    <span class="lq-row__risk"><span data-attr="class:risk.cls"><i aria-hidden="true"></i><b data-text="risk.value"></b> <template data-slot="risk.label"></template></span><span class="lq-dti" title="Долговая нагрузка"><span class="lq-dti__bar"><span class="lq-dti__fill" data-class="lq-dti__fill--hi:dtiHigh" data-attr="data-progress:dtiBar"></span></span><template data-slot="dtiText"></template></span></span>
+    <template data-if="decided"><span class="lq-row__wait"><span data-attr="class:tagCls" data-text="statusText"></span><small data-text="decidedText"></small></span></template>
+    <template data-unless="decided"><span class="lq-row__wait"><b data-text="waiting"></b><small>в очереди</small></span></template>
+    <span class="lq-row__go"><svg class="ico" width="20" height="20" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></span>
+  </a>
+</template>

@@ -1,0 +1,21 @@
+<h1>Уведомления</h1>
+<section class="tile">
+  <template data-unless="items.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/bell.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Уведомлений пока нет. Здесь появятся сообщения о платежах и операциях.</p>
+    </div>
+  </template>
+  <div id="notes"><template data-slot="notes"></template></div>
+  <div class="more" data-attr="hidden:last" id="more-wrap"><button class="btn btn--ghost" type="button" id="more">Показать ещё</button></div>
+</section>
+
+<!-- уведомления одной страницы; новые (непрочитанные до показа) выделены -->
+<template id="notes">
+  <template data-each="items">
+    <div class="note" data-class="note--new:fresh">
+      <div class="note__head"><b><template data-if="link"><a class="link" data-attr="href:link" data-text="title"></a></template><template data-unless="link"><template data-slot="title"></template></template></b><span class="muted2 small" data-text="at"></span></div>
+      <template data-if="body"><div class="muted" data-text="body"></div></template>
+    </div>
+  </template>
+</template>

@@ -1,0 +1,42 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/cards">Карты</a> &nbsp;›&nbsp; Выпуск</nav>
+<h1 class="h-ico"><img src="/img/3d/card.webp" alt="" width="64" height="64">Выпустить карту</h1>
+<div class="with-aside">
+  <form class="tile form" id="card-form" novalidate>
+    <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    <div class="field">
+      <label for="system">Платёжная система</label>
+      <select id="system" name="system"><template data-each="systems"><option data-attr="value:code" data-text="name"></option></template></select>
+      <span class="field__error" data-error="system" hidden></span>
+    </div>
+    <div class="field">
+      <label for="accountId">Привязать к счёту</label>
+      <select id="accountId" name="accountId"><template data-each="accounts"><option data-attr="value:id; disabled:disabled; selected:selected" data-text="label"></option></template></select>
+      <span class="field__error" data-error="accountId" hidden></span>
+    </div>
+    <div class="field">
+      <label for="pin">PIN-код (4 цифры)</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><span class="field__error" data-error="pin" hidden></span>
+    </div>
+    <p class="muted2 m0 small">Номер карты и CVV будут показаны один раз после выпуска. В базе хранится только зашифрованный номер и хэши PIN и CVV.</p>
+    <div><button class="btn btn--lg" type="submit">Выпустить</button></div>
+  </form>
+
+  <aside class="aside-card">
+    <img class="aside-card__img" src="/img/3d/card.webp" alt="" width="120" height="120">
+    <h2 class="aside-card__title">О карте</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#card"></use></svg></span>
+        <span><b>Виртуальная карта</b>Готова сразу после выпуска, платить можно в интернете.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg></span>
+        <span><b>PIN и CVV</b>В базе хранятся только хэши, номер карты зашифрован.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg></span>
+        <span><b>Лимиты и блокировка</b>Меняются в карточке карты в любой момент.</span>
+      </li>
+    </ul>
+  </aside>
+</div>

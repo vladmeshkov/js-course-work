@@ -1,5 +1,4 @@
 // Общие элементы экранов кредитного специалиста: оценка риска и возраст заёмщика.
-import { html } from '../../lib/html.js';
 import { percent } from '../../lib/format.js';
 
 /** Пороги по умолчанию, как в настройках loan.pd_approve и loan.pd_manual. */
@@ -7,25 +6,20 @@ const DEFAULT_LIMITS = { pdApprove: 8, pdManual: 30 };
 
 /**
  * Уровень риска заявки: по вероятности дефолта (регрессионная модель) или по баллу (балльная карта).
- * @returns {{level:'low'|'mid'|'high', label:string, value:string}}
+ * В разметке: <span data-attr="class:risk.cls"><i aria-hidden="true"></i><b data-text="risk.value"></b> ...</span>
+ * @returns {{level:'low'|'mid'|'high', cls:string, label:string, value:string}}
  */
 export function riskOf(a, limits = DEFAULT_LIMITS) {
   if (a.pd_percent !== null && a.pd_percent !== undefined) {
     const pd = Number(a.pd_percent);
     const level = pd <= limits.pdApprove ? 'low' : pd <= limits.pdManual ? 'mid' : 'high';
-    return { level, label: LABELS[level], value: `${percent(pd)}%` };
+    return { level, cls: `risk risk--${level}`, label: LABELS[level], value: `${percent(pd)}%` };
   }
   const level = a.score >= 70 ? 'low' : a.score >= 45 ? 'mid' : 'high';
-  return { level, label: LABELS[level], value: `${a.score} б.` };
+  return { level, cls: `risk risk--${level}`, label: LABELS[level], value: `${a.score} б.` };
 }
 
 const LABELS = { low: 'низкий риск', mid: 'средний риск', high: 'высокий риск' };
-
-/** Цветная плашка риска: точка, значение и словесная оценка. */
-export function riskBadge(a, limits) {
-  const r = riskOf(a, limits);
-  return html`<span class="risk risk--${r.level}"><i aria-hidden="true"></i><b>${r.value}</b> ${r.label}</span>`;
-}
 
 /** Полных лет на сегодня по дате рождения 'ГГГГ-ММ-ДД'. */
 export function ageOf(birthDate) {

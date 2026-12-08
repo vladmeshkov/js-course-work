@@ -1,0 +1,53 @@
+<h1>Счета клиентов</h1>
+<div class="with-aside">
+  <div class="stack">
+    <form class="tile search" id="search-form" role="search">
+      <input name="q" data-attr="value:q" placeholder="Логин клиента или часть номера счёта" aria-label="Поиск счёта">
+      <button class="btn" type="submit">Найти</button>
+    </form>
+    <template data-if="q">
+      <section class="tile">
+        <template data-unless="accounts.length"><p class="muted m0">Счетов не найдено.</p></template>
+        <template data-each="accounts">
+          <div class="account">
+            <div><div class="account__title" data-text="title"></div><div class="account__iban"><template data-slot="info"></template>, <span class="tag" data-class="tag--good:open; tag--bad:frozen" data-text="status"></span></div></div>
+            <form class="actions" data-attr="data-freeze:id">
+              <template data-if="open"><input class="mini mini--wide" name="reason" placeholder="Основание блокировки" aria-label="Основание блокировки"><button class="btn btn--ghost btn--small btn--bad" type="submit" data-choice="freeze">Заблокировать</button></template>
+              <template data-unless="open"><button class="btn btn--ghost btn--small btn--good" type="submit" data-choice="unfreeze">Разблокировать</button></template>
+            </form>
+          </div>
+        </template>
+      </section>
+    </template>
+    <template data-unless="q">
+      <section class="tile">
+        <div class="empty">
+          <img class="empty__img" src="/img/3d/magnifier.webp" alt="" width="120" height="120" loading="lazy">
+          <p class="empty__text">Введите логин клиента или часть номера счёта, чтобы найти счёт и изменить его статус.</p>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">Блокировка счёта</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg></span>
+        <span><b>Когда блокировать</b>По заявлению клиента, решению суда или подозрению на мошенничество.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span>
+        <span><b>Основание</b>Указывается обязательно и попадает в журнал аудита.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#transfer"></use></svg></span>
+        <span><b>Что меняется</b>Списания со счёта запрещены, зачисления проходят.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg></span>
+        <span><b>Разблокировка</b>Возвращает счёт в работу сразу, клиент получает уведомление.</span>
+      </li>
+    </ul>
+  </aside>
+</div>

@@ -1,0 +1,48 @@
+<h1 class="h-ico"><img src="/img/3d/calendar.webp" alt="" width="64" height="64">Операционный день</h1>
+<div class="with-aside">
+  <section class="tile form">
+    <div>
+      <div class="muted2">Текущая банковская дата</div>
+      <div class="balance-big" data-text="bankDate"></div>
+    </div>
+    <p class="muted m0">При закрытии дня банковская дата сдвигается вперёд, начисляются проценты по вкладам, закрываются вклады с наступившим сроком. Для показа можно прокрутить несколько дней.</p>
+    <form class="actions actions--end" id="eod-form" novalidate data-confirm="Закрыть операционный день? Банковская дата сдвинется вперёд, будут начислены проценты и списаны платежи. Отменить это нельзя.">
+      <div class="field w140">
+        <label for="days">Сколько дней</label>
+        <input id="days" name="days" type="number" min="1" max="400" value="1"><span class="field__error" data-error="days" hidden></span>
+      </div>
+      <button class="btn" type="submit">Закрыть день</button>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+    </form>
+    <div>
+      <div class="muted2 mb6">Контроль двойной записи (сумма остатков по валютам)</div>
+      <div class="cur-checks cur-checks--start"><template data-each="balance"><span data-attr="class:tagClass" data-text="text"></span></template></div>
+    </div>
+  </section>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">Что происходит при закрытии дня</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#percent"></use></svg></span>
+        <span><b>Проценты по вкладам</b>Начисляются за день, по срочным вкладам в дату выплаты.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#coins"></use></svg></span>
+        <span><b>Сроки вкладов</b>Вклады с наступившим сроком закрываются, деньги уходят на счёт.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span>
+        <span><b>Кредиты</b>Списываются плановые платежи, считаются просрочка и пеня.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#transfer"></use></svg></span>
+        <span><b>Клиринг</b>Межбанковские платежи уходят одним пакетом.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg></span>
+        <span><b>Контроль</b>Сумма остатков по каждой валюте должна сходиться.</span>
+      </li>
+    </ul>
+  </aside>
+</div>

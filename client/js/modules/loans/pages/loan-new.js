@@ -1,14 +1,17 @@
-import { html } from '../../../lib/html.js';
+import { view } from '../../../lib/view.js';
 import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
-import { crumbs, bindForm, errorSlot, formError } from '../../../lib/ui.js';
+import { bindForm } from '../../../lib/ui.js';
 import { formatAmount, dmy, percent, EMPTY } from '../../../lib/format.js';
 
 const PREVIEW_ROWS = 6;
 
 /** Заявка на кредит: ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
 export default async function page({ query, navigate }) {
-  const { product, accounts } = await api.get('/loans/new', { product: query.product });
+  const [{ product, accounts }, v] = await Promise.all([
+    api.get('/loans/new', { product: query.product }),
+    view(import.meta.url, 'loan-new.html')
+  ]);
   const minA = Math.round(Number(product.min_amount) / 100);
   const maxA = Math.round(Number(product.max_amount) / 100);
   const rateTxt = percent(product.rate_percent);
@@ -19,83 +22,24 @@ export default async function page({ query, navigate }) {
   let requestNo = 0;
   return {
     title: `Кредит «${product.name}»`,
-    body: html`${crumbs([['Главная', '/'], ['Кредиты', '/loans'], 'Заявка'])}
-<section class="loan">
-  <div class="loan__main">
-    <div>
-      <h1>${product.name.startsWith('Кредит') ? product.name : `Кредит ${product.name}`}</h1>
-      <ul class="loan__terms">
-        <li>Ставка ${rateTxt}% годовых</li>
-        <li>От ${formatAmount(product.min_amount)} до ${formatAmount(product.max_amount)} BYN на срок до ${product.max_term} мес.</li>
-        <li>Решение по скорингу сразу после отправки заявки</li>
-      </ul>
-    </div>
-    <form class="loan__form" novalidate id="loan-form">
-      <input type="hidden" name="productId" value="${product.id}">
-      ${formError()}
-      <div class="field">
-        <div class="field__row"><label for="amount">Сумма кредита, BYN</label></div>
-        <input id="amount" name="amount" value="${formatAmount(startAmount * 100)}" inputmode="decimal" placeholder="От ${formatAmount(product.min_amount)}">
-        <input class="range" id="amount-range" type="range" min="${minA}" max="${maxA}" step="100" value="${startAmount}" aria-label="Сумма кредита ползунком">
-        <div class="range__scale"><span>${minA.toLocaleString('ru-RU')}</span><span>${maxA.toLocaleString('ru-RU')}</span></div>
-        ${errorSlot('amount')}
-      </div>
-      <div class="field">
-        <div class="field__row"><label for="termMonths">Срок, месяцев</label></div>
-        <input id="termMonths" name="termMonths" type="number" min="${product.min_term}" max="${product.max_term}" value="${startTerm}">
-        <input class="range" id="term-range" type="range" min="${product.min_term}" max="${product.max_term}" step="1" value="${startTerm}" aria-label="Срок ползунком">
-        <div class="range__scale"><span>${product.min_term} мес.</span><span>${product.max_term} мес.</span></div>
-        ${errorSlot('termMonths')}
-      </div>
-      <div class="loan__pair">
-        <fieldset class="seg">
-          <legend>Схема платежей</legend>
-          <div class="seg__in">
-          <label><input type="radio" name="scheduleType" value="annuity" checked><span>Аннуитетная</span></label>
-          <label><input type="radio" name="scheduleType" value="differentiated"><span>Дифференцированная</span></label>
-          </div>
-        </fieldset>
-        <div class="field"><label for="targetAccountId">Зачислить на счёт</label>
-          <select id="targetAccountId" name="targetAccountId">${accountOptions(accounts, null)}</select>${errorSlot('targetAccountId')}</div>
-      </div>
-      <h2 class="loan__sub">О вас</h2>
-      <div class="form-grid">
-        <div class="field"><label for="income">Доход в месяц, BYN</label><input id="income" name="income" inputmode="decimal">${errorSlot('income')}</div>
-        <div class="field"><label for="obligations">Платежи по кредитам в других банках в месяц, BYN</label><input id="obligations" name="obligations" inputmode="decimal" placeholder="0"><span class="field__hint">Кредиты в нашем банке учитываются автоматически</span>${errorSlot('obligations')}</div>
-        <div class="field"><label for="experienceMonths">Стаж на текущем месте, месяцев</label><input id="experienceMonths" name="experienceMonths" type="number" min="0">${errorSlot('experienceMonths')}</div>
-        <div class="field"><label for="dependents">Иждивенцев</label><input id="dependents" name="dependents" type="number" min="0" value="0">${errorSlot('dependents')}</div>
-      </div>
-    </form>
-  </div>
-  <aside class="talon" aria-live="polite">
-    <div class="talon__edge talon__edge--top"></div>
-    <div class="talon__body">
-      <div class="talon__head"><img src="/img/emblem.png" alt="" width="30" height="30"><span>Предварительный расчёт</span></div>
-      <div>
-        <div class="muted" id="loan-pmt-label">Платёж в месяц</div>
-        <div class="talon__sum"><span id="loan-pmt">–</span> <small>BYN</small></div>
-      </div>
-      <div class="talon__cut"></div>
-      <div class="talon__rows">
-        <div><span class="muted">Ставка</span><b>${rateTxt}% годовых</b></div>
-        <div><span class="muted">Переплата</span><b id="loan-over">–</b></div>
-        <div><span class="muted">Всего к возврату</span><b id="loan-total">–</b></div>
-      </div>
-      <p class="talon__ratio" id="loan-ratio"></p>
-      <button class="btn btn--lg" type="submit" form="loan-form">Отправить заявку</button>
-      <div class="talon__fine">Если заявку одобрит скоринг, договор подписывается кодом на следующем шаге.</div>
-    </div>
-    <div class="talon__edge talon__edge--bottom"></div>
-  </aside>
-</section>
-<section class="panel loan__schedule" aria-live="polite">
-  <div class="loan__schedule-head"><h2>График платежей</h2><span class="muted2" id="loan-count"></span></div>
-  <div class="facts" id="loan-summary" hidden></div>
-  <div class="scroll-x"><table class="table" id="loan-table" hidden>
-    <thead><tr><th>№</th><th>Дата</th><th>Долг</th><th>Проценты</th><th>Платёж</th><th>Остаток</th></tr></thead><tbody></tbody></table></div>
-  <button class="link-btn" type="button" id="loan-more" hidden>Показать весь график</button>
-  <p class="muted2 m0" id="loan-hint">Введите сумму и срок, график появится здесь.</p>
-</section>`,
+    body: v.render({
+      heading: product.name.startsWith('Кредит') ? product.name : `Кредит ${product.name}`,
+      rateLine: `Ставка ${rateTxt}% годовых`,
+      limits: `От ${formatAmount(product.min_amount)} до ${formatAmount(product.max_amount)} BYN на срок до ${product.max_term} мес.`,
+      productId: product.id,
+      amount: formatAmount(startAmount * 100),
+      placeholder: `От ${formatAmount(product.min_amount)}`,
+      minA,
+      maxA,
+      startAmount,
+      minText: minA.toLocaleString('ru-RU'),
+      maxText: maxA.toLocaleString('ru-RU'),
+      minTerm: product.min_term,
+      maxTerm: product.max_term,
+      startTerm,
+      accounts: accountOptions(accounts, null),
+      rate: `${rateTxt}% годовых`
+    }),
     mount(root) {
       const form = root.querySelector('#loan-form');
       const f = form.elements;

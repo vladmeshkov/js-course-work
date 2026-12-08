@@ -1,0 +1,72 @@
+<h1 class="h-ico"><img src="/img/3d/shield.webp" alt="" width="64" height="64">Безопасность</h1>
+<div class="with-aside">
+  <div class="stack">
+    <template data-if="codes">
+      <section class="tile tile--soft">
+        <h2 class="mb10">Резервные коды</h2>
+        <p class="m0 mb10">Сохраните их в надёжном месте. Каждый код подходит один раз, если не будет доступа к приложению. Больше они показаны не будут.</p>
+        <div class="codes"><template data-each="codes"><span data-text="item"></span></template></div>
+      </section>
+    </template>
+    <section class="tile">
+      <div class="between">
+        <div><h2>Двухфакторная защита</h2><p class="muted m0">При входе кроме пароля нужен код из приложения-аутентификатора (Google Authenticator, Яндекс Ключ, Aegis и др.).</p></div>
+        <span class="tag" data-class="tag--good:totp" data-text="totpText"></span>
+      </div>
+      <template data-unless="totp"><div class="mt10"><a class="btn" href="/security/2fa/setup">Включить</a></div></template>
+      <template data-if="totp">
+        <p class="muted2 small" data-text="leftText"></p>
+        <template data-if="locked"><div class="alert alert--info mt10">Для сотрудников банка двухфакторная защита обязательна, отключить её нельзя.</div></template>
+        <template data-unless="locked">
+          <form class="form w420" id="disable-form" novalidate>
+            <h2>Отключить</h2>
+            <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password"><span class="field__error" data-error="password" hidden></span></div>
+            <div class="field"><label for="code">Код из приложения</label><input id="code" name="code" autocomplete="one-time-code" maxlength="12"><span class="field__error" data-error="code" hidden></span></div>
+            <div class="alert alert--error" role="alert" data-form-error hidden></div>
+            <div><button class="btn btn--ghost btn--bad" type="submit">Отключить защиту</button></div>
+          </form>
+        </template>
+      </template>
+    </section>
+    <template data-if="client">
+      <section class="tile">
+        <h2 class="mb10">Письма на почту</h2>
+        <template data-unless="mail.enabled"><p class="muted m0">Отправка писем в этой установке не настроена: коды подтверждения показываются на странице.</p></template>
+        <template data-if="noEmail"><p class="muted m0">В вашей анкете не указана электронная почта, поэтому письма отправлять некуда.</p></template>
+        <template data-if="mailOn">
+          <p class="muted m0">Коды подтверждения операций приходят на адрес <b data-text="mail.email"></b>. Остальные уведомления можно дублировать на почту.</p>
+          <label class="switch-row" id="email-form">
+            <span><b>Дублировать уведомления на почту</b><small>Платежи, переводы, решения по заявкам, напоминания</small></span>
+            <span class="switch"><input type="checkbox" name="enabled" role="switch" data-attr="checked:notifyEmail"><i></i></span>
+          </label>
+        </template>
+      </section>
+    </template>
+  </div>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">Как защитить доступ</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg></span>
+        <span><b>Надёжный пароль</b>Не короче 8 символов, не совпадает с паролями от других сайтов.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#phone"></use></svg></span>
+        <span><b>Код из приложения</b>Даже узнав пароль, злоумышленник не войдёт без вашего телефона.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#receipt"></use></svg></span>
+        <span><b>Резервные коды</b>Храните их отдельно от телефона: они нужны, если телефон потерян.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg></span>
+        <span><b>Банк не звонит за кодом</b>Сотрудники никогда не спрашивают пароль и коды подтверждения.</span>
+      </li>
+    </ul>
+    <nav class="aside-links">
+      <a href="/notifications"><span><b>Уведомления</b><small>Входы и операции по счетам</small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+      <a href="/info/help"><span><b>Помощь</b><small>Если не получается войти</small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+    </nav>
+  </aside>
+</div>

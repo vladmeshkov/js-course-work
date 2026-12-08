@@ -9,28 +9,56 @@ client/js/app.js   ── fetch /api/... ───────►   routes → c
 ```
 
 * `client/index.html` – оболочка: шапка (`#site-header`), `main#content`, подвал.
-* `client/css/style.css` – единственная таблица стилей. Встроенные стили (`style="..."`, `<style>`) запрещены политикой CSP и проверяются тестом. Ширины и подобное задаются классами или через `element.style.setProperty` в коде.
-* `client/js/lib/` – общие модули: `html.js` (шаблоны), `api.js` (запросы), `router.js` (маршрутизатор), `ui.js` (формы, сообщения), `format.js` (деньги и даты), `labels.js` (русские подписи видов документов и событий журнала), `layout.js` (шапка и поиск), `motion.js` (анимации), `flags.js`, `rates-block.js`.
-* `client/js/modules/<модуль>/routes.js` – маршруты модуля, `client/js/modules/<модуль>/pages/*.js` – его страницы. `client/js/routes.js` собирает маршруты всех модулей. Карта модулей: [structure.md](structure.md).
+* `client/css/style.css` – единственная таблица стилей. Встроенные стили (`style="..."`, `<style>`) запрещены политикой CSP. Ширины и подобное задаются классами или через `element.style.setProperty` в коде.
+* `client/js/lib/` – общие модули: `view.js` (загрузка и заполнение разметки), `api.js` (запросы), `router.js` (маршрутизатор), `ui.js` (формы, сообщения), `format.js` (деньги и даты), `labels.js` (русские подписи видов документов и событий журнала), `layout.js` (шапка и поиск), `motion.js` (анимации), `icons.js` (значки из спрайта), `flags.js` (файлы флагов), `rates-block.js`.
+* `client/js/modules/<модуль>/routes.js` – маршруты модуля, `client/js/modules/<модуль>/pages/` – его страницы: разметка в `имя.html`, данные и обработчики в `имя.js` рядом. `client/js/routes.js` собирает маршруты всех модулей. Карта модулей: [structure.md](structure.md).
 
 ## Модуль страницы
 
+Разметка страницы - обычный HTML в файле рядом с модулем, без вставок кода. JavaScript только загружает данные, заполняет поля и навешивает обработчики.
+
+```html
+<!-- client/js/modules/accounts/pages/accounts.html -->
+<h1>Счета</h1>
+<template data-unless="accounts.length"><p class="muted">Счетов пока нет.</p></template>
+<template data-each="accounts">
+  <a class="account" data-attr="href:href"><span data-text="title"></span> <small data-text="currency"></small></a>
+</template>
+```
+
 ```js
-import { html } from '../lib/html.js';
-import { api } from '../lib/api.js';
+// client/js/modules/accounts/pages/accounts.js
+import { api } from '../../../lib/api.js';
+import { view } from '../../../lib/view.js';
 
 export default async function page(ctx) {   // ctx: { params, query, session, navigate, refreshSession }
-  const data = await api.get('/accounts');   // GET /api/accounts
+  const [data, v] = await Promise.all([api.get('/accounts'), view(import.meta.url, 'accounts.html')]);
   return {
     title: 'Счета',                          // в заголовок вкладки: «Счета · ТалерБанк»
-    body: html`<h1>Счета</h1> ... ${data.items.map((a) => html`<a href="/accounts/${a.id}">${a.title}</a>`)}`,
+    body: v.render({ accounts: data.accounts.map((a) => ({ ...a, href: `/accounts/${a.id}` })) }),
     mount(root) { /* обработчики событий после вставки разметки */ },
     cleanup() { /* необязательно: снять таймеры */ }
   };
 }
 ```
 
-* `html` экранирует всё, что подставляется через `${}`. Вложенный `html\`...\`` не экранируется повторно, массивы склеиваются, `null`, `undefined` и `false` дают пустую строку. Атрибуты тоже экранируются, их можно писать в `"..."`. Для доверенной разметки (SVG QR-кода от сервера) есть `raw()`.
+Атрибуты привязки (после заполнения удаляются, в документе остаётся обычная разметка):
+
+| Атрибут | Что делает |
+|---|---|
+| `data-text="ключ"` | текст элемента; значение всегда вставляется как текст, поэтому экранировать ничего не нужно |
+| `data-attr="href:ключ; title:ключ"` | атрибуты; `false`, `null`, `undefined` убирают атрибут, `true` ставит пустой |
+| `data-class="is-on:ключ"` | класс по условию |
+| `data-svg="ключ"` | доверенная разметка SVG (QR-код с сервера) |
+| `<template data-if="ключ">`, `data-unless` | блок вставляется при истинном (ложном) значении |
+| `<template data-each="ключ">` | блок повторяется для каждого элемента массива; внутри ключи ищутся сначала в элементе, затем снаружи, текущий элемент - `item`, номер - `index` |
+| `<template data-slot="ключ">` | на это место встаёт узел, массив узлов или строка (как текст) |
+| `<template id="имя">` | именованная часть файла: `v.part('имя', данные)` возвращает заполненный фрагмент (строка списка, перерисовка таблицы после фильтра) |
+
+* Ключ может быть путём через точку (`client.name`). Значения готовит JS: суммы и даты форматируются там же (`formatAmount`, `dmy`), в разметке нет вычислений.
+* Повторяющиеся общие блоки (хлебные крошки, место ошибки поля, пустое состояние, боковая панель) пишутся прямо в HTML страницы, образцы - в любой готовой странице, например `accounts/pages/account-topup.html`. Общие части с данными лежат в своих файлах: шапка `lib/layout.html`, блок курсов `lib/rates-block.html`, лицевая сторона карты `cards/card-face.html`, шапка и подтверждение перевода `transfers/xfer-ui.html`, карточка новости `news/news-card.html`.
+* Значки: `<svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>` (спрайт `client/img/icons.svg`), значок из данных - `<use data-attr="href:icon">` и `iconRef(имя)` из `icons.js`. Флаги - файлы `client/img/flags/{код}.svg` и `{код}-round.svg`, адрес и подпись даёт `flagOf(код, { round })`.
+* В HTML нельзя `style=` и `<style>` (CSP). Prettier эти файлы не форматирует (`.prettierignore`): пробелы между строчными тегами значимы, оформление ручное, отступ 2 пробела.
 * Вместо `redirect` в разметке вернуть `{ redirect: '/путь' }`: маршрутизатор перейдёт без записи в историю.
 * Ошибки API (`ApiError`) в `page()` обрабатывает маршрутизатор: 401 ведёт на вход (после входа вернёт на эту страницу), `staff_2fa_required` на настройку 2FA, остальные рисуются как страница ошибки. Ошибку, которую страница ждёт, ловите сами (`try { ... } catch (e) { if (e.code === ...) }`).
 * Ссылки `<a href="/...">` перехватываются маршрутизатором (переход без перезагрузки), после перехода фокус переходит на содержимое страницы. Выбранный чип-ссылка отмечается `aria-current="page"`, кнопки-переключатели `aria-selected`. Ссылки на файлы (PDF, Excel, CSV) и на `/api/...` открываются обычным образом: для них маршрутизатор ничего не делает, а `download`/`target` не нужны (скачивание задаёт заголовок ответа). Если ссылка на внутренний адрес должна загрузиться как обычная страница, добавьте `data-native`.
@@ -70,15 +98,17 @@ export default [
 ## Формы
 
 ```js
-import { bindForm, errorSlot, formError } from '../lib/ui.js';
-// в разметке:  <form id="f"> ... <div class="field"><label for="amount">Сумма</label><input id="amount" name="amount">${errorSlot('amount')}</div> ${formError()} <button class="btn" type="submit">Отправить</button></form>
+import { bindForm } from '../lib/ui.js';
+// в разметке:  <form id="f"> ... <div class="field"><label for="amount">Сумма</label><input id="amount" name="amount">
+//   <span class="field__error" data-error="amount" hidden></span></div>
+//   <div class="alert alert--error" role="alert" data-form-error hidden></div> <button class="btn" type="submit">Отправить</button></form>
 bindForm(root.querySelector('#f'), async (data, form) => {
   const result = await api.post('/transfers', data);   // data: { имяПоля: значение }, флажок: 'on' если отмечен
   await navigate(`/transfers/${result.id}/confirm`);
 });
 ```
 
-`bindForm` блокирует повторную отправку, показывает ошибки полей из ответа `422` (`error.fields`: `{ amount: 'Введите сумму' }`) в `errorSlot(имя)` и общую ошибку в `formError()`. Если слота нет, сообщение выводится сверху страницы. Форма из одних кнопок (закрыть счёт, отменить) тоже подключается через `bindForm`. Сообщение «Готово», которое нужно показать на следующей странице: `flash('success', 'Перевод выполнен')` перед `navigate(...)`. Сообщение на текущей странице: `showAlert(root, 'success', '...')`.
+`bindForm` блокирует повторную отправку, показывает ошибки полей из ответа `422` (`error.fields`: `{ amount: 'Введите сумму' }`) в `[data-error=имя]` и общую ошибку в `[data-form-error]`. Если слота нет, сообщение выводится сверху страницы. Форма из одних кнопок (закрыть счёт, отменить) тоже подключается через `bindForm`. Сообщение «Готово», которое нужно показать на следующей странице: `flash('success', 'Перевод выполнен')` перед `navigate(...)`. Сообщение на текущей странице: `showAlert(root, 'success', '...')`.
 
 Необратимое действие (закрыть счёт или карту, удалить шаблон, закрыть день) подтверждается: у формы атрибут `data-confirm="Закрыть карту?"`, первое нажатие показывает строку «Да, подтверждаю / Отмена», запрос уходит после «Да».
 

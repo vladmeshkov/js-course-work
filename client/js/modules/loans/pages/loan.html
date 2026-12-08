@@ -1,0 +1,86 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; <a href="/loans">Кредиты</a> &nbsp;›&nbsp; <template data-slot="contract"></template></nav>
+<section class="panel loan-hero">
+  <h1 class="muted2 heading-plain" data-text="heading"></h1>
+  <div class="balance-big"><template data-slot="balance"></template> <small class="muted unit">BYN</small></div>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-attr="aria-valuenow:paidPct" aria-label="Погашено"><span class="progress__fill" data-attr="data-progress:paidPct"></span></div>
+  <p class="muted2 small mt8" data-text="paidText"></p>
+  <dl class="facts">
+    <div><dt>Выдано</dt><dd data-text="issued"></dd></div>
+    <div><dt>Ставка</dt><dd data-text="rate"></dd></div>
+    <div><dt>Следующий платёж</dt><dd data-text="nextText"></dd></div>
+    <template data-if="dpd"><div><dt>Просрочка</dt><dd class="text-bad" data-text="dpdText"></dd></div></template>
+  </dl>
+</section>
+
+<template data-if="active">
+  <section class="repay">
+    <div class="repay__main">
+      <div class="chips" role="tablist" aria-label="Вид погашения">
+        <button class="chip" type="button" role="tab" aria-selected="true" data-repay-tab="next">Очередной платёж</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="partial">Частично досрочно</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-repay-tab="full">Полностью</button>
+      </div>
+      <form class="panel form" id="repay-next" data-repay-panel="next" data-confirm="Списать очередной платёж сейчас?" novalidate>
+        <template data-if="next">
+          <dl class="facts m0">
+            <div><dt>Платёж по графику</dt><dd data-text="next.date"></dd></div>
+            <div><dt>Долг</dt><dd data-text="next.principal"></dd></div>
+            <div><dt>Проценты</dt><dd data-text="next.interest"></dd></div>
+            <template data-if="next.penalty"><div><dt>Пеня</dt><dd data-text="next.penalty"></dd></div></template>
+          </dl>
+          <p class="repay__effect"><template data-if="after">Платёж за <template data-slot="next.date"></template> будет засчитан сегодня. Следующий платёж: <b data-text="after"></b>.</template><template data-unless="after">Это последний платёж: кредит будет закрыт.</template></p>
+          <div class="amount"><template data-slot="next.total"></template> <small>BYN</small></div>
+          <div class="alert alert--error" role="alert" data-form-error hidden></div>
+          <div><button class="btn btn--lg" type="submit">Внести платёж сейчас</button></div>
+        </template>
+        <template data-unless="next"><p class="muted m0">Неоплаченных платежей нет.</p></template>
+      </form>
+      <form class="panel form" id="repay-partial" data-repay-panel="partial" hidden novalidate>
+        <div class="alert alert--error" role="alert" data-form-error hidden></div>
+        <div class="field"><label for="amount">Сумма платежа, BYN</label><input class="repay__amount" id="amount" name="amount" inputmode="decimal" autocomplete="off"><span class="field__hint" id="repay-msg">Введите сумму досрочного платежа.</span><span class="field__error" data-error="amount" hidden></span></div>
+        <fieldset class="seg">
+          <legend>После частичного платежа</legend>
+          <div class="seg__in">
+            <label><input type="radio" name="mode" value="term" checked><span>Сократить срок</span></label>
+            <label><input type="radio" name="mode" value="payment"><span>Снизить платёж</span></label>
+          </div>
+        </fieldset>
+        <p class="repay__effect" id="repay-effect">Платёж по графику останется прежним, срок сократится.</p>
+        <p class="muted2 m0 small">Дополнительно списываются проценты с даты последнего платежа по сегодня.<template data-if="next"> Плановый платёж <template data-slot="next.date"></template> остаётся в графике: частичное погашение уменьшает долг, а не заменяет очередной платёж. Чтобы оплатить его заранее, выберите «Очередной платёж».</template></p>
+        <div><button class="btn btn--lg" type="submit">Погасить часть</button></div>
+      </form>
+      <form class="panel form" id="repay-full" data-repay-panel="full" hidden>
+        <dl class="facts m0">
+          <div><dt>Основной долг</dt><dd data-text="quote.principal"></dd></div>
+          <div><dt>Проценты на сегодня</dt><dd data-text="quote.interest"></dd></div>
+          <template data-if="quote.penalty"><div><dt>Пеня</dt><dd data-text="quote.penalty"></dd></div></template>
+          <template data-if="quote.refund"><div><dt>Возврат процентов, оплаченных вперёд</dt><dd data-text="quote.refund"></dd></div></template>
+        </dl>
+        <p class="repay__effect">Кредит будет закрыт сегодня, дальнейших процентов не будет.</p>
+        <div class="amount"><template data-slot="quote.total"></template> <small>BYN</small></div>
+        <div class="alert alert--error" role="alert" data-form-error hidden></div>
+        <div><button class="btn btn--lg" type="submit">Погасить полностью</button></div>
+      </form>
+    </div>
+    <aside class="panel upcoming">
+      <h2>Ближайшие платежи</h2>
+      <template data-each="upcoming"><div class="upcoming__row"><div><b data-text="date"></b><small data-text="parts"></small></div><b data-text="total"></b></div></template>
+      <p class="muted2 small m0">Плановые платежи списываются автоматически при закрытии операционного дня.</p>
+    </aside>
+  </section>
+</template>
+
+<section class="panel">
+  <h2 class="mb14">График платежей</h2>
+  <div class="scroll-x"><table class="table table--num">
+    <thead><tr><th class="col-opt">№</th><th>Дата</th><th class="col-opt">Долг</th><th class="col-opt">Проценты</th><template data-if="withPenalty"><th>Пеня</th></template><th>Платёж</th><th>Статус</th></tr></thead>
+    <tbody>
+      <template data-each="schedule">
+        <tr data-class="row--bad:overdue; row--done:paid">
+          <td class="col-opt" data-text="no"></td><td data-text="date"></td><td class="col-opt" data-text="principal"></td><td class="col-opt" data-text="interest"></td>
+          <template data-if="withPenalty"><td data-text="penalty"></td></template><td><b data-text="total"></b></td><td data-text="status"></td>
+        </tr>
+      </template>
+    </tbody>
+  </table></div>
+</section>

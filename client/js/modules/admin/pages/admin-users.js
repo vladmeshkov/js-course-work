@@ -1,77 +1,69 @@
-import { html } from '../../../lib/html.js';
 import { api, query } from '../../../lib/api.js';
-import { bindForm, crumbs, errorSlot, formError, flash, emptyState } from '../../../lib/ui.js';
+import { view } from '../../../lib/view.js';
+import { bindForm, flash } from '../../../lib/ui.js';
 import { stamp } from '../admin-ui.js';
-import { icon } from '../../../lib/icons.js';
-import { avatar } from '../../../lib/avatar.js';
+import { avatarOf } from '../../../lib/avatar.js';
+
+/** Строка списка пользователей: состояние, меню роли и подтверждение блокировки. */
+function userRow(u, me, staffRoles) {
+  const active = u.status === 'active' && !u.locked_until;
+  // временная блокировка после неудачных попыток входа снимается сама по истечении срока
+  const state =
+    u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
+  return {
+    id: u.id,
+    role_name: u.role_name,
+    avatar: avatarOf({ login: u.login, lastName: u.last_name, firstName: u.first_name }),
+    name: u.last_name ? u.last_name + ' ' + u.first_name : u.login,
+    info: `${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}`,
+    isMe: u.id === me,
+    roleMenu: u.role_code !== 'client' && u.id !== me,
+    roleItems: staffRoles.map((r) => ({
+      name: r.name,
+      code: r.code,
+      userId: u.id,
+      isCurrent: r.code === u.role_code,
+      checked: r.code === u.role_code ? 'true' : 'false'
+    })),
+    tagClass: `tag ${active ? 'tag--good' : 'tag--bad'}`,
+    state,
+    formId: `u${u.id}`,
+    action: active ? 'block' : 'unblock',
+    actionText: active ? 'Заблокировать' : 'Разблокировать',
+    toggleClass: `btn btn--ghost btn--small ${active ? 'btn--bad' : 'btn--good'} user-row__btn`,
+    submitClass: `btn btn--small ${active ? 'btn--bad' : 'btn--good'}`,
+    confirmText: active
+      ? 'Пользователь не сможет войти и выполнять операции.'
+      : 'Пользователь снова сможет войти в кабинет.'
+  };
+}
 
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
   const role = params.role ?? '';
-  const { users, roles } = await api.get('/admin/users', { q, role });
+  const [{ users, roles }, v] = await Promise.all([
+    api.get('/admin/users', { q, role }),
+    view(import.meta.url, 'admin-users.html')
+  ]);
   const me = session.user.id;
   const staffRoles = roles.filter((r) => r.code !== 'client');
   const address = location.pathname + location.search;
   return {
     title: 'Пользователи',
-    body: html`${crumbs([['Администрирование', '/workplace'], 'Пользователи'])}
-<div class="q-head"><h1>Пользователи</h1><div class="muted">Всего ${users.length}, заблокировано ${users.filter((u) => u.status !== 'active' || u.locked_until).length}</div></div>
-<form class="panel search" id="search-form" role="search">
-  <input name="q" value="${q}" placeholder="Фамилия или логин" aria-label="Поиск пользователя">
-  <input type="hidden" name="role" value="${role}">
-  <div class="chips">
-    <a class="chip" aria-current="${!role ? 'page' : 'false'}" href="/admin/users${query({ q })}">Все</a>
-    ${roles.map((r) => html`<a class="chip" aria-current="${r.code === role ? 'page' : 'false'}" href="/admin/users${query({ role: r.code, q })}">${r.name}</a>`)}
-  </div>
-</form>
-<section class="panel user-list">
-  ${users.length ? '' : emptyState('magnifier', 'Никого не нашли. Проверьте фамилию или смените роль.')}
-  ${users.map((u) => {
-    const active = u.status === 'active' && !u.locked_until;
-    // временная блокировка после неудачных попыток входа снимается сама по истечении срока
-    const state =
-      u.status !== 'active' ? 'Заблокирован' : u.locked_until ? `Вход закрыт до ${stamp(u.locked_until)}` : 'Активен';
-    return html`<div class="user-item">
-      <div class="account user-row">
-        ${avatar({ login: u.login, lastName: u.last_name, firstName: u.first_name })}
-        <div class="user-row__main"><div class="account__title">${u.last_name ? u.last_name + ' ' + u.first_name : u.login}</div>
-          <div class="account__iban">${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}</div></div>
-        ${
-          u.role_code !== 'client' && u.id !== me
-            ? html`<div class="role-menu user-row__role">
-          <button class="role-menu__btn" type="button" aria-haspopup="menu" aria-expanded="false" data-role-menu="${u.id}"><span>${u.role_name}</span>${icon('down', 16)}</button>
-          <div class="role-menu__list" role="menu" aria-label="Роль сотрудника" hidden>
-            ${staffRoles.map((r) => html`<button class="role-menu__item" type="button" role="menuitemradio" aria-checked="${r.code === u.role_code ? 'true' : 'false'}" data-set-role="${u.id}" data-code="${r.code}">${r.name}${r.code === u.role_code ? icon('check', 16) : ''}</button>`)}
-          </div>
-        </div>`
-            : html`<span class="user-row__role">${u.role_name}</span>`
-        }
-        <span class="user-row__status"><span class="tag ${active ? 'tag--good' : 'tag--bad'}">${state}</span></span>
-        ${
-          u.id !== me
-            ? html`<button class="btn btn--ghost btn--small ${active ? 'btn--bad' : 'btn--good'} user-row__btn" type="button" data-confirm-toggle="u${u.id}">${active ? 'Заблокировать' : 'Разблокировать'}</button>`
-            : html`<span class="muted2 user-row__btn">это вы</span>`
-        }
-      </div>
-      ${
-        u.id !== me
-          ? html`<form class="user-confirm" id="u${u.id}" data-block="${u.id}" data-action="${active ? 'block' : 'unblock'}" hidden>
-        <span>${active ? 'Пользователь не сможет войти и выполнять операции.' : 'Пользователь снова сможет войти в кабинет.'}</span>
-        <span class="user-confirm__btns"><button class="btn btn--small ${active ? 'btn--bad' : 'btn--good'}" type="submit">${active ? 'Заблокировать' : 'Разблокировать'}</button><button class="btn btn--ghost btn--small btn--quiet" type="button" data-confirm-cancel="u${u.id}">Отмена</button></span>
-      </form>`
-          : ''
-      }
-    </div>`;
-  })}
-</section>
-<form class="panel form w640" id="create-form" novalidate>
-  <h2>Добавить сотрудника</h2>
-  <div class="field"><label for="login">Логин</label><input id="login" name="login" autocomplete="off">${errorSlot('login')}</div>
-  <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="new-password">${errorSlot('password')}</div>
-  <div class="field"><label for="roleCode">Роль</label><select id="roleCode" name="roleCode">${staffRoles.map((r) => html`<option value="${r.code}">${r.name}</option>`)}</select>${errorSlot('roleCode')}</div>
-  ${formError()}
-  <div><button class="btn" type="submit">Добавить</button></div>
-</form>`,
+    body: v.render({
+      summary: `Всего ${users.length}, заблокировано ${users.filter((u) => u.status !== 'active' || u.locked_until).length}`,
+      q,
+      role,
+      allCurrent: !role ? 'page' : 'false',
+      allHref: `/admin/users${query({ q })}`,
+      roleChips: roles.map((r) => ({
+        name: r.name,
+        current: r.code === role ? 'page' : 'false',
+        href: `/admin/users${query({ role: r.code, q })}`
+      })),
+      users: users.map((u) => userRow(u, me, staffRoles)),
+      staffRoles
+    }),
     mount(root) {
       root.querySelector('#search-form').addEventListener('submit', (event) => {
         event.preventDefault();

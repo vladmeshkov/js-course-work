@@ -1,0 +1,49 @@
+<div class="between">
+  <h1>Курсы и тарифы</h1>
+  <form id="refresh-form"><button class="btn btn--ghost" type="submit">Обновить курсы с Нацбанка</button></form>
+</div>
+<form class="panel" id="spreads-form" novalidate>
+  <div class="between">
+    <h2 class="mb10">Спред банка к курсу Нацбанка</h2>
+    <div class="chips" role="group" aria-label="Быстрый выбор спреда">
+      <span class="muted">Одинаковый спред:</span>
+      <button class="chip" type="button" data-spread="1">1%</button><button class="chip" type="button" data-spread="1,5">1,5%</button><button class="chip" type="button" data-spread="2,5">2,5%</button>
+    </div>
+  </div>
+  <div class="scroll-x">
+    <table class="table">
+      <thead><tr><th>Валюта</th><th>Курс НБ РБ</th><th>Банк покупает, %</th><th>Банк продаёт, %</th><th>Курс покупки</th><th>Курс продажи</th></tr></thead>
+      <tbody>
+        <template data-each="spreads">
+          <tr>
+            <td><div class="cur-cell"><img class="flag" data-attr="src:flag.src; alt:flag.alt" width="34" height="23"><b data-text="currency"></b><template data-if="scaleText"> <span class="muted2" data-text="scaleText"></span></template></div></td>
+            <td data-text="rate"></td>
+            <td><input class="mini" data-attr="name:buyName; value:buy; aria-label:buyLabel"><div class="field__error" data-attr="data-error:buyName" hidden></div></td>
+            <td><input class="mini" data-attr="name:sellName; value:sell; aria-label:sellLabel"><div class="field__error" data-attr="data-error:sellName" hidden></div></td>
+            <td data-text="buyRate"></td>
+            <td data-text="sellRate"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+  <div class="alert alert--error" role="alert" data-form-error hidden></div>
+  <div class="rates-bar">
+    <span class="muted" id="rates-changes" aria-live="polite">Изменений нет</span>
+    <span class="rates-bar__btns"><button class="link-btn" type="button" id="rates-reset">Сбросить</button><button class="btn" type="submit">Опубликовать спред</button></span>
+  </div>
+</form>
+<form class="panel form" id="settings-form" novalidate>
+  <template data-each="groups">
+    <h2 data-text="name"></h2>
+    <template data-each="items">
+      <div class="setting">
+        <label data-attr="for:inputId" data-text="label"></label>
+        <span class="setting__input"><input data-attr="id:inputId; name:key; value:value" inputmode="decimal"><span class="muted" data-text="unit"></span></span>
+        <span class="field__error" data-attr="data-error:key" hidden></span>
+      </div>
+    </template>
+  </template>
+  <div class="alert alert--error" role="alert" data-form-error hidden></div>
+  <div><button class="btn" type="submit">Сохранить тарифы</button></div>
+</form>

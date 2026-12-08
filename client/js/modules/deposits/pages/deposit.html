@@ -1,0 +1,40 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; <a href="/deposits">Вклады</a> &nbsp;›&nbsp; <template data-slot="title"></template></nav>
+<div class="with-aside">
+  <section class="tile">
+    <h1 class="muted2 heading-plain"><template data-slot="title"></template><template data-slot="suffix"></template></h1>
+    <div class="balance-big"><template data-slot="amount"></template> <small class="muted unit" data-text="currency"></small></div>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-attr="aria-valuenow:progress" aria-label="Прошло времени срока вклада"><span class="progress__fill" data-attr="data-progress:progress"></span></div>
+    <p class="muted2 small mt8" data-text="progressText"></p>
+    <dl class="facts">
+      <div><dt>Ставка</dt><dd data-text="rate"></dd></div>
+      <div><dt>Открыт</dt><dd data-text="opened"></dd></div>
+      <div><dt>Окончание</dt><dd data-text="maturity"></dd></div>
+      <div><dt>Начислено процентов</dt><dd data-text="interest"></dd></div>
+      <div><dt>Проценты</dt><dd data-text="interestMode"></dd></div>
+    </dl>
+    <template data-if="canClose"><a class="btn btn--ghost btn--bad" data-attr="href:closeHref">Закрыть досрочно</a></template>
+    <template data-if="irrevocable"><span class="muted2">Вклад безотзывный: досрочное закрытие невозможно.</span></template>
+  </section>
+
+  <aside class="aside-card">
+    <h2 class="aside-card__title">По вкладу</h2>
+    <ul class="tips">
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#percent"></use></svg></span>
+        <span><b>Начисление</b>Проценты считаются каждый день по ставке из договора.</span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#coins"></use></svg></span>
+        <span><b data-text="payoutHead"></b><template data-slot="payoutText"></template></span>
+      </li>
+      <li>
+        <span class="tips__ico"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#wallet"></use></svg></span>
+        <span><b>Окончание срока</b><template data-slot="endText"></template></span>
+      </li>
+    </ul>
+    <nav class="aside-links">
+      <a data-attr="href:statementHref"><span><b>Выписка по вкладу</b><small>Взнос и начисления по дням</small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+      <a href="/deposits"><span><b>Все вклады</b><small>Условия и калькулятор дохода</small></span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg></a>
+    </nav>
+  </aside>
+</div>

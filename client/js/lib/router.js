@@ -1,8 +1,9 @@
 // Клиентский маршрутизатор на History API. Страницы подгружаются по требованию (динамический import),
-// каждая страница это модуль с default-функцией: async (ctx) => ({ title, body, mount?(root) }).
+// каждая страница это модуль с default-функцией: async (ctx) => ({ title, body, mount?(root) }),
+// body - узел DOM, собранный из файла разметки страницы (lib/view.js).
 import { api, setCsrfToken, ApiError, takeChanged } from './api.js';
-import { html } from './html.js';
-import { headerHtml, bindHeader, resetSearch } from './layout.js';
+import { view } from './view.js';
+import { headerNode, loadHeader, bindHeader, resetSearch } from './layout.js';
 import * as motion from './motion.js';
 import { takeFlash, showAlert, flash } from './ui.js';
 import { metaFor } from '../seo.js';
@@ -92,22 +93,22 @@ function allowed(access = 'public') {
   return true;
 }
 
-function errorPage(status, message) {
+async function errorPage(status, message) {
+  const v = await view(import.meta.url, 'error.html');
   return {
     title: status === 404 ? 'Страница не найдена' : 'Ошибка',
     error: true,
-    body: html`<section class="tile state">
-      <img class="empty__img" src="/img/3d/${status === 404 ? 'magnifier' : status === 403 ? 'key' : 'bell'}.webp" alt="" width="120" height="120">
-      <div class="muted2">${status}</div>
-      <h1 class="iban-line">${status === 404 ? 'Такой страницы нет' : status === 403 ? 'Нет доступа' : 'Что-то пошло не так'}</h1>
-      <p class="muted mb22">${message}</p>
-      <a class="btn" href="/">На главную</a>
-    </section>`
+    body: v.render({
+      img: `/img/3d/${status === 404 ? 'magnifier' : status === 403 ? 'key' : 'bell'}.webp`,
+      status,
+      heading: status === 404 ? 'Такой страницы нет' : status === 403 ? 'Нет доступа' : 'Что-то пошло не так',
+      message
+    })
   };
 }
 
 function renderHeader(path) {
-  document.getElementById('site-header').innerHTML = headerHtml(session, path).toString();
+  document.getElementById('site-header').replaceChildren(headerNode(session, path));
   // у сотрудников подвал без рекламных ссылок на продукты
   document.documentElement.classList.toggle('staff', Boolean(session?.user && session.user.roleCode !== 'client'));
   window.talerTheme?.sync();
@@ -167,14 +168,14 @@ async function render() {
   // после действия (перевод, открытие вклада) сервер мог создать уведомления: шапка берёт свежую сессию
   if (takeChanged()) await refreshSession().catch(() => {});
   try {
-    if (!found) page = errorPage(404, 'Проверьте адрес или вернитесь на главную страницу.');
+    if (!found) page = await errorPage(404, 'Проверьте адрес или вернитесь на главную страницу.');
     else if (!allowed(found.route.access)) {
       if (!session.user) {
         rememberReturn(url.pathname + url.search);
         history.replaceState(null, '', '/login');
         return render();
       }
-      page = errorPage(403, 'Недостаточно прав для этого раздела.');
+      page = await errorPage(403, 'Недостаточно прав для этого раздела.');
     } else {
       const module = await found.route.load();
       page = await module.default({
@@ -198,10 +199,10 @@ async function render() {
       history.replaceState(null, '', '/security/2fa/setup');
       return render();
     }
-    if (error instanceof ApiError) page = errorPage(error.status || 500, error.message);
+    if (error instanceof ApiError) page = await errorPage(error.status || 500, error.message);
     else {
       console.error(error);
-      page = errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.');
+      page = await errorPage(500, 'Не удалось показать страницу. Обновите её и повторите.');
     }
   } finally {
     // каждый вызов render делает ровно один busy() и один done(), даже если переход вытеснен другим
@@ -217,7 +218,7 @@ async function render() {
   const show = () => {
     renderHeader(url.pathname);
     applyMeta(url.pathname, page);
-    main.innerHTML = page.body.toString();
+    main.replaceChildren(page.body);
     const message = takeFlash();
     if (message) showAlert(main, message.type, message.message);
     current?.cleanup?.();
@@ -249,7 +250,7 @@ function onClick(event) {
 /** Запуск приложения: сессия, шапка, первый экран. */
 export async function start() {
   motion.setup();
-  await refreshSession();
+  await Promise.all([refreshSession(), loadHeader()]);
   bindHeader(document.getElementById('site-header'), {
     async onLogout() {
       // выход завершается и при ошибке запроса (сессия уже истекла, токен устарел): клиент всё равно сбрасывает состояние

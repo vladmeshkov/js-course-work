@@ -1,0 +1,47 @@
+<h1 class="h-ico"><img src="/img/3d/two-banks.webp" alt="" width="64" height="64">Клиринг</h1>
+<section class="tile">
+  <h2 class="mb10">Очередь на отправку</h2>
+  <p class="muted2 small m0 mb10">Платежи уйдут пакетом при ближайшем закрытии операционного дня.</p>
+  <template data-unless="queue.length">
+    <div class="empty">
+      <img class="empty__img" src="/img/3d/check.webp" alt="" width="120" height="120" loading="lazy">
+      <p class="empty__text">Очередь на отправку пуста.</p>
+    </div>
+  </template>
+  <template data-each="queue">
+    <div class="account">
+      <div>
+        <div class="account__title" data-text="title"></div>
+        <div class="account__iban" data-text="info"></div>
+      </div>
+      <div class="amount"><template data-slot="amount"></template> <small>BYN</small></div>
+    </div>
+  </template>
+</section>
+<section class="split split--even">
+  <div class="tile">
+    <h2 class="mb10">Клиринговые пакеты</h2>
+    <template data-unless="batches.length"><p class="muted m0">Пакетов пока не было.</p></template>
+    <template data-each="batches">
+      <div class="account">
+        <div>
+          <div class="account__title" data-text="date"></div>
+          <div class="account__iban" data-text="info"></div>
+        </div>
+        <div class="amount"><template data-slot="total"></template> <small>BYN</small></div>
+      </div>
+    </template>
+  </div>
+  <div class="tile">
+    <h2 class="mb10">Банки-контрагенты</h2>
+    <template data-each="banks">
+      <div class="account">
+        <div>
+          <div class="account__title" data-text="name"></div>
+          <div class="account__iban" data-text="info"></div>
+        </div>
+        <span data-attr="class:tagClass" data-text="state"></span>
+      </div>
+    </template>
+  </div>
+</section>

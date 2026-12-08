@@ -1,0 +1,7 @@
+<!-- лицевая сторона карты: банк, система, номер, держатель, срок, штамп блокировки -->
+<template id="face">
+  <span class="bank-card__top"><span class="bank-card__bank"><img src="/img/emblem.png" alt="" width="30" height="30">ТалерБанк</span><span class="bank-card__system" data-text="system"></span></span>
+  <span class="bank-card__number" data-text="number"></span>
+  <span class="bank-card__bottom"><span data-text="holder"></span><span data-text="expires"></span></span>
+  <template data-if="blocked"><span class="bank-card__stamp">Заблокирована</span></template>
+</template>

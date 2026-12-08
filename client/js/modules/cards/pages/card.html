@@ -1,0 +1,67 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/cabinet">Главная</a> &nbsp;›&nbsp; <a href="/accounts">Счета и карты</a> &nbsp;›&nbsp; Карты</nav>
+<template data-if="secret">
+  <div class="alert alert--info" role="status">
+    <b>Сохраните данные карты, больше они показаны не будут.</b><br>
+    Номер: <b data-text="secret.number"></b>, срок <template data-slot="card.expires"></template>, CVV <b data-text="secret.cvv"></b>
+  </div>
+</template>
+<h1>Мои карты</h1>
+<section class="card-top">
+  <div class="card-top__visual">
+    <span data-attr="class:cardClass"><template data-slot="face"></template></span>
+    <nav class="card-top__thumbs" aria-label="Выбор карты">
+      <template data-each="thumbs"><a data-attr="class:cls; href:href; aria-current:current" data-text="label"></a></template>
+      <a class="card-thumb card-thumb--new" href="/cards/new">+ Новая карта</a>
+    </nav>
+  </div>
+  <div class="panel card-top__info">
+    <div class="card-status"><h2 data-text="heading"></h2><span data-attr="class:statusClass" data-text="statusText"></span></div>
+    <dl class="sum-list">
+      <div><dt>Счёт карты</dt><dd data-text="card.account_title"></dd></div>
+      <div><dt>IBAN</dt><dd data-text="iban"></dd></div>
+      <div><dt>Лимит на операцию</dt><dd data-text="limits.perOp"></dd></div>
+      <div><dt>Лимит в сутки</dt><dd data-text="limits.daily"></dd></div>
+      <div><dt>Лимит в месяц</dt><dd data-text="limits.monthly"></dd></div>
+    </dl>
+    <template data-unless="closed">
+      <div class="actions">
+        <form id="block-form" data-attr="data-confirm:blockConfirm">
+          <input type="hidden" name="action" data-attr="value:blockAction">
+          <template data-if="active"><button class="btn btn--ghost btn--bad" type="submit">Заблокировать</button></template>
+          <template data-unless="active"><button class="btn btn--good" type="submit">Разблокировать</button></template>
+        </form>
+        <form id="close-form" data-confirm="Закрыть карту? Пользоваться ей будет нельзя, для новой карты нужен новый выпуск."><button class="link-button text-bad" type="submit">Закрыть карту</button></form>
+      </div>
+    </template>
+  </div>
+</section>
+<template data-unless="closed">
+  <section class="row">
+    <form class="panel form grow" id="limits-form" novalidate>
+      <h2>Лимиты</h2>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <template data-each="limitFields">
+        <div class="field"><label data-attr="for:name" data-text="label"></label><input data-attr="id:name; name:name; value:value" inputmode="decimal"><span class="field__error" data-attr="data-error:name" hidden></span></div>
+      </template>
+      <label class="switch-row"><span><b>Онлайн-покупки</b><small>Оплата в интернете с подтверждением 3-D Secure</small></span><span class="switch"><input type="checkbox" name="online" role="switch" data-attr="checked:card.online_enabled"><i></i></span></label>
+      <div><button class="btn btn--ghost" type="submit">Сохранить</button></div>
+    </form>
+    <form class="panel form grow" id="purchase-form" novalidate>
+      <h2>Оплатить картой</h2>
+      <p class="muted2 m0 small">Учебная имитация терминала: проверяются статус, лимиты и разрешение интернет-платежей.</p>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <div class="field"><label for="place">Где</label><input id="place" name="place" value="Магазин «Евроопт»"><span class="field__error" data-error="place" hidden></span></div>
+      <div class="field"><label for="amount" data-text="amountLabel"></label><input id="amount" name="amount" inputmode="decimal"><span class="field__error" data-error="amount" hidden></span></div>
+      <label class="check"><input type="checkbox" name="online"> Оплата в интернете</label>
+      <div><button class="btn" type="submit">Оплатить</button></div>
+    </form>
+  </section>
+</template>
+<section class="panel">
+  <h2 class="mb10">Операции по карте</h2>
+  <template data-unless="operations.length"><p class="muted m0">Операций пока нет.</p></template>
+  <template data-each="operations">
+    <div class="op op--icon"><span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span><div class="op__main"><div class="op__title" data-text="place"></div><div class="op__meta" data-text="meta"></div></div>
+      <div class="op__sum" data-text="sum"></div></div>
+  </template>
+</section>

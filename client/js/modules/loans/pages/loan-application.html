@@ -1,0 +1,31 @@
+<nav class="crumbs" aria-label="Навигационная цепочка"><a href="/">Главная</a> &nbsp;›&nbsp; <a href="/loans">Кредиты</a> &nbsp;›&nbsp; <template data-slot="title"></template></nav>
+<h1 data-text="title"></h1>
+<section class="tile">
+  <div data-attr="class:alertCls" role="status" data-text="status"></div>
+  <dl class="facts">
+    <div><dt>Кредит</dt><dd data-text="product"></dd></div>
+    <div><dt>Сумма</dt><dd data-text="amount"></dd></div>
+    <div><dt>Срок</dt><dd data-text="term"></dd></div>
+    <div><dt>Ставка</dt><dd data-text="rate"></dd></div>
+    <div><dt>Платежи</dt><dd data-text="scheduleType"></dd></div>
+    <div><dt>Первый платёж</dt><dd data-text="firstPayment"></dd></div>
+    <div><dt>Долговая нагрузка</dt><dd data-text="dti"></dd></div>
+    <div><dt>Скоринговый балл</dt><dd data-text="score"></dd></div>
+  </dl>
+  <template data-if="approved">
+    <p class="muted measure" data-text="terms"></p>
+    <form class="form w420" id="sign-form" novalidate>
+      <div class="field"><label for="code">Код из письма</label><input class="otp-input" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+      <div class="alert alert--info" id="demo-box" data-attr="hidden:noDemo">Учебная версия: код вместо письма: <b id="demo-code" data-text="demoCode"></b></div>
+      <div class="alert alert--error" role="alert" data-form-error hidden></div>
+      <div class="actions">
+        <button class="btn btn--ghost" type="button" id="get-code">Получить код</button>
+        <button class="btn btn--good" type="submit">Подписать договор</button>
+      </div>
+    </form>
+  </template>
+</section>
+<section class="tile">
+  <h2 class="mb10">Как посчитан балл</h2>
+  <template data-each="notes"><div class="account"><div class="account__title" data-text="factor"></div><div><span class="muted2" data-text="text"></span> &nbsp; <b data-text="points"></b></div></div></template>
+</section>

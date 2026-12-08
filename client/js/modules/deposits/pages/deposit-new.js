@@ -1,69 +1,43 @@
-import { html } from '../../../lib/html.js';
+import { view } from '../../../lib/view.js';
 import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
-import { crumbs, bindForm, errorSlot, formError, flash } from '../../../lib/ui.js';
+import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, percent } from '../../../lib/format.js';
 
 /** Открытие вклада: выбор вклада, счёт списания, сумма с ползунком и живой расчёт дохода (формула одна, на сервере). */
 export default async function page({ query, navigate }) {
-  const { product, products, accounts } = await api.get('/deposits/new', { product: query.product });
+  const [{ product, products, accounts }, v] = await Promise.all([
+    api.get('/deposits/new', { product: query.product }),
+    view(import.meta.url, 'deposit-new.html')
+  ]);
   const minRub = Math.round(Number(product.min_amount) / 100);
   const startAmount = formatAmount(Math.max(Number(product.min_amount), 400000));
   let timer = 0;
   let requestNo = 0;
   return {
     title: `Открыть вклад «${product.name}»`,
-    body: html`${crumbs([['Главная', '/'], ['Вклады', '/deposits'], 'Открыть вклад'])}
-<h1>Открыть вклад</h1>
-<section class="dep">
-  <div class="dep__main">
-    <div class="dep__block">
-      <h2>Выберите вклад</h2>
-      ${products.map(
-        (
-          p
-        ) => html`<a class="dep__prod" href="/deposits/new?product=${p.id}"${p.id === product.id ? html` aria-current="true"` : ''}>
-          <span><span class="dep__name">«${p.name}»</span><span class="dep__note">${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}. ${p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт'}</span></span>
-          <span class="dep__rate">${percent(p.rate_percent)}%</span>
-        </a>`
-      )}
-    </div>
-    <form class="dep__form" id="dep-form" novalidate>
-      <input type="hidden" name="productId" value="${product.id}">
-      ${formError()}
-      <div class="field">
-        <label for="sourceAccountId">Списать со счёта</label>
-        <select id="sourceAccountId" name="sourceAccountId">
-          ${accountOptions(accounts, null)}
-        </select>
-        ${!accounts.length ? html`<span class="field__hint">Нет счёта в валюте ${product.currency}. Сначала откройте такой счёт.</span>` : ''}
-        ${errorSlot('sourceAccountId')}
-      </div>
-      <div class="field">
-        <label for="amount">Сумма вклада, ${product.currency}</label>
-        <input id="amount" name="amount" value="${startAmount}" inputmode="decimal" autocomplete="off" placeholder="От ${formatAmount(product.min_amount)}">
-        <input class="range" id="amount-range" type="range" min="${minRub}" max="50000" step="100" value="${minRub}" aria-label="Сумма вклада ползунком">
-        <div class="range__scale"><span>${minRub}</span><span>50 000</span></div>
-        ${errorSlot('amount')}
-      </div>
-    </form>
-    <div>
-      <div class="dep__bar" aria-hidden="true"><div class="dep__bar-main" id="dep-bar"></div><div class="dep__bar-income"></div></div>
-      <div class="dep__bar-caption"><span class="muted">Вы вложите <span id="dep-sum">–</span></span><b id="dep-income-cap">Доход –</b></div>
-    </div>
-  </div>
-  <aside class="dep__aside" aria-live="polite">
-    <div class="dep__aside-lead">К получению через ${product.term_months} мес.</div>
-    <div class="dep__total" id="calc-total">–</div>
-    <div class="dep__facts">
-      <div><span>Ставка</span><span>${percent(product.rate_percent)}% годовых</span></div>
-      <div><span>Доход за срок</span><span id="calc-income">–</span></div>
-      <div><span>Проценты</span><span>${product.capitalization ? 'капитализация' : 'на счёт'}</span></div>
-    </div>
-    <p class="dep__aside-note">${product.revocable ? 'При досрочном закрытии проценты пересчитываются по сниженной ставке.' : 'Досрочное закрытие по этому вкладу невозможно.'}</p>
-    <button class="btn btn--lg" type="submit" form="dep-form"${accounts.length ? '' : html` disabled`}>Открыть вклад</button>
-  </aside>
-</section>`,
+    body: v.render({
+      products: products.map((p) => ({
+        href: `/deposits/new?product=${p.id}`,
+        current: p.id === product.id ? 'true' : null,
+        name: `«${p.name}»`,
+        note: `${p.term_months} мес., от ${formatAmount(p.min_amount)} ${p.currency}. ${p.capitalization ? 'Проценты прибавляются к вкладу' : 'Проценты выплачиваются на счёт'}`,
+        rate: `${percent(p.rate_percent)}%`
+      })),
+      productId: product.id,
+      accounts: accountOptions(accounts, null),
+      noAccounts: !accounts.length,
+      currency: product.currency,
+      startAmount,
+      placeholder: `От ${formatAmount(product.min_amount)}`,
+      minRub,
+      lead: `К получению через ${product.term_months} мес.`,
+      rate: `${percent(product.rate_percent)}% годовых`,
+      interestMode: product.capitalization ? 'капитализация' : 'на счёт',
+      note: product.revocable
+        ? 'При досрочном закрытии проценты пересчитываются по сниженной ставке.'
+        : 'Досрочное закрытие по этому вкладу невозможно.'
+    }),
     mount(root) {
       const form = root.querySelector('#dep-form');
       const input = root.querySelector('#amount');
