@@ -17,11 +17,11 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 
-/*
- * Виртуальные карты. Номер генерируется с контрольной цифрой по алгоритму Луна и хранится зашифрованным,
- * CVV и PIN хранятся только как хэш. Полный номер и CVV показываются один раз, при выпуске.
- * Покупка по карте проверяет статус, лимиты (на операцию, на сутки, на месяц) и разрешение интернет-платежей.
- */
+// Виртуальные карты: выпуск, блокировка, лимиты и покупки.
+//
+// Номер карты получает контрольную цифру по алгоритму Луна и хранится в базе зашифрованным.
+// CVV и PIN хранятся только хэшем, как пароль. Полный номер и CVV клиент видит один раз - сразу после выпуска.
+// Покупка проверяет статус карты, лимиты (на операцию, сутки, месяц) и разрешены ли платежи в интернете.
 
 export const SYSTEMS = { belkart: 'Белкарт', visa: 'Visa', mastercard: 'Mastercard' };
 const BIN = { belkart: '911200', visa: '411111', mastercard: '520000' };
@@ -48,16 +48,15 @@ export async function issueCard(userId, { accountId, system, pin }) {
   if (!Object.hasOwn(SYSTEMS, String(system))) errors.system = 'Выберите платёжную систему';
   if (!/^\d{4}$/.test(String(pin ?? ''))) errors.pin = 'PIN-код: ровно четыре цифры';
   const account = await accountModel.findById(accountId);
-  if (
-    !account ||
-    account.owner_client_id !== client.id ||
-    account.status !== 'open' ||
-    !['current', 'savings'].includes(account.kind)
-  ) {
-    errors.accountId = 'Выберите счёт для карты';
-  }
+  const accountOk =
+    account &&
+    account.owner_client_id === client.id &&
+    account.status === 'open' &&
+    ['current', 'savings'].includes(account.kind);
+  if (!accountOk) errors.accountId = 'Выберите счёт для карты';
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
+  // Случайный номер может совпасть с уже выданным (шанс крошечный, но есть) - тогда берём другой.
   let number;
   do {
     number = generateCardNumber(system);
@@ -66,13 +65,13 @@ export async function issueCard(userId, { accountId, system, pin }) {
   const [pinHash, cvvHash] = await Promise.all([bcrypt.hash(pin, 10), bcrypt.hash(cvv, 10)]);
 
   return withTransaction(async (db) => {
-    // число карт считается под блокировкой пользователя: два одновременных выпуска не превысят предел
+    // Карты считаем под блокировкой пользователя, иначе два одновременных выпуска вместе превысят предел.
     await userModel.lock(db, userId);
     if ((await cardModel.listByClient(client.id, db)).length >= MAX_ACTIVE_CARDS)
       throw new BusinessError(`Нельзя иметь больше ${MAX_ACTIVE_CARDS} карт`);
     const today = await bankDate(db);
     const until = addMonths(today, CARD_TERM_MONTHS);
-    const expires = `${until.slice(5, 7)}/${until.slice(2, 4)}`;
+    const expires = `${until.slice(5, 7)}/${until.slice(2, 4)}`; // ММ/ГГ, как на карте
     const id = await cardModel.insert(db, {
       clientId: client.id,
       accountId: account.id,

@@ -2,8 +2,8 @@ import { query, withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as clientModel from '../clients/client.model.js';
-// модели переводов здесь напрямую: сервисы переводов сами вызывают антифрод, и обратный импорт их сервисов
-// дал бы цикл. Антифрод меняет у перевода только статус проверки (review -> new/rejected, queued/rejected)
+// Модели переводов берём напрямую, а не через их сервисы: сервисы переводов сами зовут антифрод,
+// и встречный импорт замкнул бы круг. Антифрод меняет у перевода только статус проверки.
 import * as transferModel from '../transfers/transfer.model.js';
 import * as interbankModel from '../transfers/interbank.model.js';
 import * as holdModel from '../ledger/hold.model.js';
@@ -11,13 +11,12 @@ import * as fraudModel from './fraud.model.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify } from '../notifications/notification.service.js';
 
-/*
- * Антифрод. Набор правил даёт баллы риска, сумма баллов определяет решение:
- *   ниже порога подтверждения: пропустить; от порога подтверждения: потребовать код;
- *   от порога проверки: задержать перевод и отправить специалисту по финансовому мониторингу.
- * Пороги и суммы задаются в таблице settings (ключи fraud.*), их меняет администратор.
- * Отдельно отмечаются операции особого контроля: сумма не ниже порога по Закону № 165-З.
- */
+// Антифрод. Каждое сработавшее правило добавляет баллы риска, и по сумме баллов решаем:
+//   мало баллов              - пропускаем;
+//   от порога подтверждения  - просим код;
+//   от порога проверки       - задерживаем перевод до решения специалиста по финансовому мониторингу.
+// Пороги и суммы лежат в настройках (ключи fraud.*), их меняет администратор.
+// Отдельно отмечаем операции особого контроля: крупные суммы по Закону № 165-З.
 
 const FRAUD_KEYS = [
   'large_amount',
@@ -58,7 +57,7 @@ async function assess(ctx, history, db) {
   }
 
   const minutes = s('fraud.velocity_minutes');
-  // текущий перевод в базе ещё не создан, поэтому учитываем его отдельно
+  // Текущего перевода в базе ещё нет, поэтому прибавляем его сами (+1).
   if ((await history.recentCount(minutes)) + 1 >= s('fraud.velocity_count'))
     add('velocity', RISK_POINTS.velocity, `Много переводов за ${minutes} минут`);
 
@@ -69,9 +68,10 @@ async function assess(ctx, history, db) {
     add('new_client', RISK_POINTS.new_client, 'Крупный перевод в первые дни после регистрации');
   }
 
-  const score = reasons.reduce((t, r) => t + r.points, 0);
-  const decision =
-    score >= s('fraud.score_review') ? 'review' : score >= s('fraud.score_confirm') ? 'confirm' : 'allow';
+  const score = reasons.reduce((sum, r) => sum + r.points, 0);
+  let decision = 'allow';
+  if (score >= s('fraud.score_review')) decision = 'review';
+  else if (score >= s('fraud.score_confirm')) decision = 'confirm';
   return { score, reasons, decision, special: ctx.amountByn >= s('fraud.special_control') };
 }
 
