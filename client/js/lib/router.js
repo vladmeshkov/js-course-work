@@ -145,7 +145,7 @@ export function takeReturn() {
   }
 }
 
-/** Заголовок вкладки и метаданные страницы (описание, каноническая ссылка, индексация) после перехода. */
+/** Заголовок вкладки и метаданные страницы (описание, ключевые слова, ссылка, индексация) после перехода. */
 function applyMeta(pathname, page) {
   const meta = metaFor(pathname, page.title);
   const indexable = meta.indexable && !page.error;
@@ -153,11 +153,14 @@ function applyMeta(pathname, page) {
   const set = (selector, attr, value) => document.head.querySelector(selector)?.setAttribute(attr, value);
   const url = location.origin + pathname;
   set('meta[name="description"]', 'content', meta.description);
+  set('meta[name="keywords"]', 'content', meta.keywords);
   set('meta[name="robots"]', 'content', indexable ? 'index, follow' : 'noindex, nofollow');
   set('link[rel="canonical"]', 'href', url);
   set('meta[property="og:title"]', 'content', meta.fullTitle);
   set('meta[property="og:description"]', 'content', meta.description);
   set('meta[property="og:url"]', 'content', url);
+  set('meta[name="twitter:title"]', 'content', meta.fullTitle);
+  set('meta[name="twitter:description"]', 'content', meta.description);
 }
 
 // При самом первом показе фокус не трогаем, он остаётся у браузера.

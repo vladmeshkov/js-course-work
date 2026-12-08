@@ -4,57 +4,70 @@
 
 export const SITE_NAME = 'ТалерБанк';
 
+export const AUTHOR = 'Мешков В.Д.';
+
 export const DEFAULT_DESCRIPTION =
   'Интернет-банк ТалерБанка для физических лиц: счета в разных валютах, переводы, оплата услуг, вклады, кредиты и карты онлайн.';
+
+/** Общие ключевые слова сайта; у публичной страницы к ним добавляются свои. */
+export const DEFAULT_KEYWORDS = ['интернет-банк', 'ТалерБанк', 'банк онлайн', 'физическим лицам', 'Беларусь'];
 
 /**
  * Публичные страницы, которые можно индексировать. Остальные адреса (кабинет, рабочее место сотрудника)
  * закрыты от индексации: meta robots noindex и заголовок X-Robots-Tag.
- * @type {Record<string, {title:string, description:string, priority:number}>}
+ * @type {Record<string, {title:string, description:string, keywords?:string[], priority:number}>}
  */
 export const PUBLIC_PAGES = {
   '/': {
     title: 'Интернет-банк для физических лиц',
     description: DEFAULT_DESCRIPTION,
+    keywords: ['переводы', 'оплата услуг', 'счета в валюте', 'вклады', 'кредиты', 'карты'],
     priority: 1.0
   },
   '/rates': {
     title: 'Курсы валют',
     description:
       'Курсы покупки и продажи доллара, евро, российского рубля и юаня в ТалерБанке, официальный курс Национального банка и конвертер валют.',
+    keywords: ['курсы валют', 'курс доллара', 'курс евро', 'курс российского рубля', 'конвертер валют', 'курс НБ РБ'],
     priority: 0.9
   },
   '/news': {
     title: 'Новости',
     description: 'Новости ТалерБанка: новые вклады и сервисы интернет-банка, изменения курсов и тарифов.',
+    keywords: ['новости банка', 'новые вклады', 'изменение тарифов'],
     priority: 0.7
   },
   '/deposits': {
     title: 'Вклады',
     description:
       'Вклады в белорусских рублях и валюте: ставки, сроки, капитализация и расчёт дохода онлайн. Открытие вклада в интернет-банке.',
+    keywords: ['вклады', 'депозит', 'ставки по вкладам', 'капитализация', 'калькулятор вклада'],
     priority: 0.9
   },
   '/loans': {
     title: 'Кредиты',
     description:
       'Потребительские кредиты: ставки, сроки, калькулятор платежа и график погашения. Заявка онлайн и решение в интернет-банке.',
+    keywords: ['кредиты', 'потребительский кредит', 'кредитный калькулятор', 'график платежей', 'заявка на кредит'],
     priority: 0.9
   },
   '/register': {
     title: 'Регистрация',
     description:
       'Станьте клиентом ТалерБанка: заполните анкету онлайн, после проверки откройте счёт и пользуйтесь интернет-банком.',
+    keywords: ['регистрация', 'стать клиентом', 'анкета', 'открыть счёт'],
     priority: 0.6
   },
   '/login': {
     title: 'Вход в интернет-банк',
     description: 'Вход в интернет-банк ТалерБанка по логину и паролю с двухфакторной защитой.',
+    keywords: ['вход в интернет-банк', 'личный кабинет', 'двухфакторная защита'],
     priority: 0.5
   },
   '/info/tariffs': {
     title: 'Тарифы',
     description: 'Тарифы ТалерБанка: обслуживание счетов, комиссии за переводы, лимиты и курсы конвертации.',
+    keywords: ['тарифы', 'комиссия за перевод', 'лимиты', 'обслуживание счёта'],
     priority: 0.5
   },
   '/info/terms': {
@@ -88,7 +101,7 @@ export const normalizePath = (path) => (path.length > 1 ? path.replace(/\/+$/, '
  * Метаданные адреса: заголовок, описание и можно ли его индексировать.
  * @param {string} path
  * @param {string} [title] заголовок, который выбрала сама страница (для непубличных адресов)
- * @returns {{title:string, fullTitle:string, description:string, indexable:boolean}}
+ * @returns {{title:string, fullTitle:string, description:string, keywords:string, indexable:boolean}}
  */
 export function metaFor(path, title) {
   const page = PUBLIC_PAGES[normalizePath(path)];
@@ -98,6 +111,7 @@ export function metaFor(path, title) {
     title: own,
     fullTitle: own === SITE_NAME ? SITE_NAME : `${own} · ${SITE_NAME}`,
     description: page?.description ?? DEFAULT_DESCRIPTION,
+    keywords: [...DEFAULT_KEYWORDS, ...(page?.keywords ?? [])].join(', '),
     indexable: Boolean(page)
   };
 }

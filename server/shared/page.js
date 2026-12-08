@@ -13,10 +13,13 @@ const escapeAttr = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * Значение атрибута value у тега, отмеченного атрибутом key (между атрибутами могут быть переносы строк).
- * Группа 1 захватывает всё до начала значения, само значение идёт следом до кавычки.
+ * Меняет значение атрибута у тега, отмеченного атрибутом key (между атрибутами могут быть переносы строк).
+ * Например: setAttr(html, 'meta', 'name="description"', 'content', 'текст').
  */
-const attr = (tag, key, value) => new RegExp(`(<${tag}\\s+${key}\\s+${value}=")[^"]*`);
+function setAttr(html, tag, key, value, text) {
+  const pattern = new RegExp(`(<${tag}\\s+${key}\\s+${value}=")[^"]*`);
+  return html.replace(pattern, (_, start) => start + escapeAttr(text));
+}
 
 let template = null;
 
@@ -35,17 +38,24 @@ function loadTemplate(file) {
 export function renderShell(file, path) {
   const meta = metaFor(path);
   const url = config.publicUrl + normalizePath(path);
-  const title = escapeAttr(meta.fullTitle);
-  const description = escapeAttr(meta.description);
-  const html = loadTemplate(file)
-    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-    .replace(attr('meta', 'name="description"', 'content'), `$1${description}`)
-    .replace(attr('meta', 'name="robots"', 'content'), `$1${meta.indexable ? 'index, follow' : 'noindex, nofollow'}`)
-    .replace(attr('link', 'rel="canonical"', 'href'), `$1${escapeAttr(url)}`)
-    .replace(attr('meta', 'property="og:title"', 'content'), `$1${title}`)
-    .replace(attr('meta', 'property="og:description"', 'content'), `$1${description}`)
-    .replace(attr('meta', 'property="og:url"', 'content'), `$1${escapeAttr(url)}`)
-    .replace(/(<meta\s+property="og:image"\s+content=")\//, `$1${config.publicUrl}/`);
+  const image = `${config.publicUrl}/img/emblem.png`;
+  // [тег, отмечающий атрибут, изменяемый атрибут, значение]
+  const tags = [
+    ['meta', 'name="description"', 'content', meta.description],
+    ['meta', 'name="keywords"', 'content', meta.keywords],
+    ['meta', 'name="robots"', 'content', meta.indexable ? 'index, follow' : 'noindex, nofollow'],
+    ['link', 'rel="canonical"', 'href', url],
+    ['meta', 'property="og:title"', 'content', meta.fullTitle],
+    ['meta', 'property="og:description"', 'content', meta.description],
+    ['meta', 'property="og:url"', 'content', url],
+    // превью ссылки в мессенджере берёт картинку только по полному адресу
+    ['meta', 'property="og:image"', 'content', image],
+    ['meta', 'name="twitter:title"', 'content', meta.fullTitle],
+    ['meta', 'name="twitter:description"', 'content', meta.description],
+    ['meta', 'name="twitter:image"', 'content', image]
+  ];
+  let html = loadTemplate(file).replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(meta.fullTitle)}</title>`);
+  for (const [tag, key, value, text] of tags) html = setAttr(html, tag, key, value, text);
   return { html, indexable: meta.indexable };
 }
 
