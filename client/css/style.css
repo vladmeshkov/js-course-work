@@ -1452,6 +1452,37 @@ html.dark .btn--ghost.btn--bad:hover {
   justify-content: center;
   margin-top: 18px;
 }
+/* постраничный переход (журнал аудита): чипы-номера, стрелки и подпись «Записи 1-50 из N» */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.pager__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pager .chip {
+  min-width: 42px;
+  padding: 8px 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pager .chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+  border-color: var(--border);
+}
+.pager__gap {
+  padding: 0 4px;
+  color: var(--text-muted);
+}
 .note {
   position: relative;
   isolation: isolate;

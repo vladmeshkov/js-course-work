@@ -58,4 +58,17 @@
       <p class="empty__text">Записей с такими условиями нет.</p>
     </div>
   </template>
+  <template data-if="pager">
+    <nav class="pager" aria-label="Страницы журнала">
+      <span class="muted small" data-text="pager.range"></span>
+      <div class="pager__pages">
+        <button class="chip" type="button" data-attr="data-page:pager.prev; disabled:pager.first" aria-label="Предыдущая страница">‹</button>
+        <template data-each="pager.items">
+          <template data-if="gap"><span class="pager__gap" aria-hidden="true">…</span></template>
+          <template data-unless="gap"><button class="chip" type="button" data-attr="data-page:page; aria-current:current; aria-label:label" data-text="page"></button></template>
+        </template>
+        <button class="chip" type="button" data-attr="data-page:pager.next; disabled:pager.last" aria-label="Следующая страница">›</button>
+      </div>
+    </nav>
+  </template>
 </template>

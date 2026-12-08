@@ -26,8 +26,8 @@ export async function latest(limit = 100) {
   return rows;
 }
 
-/** Журнал аудита с фильтрами: логин, начало кода действия, результат, последние days дней. */
-export async function search({ login = '', action = '', result = '', days = 0 } = {}, limit = 200) {
+/** Журнал аудита с фильтрами: логин, начало кода действия, результат, последние days дней. Страница: limit записей с offset. */
+export async function search({ login = '', action = '', result = '', days = 0 } = {}, { limit = 50, offset = 0 } = {}) {
   const params = [];
   const where = [];
   if (login) {
@@ -46,17 +46,16 @@ export async function search({ login = '', action = '', result = '', days = 0 } 
     params.push(days);
     where.push('a.at >= UTC_TIMESTAMP(3) - INTERVAL ? DAY');
   }
-  params.push(limit);
+  const from = `FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`;
   const { rows } = await query(
     `SELECT a.id, a.at, a.action, a.entity, a.entity_id, a.result, a.ip, a.details, u.login
-     FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
-     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY a.id DESC LIMIT ?`,
-    params
+     ${from} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
   );
-  return rows;
+  const { rows: count } = await query(`SELECT COUNT(*) AS total ${from}`, params);
+  return { rows, total: Number(count[0].total) };
 }
 
-/** Последние события пользователя с заданными кодами (например, входы для страницы профиля). */
 export async function recentForUser(userId, actions, limit = 5) {
   const { rows } = await query(
     `SELECT at, action, result, ip FROM audit_log

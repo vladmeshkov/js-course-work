@@ -88,4 +88,4 @@ export async function changeRole(adminId, userId, roleCode) {
 }
 
 /** Журнал аудита с фильтрами. */
-export const auditLog = (filters, limit = 200) => auditService.search(filters, limit);
+export const auditLog = (filters, page) => auditService.search(filters, page);

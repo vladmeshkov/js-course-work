@@ -114,7 +114,7 @@ export async function audit(req, res) {
     result: String(req.query.result ?? ''),
     days: [1, 3, 7].includes(Number(req.query.days)) ? Number(req.query.days) : 0
   };
-  res.json({ rows: await adminService.auditLog(filters), filters });
+  res.json({ ...(await adminService.auditLog(filters, req.query.page)), filters });
 }
 
 export async function backups(req, res) {
