@@ -3,6 +3,9 @@ import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
 /** Карточка вклада клиента. */
+// Приписка к названию вклада по его состоянию: у действующего её нет.
+const SUFFIX = { active: '', closed: ', закрыт по окончании срока' };
+
 export default async function page({ params }) {
   const [{ deposit, progress, daysLeft }, v] = await Promise.all([
     api.get(`/deposits/${params.id}`),
@@ -14,7 +17,7 @@ export default async function page({ params }) {
     title,
     body: v.render({
       title,
-      suffix: active ? '' : deposit.status === 'closed' ? ', закрыт по окончании срока' : ', закрыт досрочно',
+      suffix: SUFFIX[deposit.status] ?? ', закрыт досрочно',
       amount: formatAmount(active ? deposit.balance : deposit.amount),
       currency: deposit.currency,
       progress,

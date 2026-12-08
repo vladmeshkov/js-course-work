@@ -51,25 +51,29 @@ export default async function page({ query, navigate }) {
       const money = (minor, currency) => `${formatAmount(minor)} ${currency}`;
       const toNumber = (text) => parseFloat(String(text).replace(/\s/g, '').replace(',', '.'));
 
+      // Итог справа и полоса «вложено + доход». Полосу держим в пределах 60-94 %, чтобы обе части были видны.
+      function showCalc(data) {
+        income.textContent = data.ok ? money(data.income, data.currency) : '–';
+        total.textContent = data.ok ? money(data.total, data.currency) : '–';
+        if (!data.ok) return;
+        const invested = data.total - data.income;
+        const share = Math.round((invested / data.total) * 100);
+        bar.style.setProperty('width', `${Math.max(60, Math.min(94, share))}%`);
+        sumEl.textContent = money(invested, data.currency);
+        cap.textContent = `Доход ${money(data.income, data.currency)}`;
+      }
+
       async function update() {
+        // requestNo - номер запроса: ответ на устаревший запрос (сумму уже поменяли) не показываем.
         const mine = ++requestNo;
         income.classList.add('skeleton');
         total.classList.add('skeleton');
         try {
           const data = await api.get('/deposits/calc', { product: product.id, amount: input.value });
           if (mine !== requestNo) return;
-          income.textContent = data.ok ? money(data.income, data.currency) : '–';
-          total.textContent = data.ok ? money(data.total, data.currency) : '–';
-          if (data.ok) {
-            bar.style.setProperty(
-              'width',
-              `${Math.max(60, Math.min(94, Math.round(((data.total - data.income) / data.total) * 100)))}%`
-            );
-            sumEl.textContent = money(data.total - data.income, data.currency);
-            cap.textContent = `Доход ${money(data.income, data.currency)}`;
-          }
+          showCalc(data);
         } catch {
-          /* расчёт необязателен: форма работает и без него */
+          // Расчёт - только подсказка, вклад можно открыть и без него.
         }
         if (mine === requestNo) {
           income.classList.remove('skeleton');

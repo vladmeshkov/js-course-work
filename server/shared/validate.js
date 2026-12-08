@@ -45,7 +45,11 @@ export const rules = {
 };
 
 /** Строковое значение поля формы: массивы и объекты (подделанный JSON) превращаются в пустую строку. */
-export const text = (v) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+export function text(v) {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return String(v);
+  return '';
+}
 
 /**
  * Прогоняет значения через правила.

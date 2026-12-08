@@ -15,6 +15,25 @@ const receiptsData = (pager, { rows, ...paging }) => ({
   pager: pager(paging, { label: 'Страницы платежей', noun: 'Платежи' })
 });
 
+/** Шаблон платежа и привязанный к нему автоплатёж (если есть). */
+function templateRow(t, autopayments) {
+  const auto = autopayments.find((a) => a.template_id === t.id);
+  // Причину показываем, только если последний автоплатёж не прошёл.
+  const note = auto?.last_result && auto.last_result !== 'Выполнен' ? ` (${auto.last_result})` : '';
+  return {
+    id: t.id,
+    name: t.name,
+    info: `${t.provider_name}, ${t.requisite}`,
+    auto,
+    autoText: auto
+      ? `Автоплатёж ${formatAmount(auto.amount)} BYN, каждое ${auto.day_of_month}-е число, следующий ${dmy(auto.next_date)}${note}`
+      : '',
+    payHref: `/payments/pay/${t.provider_id}?template=${t.id}`,
+    amount: t.amount ? formatAmount(t.amount) : '',
+    confirm: `Удалить шаблон «${t.name}»?`
+  };
+}
+
 export default async function page({ query, navigate, refreshSession }) {
   const [{ templates, autopayments, recent }, v, pager] = await Promise.all([
     api.get('/payments', { page: query.page }),
@@ -25,27 +44,12 @@ export default async function page({ query, navigate, refreshSession }) {
   return {
     title: 'Платежи и переводы',
     body: v.render({
-      templates: templates.map((t) => {
-        const auto = autopayments.find((a) => a.template_id === t.id);
-        const note = auto && auto.last_result && auto.last_result !== 'Выполнен' ? ` (${auto.last_result})` : '';
-        return {
-          id: t.id,
-          name: t.name,
-          info: `${t.provider_name}, ${t.requisite}`,
-          auto,
-          autoText: auto
-            ? `Автоплатёж ${formatAmount(auto.amount)} BYN, каждое ${auto.day_of_month}-е число, следующий ${dmy(auto.next_date)}${note}`
-            : '',
-          payHref: `/payments/pay/${t.provider_id}?template=${t.id}`,
-          amount: t.amount ? formatAmount(t.amount) : '',
-          confirm: `Удалить шаблон «${t.name}»?`
-        };
-      }),
+      templates: templates.map((t) => templateRow(t, autopayments)),
       receiptsShown: recent.total > 0,
       receipts: receiptsPart(recent)
     }),
     mount(root) {
-      // страницы квитанций: перерисовывается только список, номер страницы попадает в адрес
+      // Страницы квитанций: перерисовываем только список, номер страницы кладём в адрес.
       const receipts = root.querySelector('#receipts');
       receipts?.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-page]');
@@ -54,11 +58,8 @@ export default async function page({ query, navigate, refreshSession }) {
         try {
           const data = await api.get('/payments', { page: button.dataset.page });
           receipts.replaceChildren(receiptsPart(data.recent));
-          history.replaceState(
-            null,
-            '',
-            '/payments' + queryString({ page: data.recent.page > 1 ? data.recent.page : '' })
-          );
+          const page = data.recent.page > 1 ? data.recent.page : '';
+          history.replaceState(null, '', '/payments' + queryString({ page }));
           receipts.scrollIntoView({ block: 'start' });
         } catch (error) {
           if (!(error instanceof ApiError)) throw error;
@@ -66,7 +67,7 @@ export default async function page({ query, navigate, refreshSession }) {
           showAlert(root, 'error', error.message);
         }
       });
-      // действие с последующим обновлением страницы; ошибка показывается сообщением вверху
+      // Действие с последующим обновлением страницы. Ошибку показываем сообщением вверху.
       const act = async (button, request, type) => {
         if (button) button.disabled = true;
         try {

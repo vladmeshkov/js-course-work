@@ -7,6 +7,8 @@ import { opIconOf } from '../../../lib/icons.js';
 import { takeSecret } from '../card-secret.js';
 
 /** Карточка карты: статус, лимиты, имитация покупки и операции. Номер и CVV показываются один раз после выпуска. */
+const STATUS_TEXT = { active: 'Активна', closed: 'Закрыта', blocked: 'Заблокирована' };
+
 export default async function page({ params, navigate }) {
   const [{ card, operations, systems, cards }, v, face] = await Promise.all([
     api.get(`/cards/${params.id}`),
@@ -33,7 +35,7 @@ export default async function page({ params, navigate }) {
       })),
       heading: `Карта ${systems[card.system]} •••• ${card.last4}`,
       statusClass: `card-status__badge card-status__badge--${active ? 'ok' : 'bad'}`,
-      statusText: active ? 'Активна' : closed ? 'Закрыта' : 'Заблокирована',
+      statusText: STATUS_TEXT[card.status] ?? 'Заблокирована',
       iban: formatIban(card.iban),
       limits: { perOp: money(card.per_op_limit), daily: money(card.daily_limit), monthly: money(card.monthly_limit) },
       closed,

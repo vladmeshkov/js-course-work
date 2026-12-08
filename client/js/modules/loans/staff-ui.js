@@ -10,13 +10,26 @@ const DEFAULT_LIMITS = { pdApprove: 8, pdManual: 30 };
  * @returns {{level:'low'|'mid'|'high', cls:string, label:string, value:string}}
  */
 export function riskOf(a, limits = DEFAULT_LIMITS) {
+  const risk = (level, value) => ({ level, cls: `risk risk--${level}`, label: LABELS[level], value });
   if (a.pd_percent !== null && a.pd_percent !== undefined) {
     const pd = Number(a.pd_percent);
-    const level = pd <= limits.pdApprove ? 'low' : pd <= limits.pdManual ? 'mid' : 'high';
-    return { level, cls: `risk risk--${level}`, label: LABELS[level], value: `${percent(pd)}%` };
+    return risk(levelByPd(pd, limits), `${percent(pd)}%`);
   }
-  const level = a.score >= 70 ? 'low' : a.score >= 45 ? 'mid' : 'high';
-  return { level, cls: `risk risk--${level}`, label: LABELS[level], value: `${a.score} б.` };
+  return risk(levelByScore(a.score), `${a.score} б.`);
+}
+
+/** Чем меньше вероятность дефолта, тем ниже риск. Пороги те же, что у автоматического решения. */
+function levelByPd(pd, limits) {
+  if (pd <= limits.pdApprove) return 'low';
+  if (pd <= limits.pdManual) return 'mid';
+  return 'high';
+}
+
+/** У балльной карты наоборот: чем больше баллов, тем надёжнее заёмщик. */
+function levelByScore(score) {
+  if (score >= 70) return 'low';
+  if (score >= 45) return 'mid';
+  return 'high';
 }
 
 const LABELS = { low: 'низкий риск', mid: 'средний риск', high: 'высокий риск' };

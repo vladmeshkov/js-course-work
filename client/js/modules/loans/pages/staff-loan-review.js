@@ -44,7 +44,11 @@ const SIDE = {
   zero: 'muted2'
 };
 
-const sideOf = (points) => (points > 0 ? 'up' : points < 0 ? 'down' : 'zero');
+function sideOf(points) {
+  if (points > 0) return 'up';
+  if (points < 0) return 'down';
+  return 'zero';
+}
 
 const signed = (points) => `${points > 0 ? '+' : ''}${String(points).replace('.', ',')}`;
 
