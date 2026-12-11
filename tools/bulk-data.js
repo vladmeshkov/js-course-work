@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
+import { authOptions } from '../server/db/security.js';
 
 const DAYS = 120;
 const CLIENTS = 60;
@@ -30,6 +31,7 @@ const admin = await mysql.createConnection({
   port: Number(url.port || 3306),
   user: decodeURIComponent(url.username),
   password: decodeURIComponent(url.password),
+  ...authOptions(process.env.DATABASE_URL),
   multipleStatements: true
 });
 await admin.query(

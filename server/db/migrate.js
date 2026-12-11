@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import { config } from '../config/index.js';
 import { pool } from './pool.js';
+import { authOptions } from './security.js';
 
 const sqlDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/sql');
 
@@ -24,6 +25,7 @@ export async function migrate() {
   // файл содержит несколько команд (в том числе триггеры), поэтому отдельное соединение с multipleStatements
   const connection = await mysql.createConnection({
     uri: config.databaseUrl,
+    ...authOptions(config.databaseUrl),
     multipleStatements: true,
     charset: 'utf8mb4'
   });

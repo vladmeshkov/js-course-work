@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import { testEnv } from './env.js';
+import { authOptions } from '../server/db/security.js';
 
 // Перед запуском тестов пересоздаём тестовую базу и применяем все SQL-файлы.
 export default async function setup() {
@@ -11,6 +12,7 @@ export default async function setup() {
     port: Number(url.port || 3306),
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
+    ...authOptions(testEnv.TEST_DATABASE_URL),
     multipleStatements: true
   });
   await connection.query(

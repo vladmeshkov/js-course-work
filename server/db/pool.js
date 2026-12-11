@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
 import { config } from '../config/index.js';
 import { AppError } from '../shared/errors.js';
+import { authOptions } from './security.js';
 
 /**
  * Соединение для запросов: пул или клиент транзакции (withTransaction). Модели и сервисы получают его параметром db.
@@ -14,6 +15,7 @@ import { AppError } from '../shared/errors.js';
  */
 const rawPool = mysql.createPool({
   uri: config.databaseUrl,
+  ...authOptions(config.databaseUrl),
   charset: 'utf8mb4',
   timezone: 'Z',
   connectionLimit: 10,
