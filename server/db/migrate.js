@@ -8,6 +8,17 @@ import { authOptions } from './security.js';
 
 const sqlDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../db/sql');
 
+const sqlFiles = async () => (await readdir(sqlDir)).filter((f) => f.endsWith('.sql')).sort();
+
+/** SQL-файлы из db/sql, ещё не применённые к базе. Сервер по ним понимает, что база отстала от кода. */
+export async function pendingMigrations() {
+  const done = await pool
+    .query('SELECT file_name FROM schema_migrations')
+    .then((r) => new Set(r.rows.map((row) => row.file_name)))
+    .catch(() => new Set());
+  return (await sqlFiles()).filter((f) => !done.has(f));
+}
+
 /**
  * Применяет по порядку SQL-файлы из db/sql, которые ещё не применялись.
  * В MySQL команды определения схемы (DDL) не откатываются транзакцией.
@@ -20,7 +31,7 @@ export async function migrate() {
     applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
   )`);
   const done = new Set((await pool.query('SELECT file_name FROM schema_migrations')).rows.map((r) => r.file_name));
-  const files = (await readdir(sqlDir)).filter((f) => f.endsWith('.sql')).sort();
+  const files = await sqlFiles();
   const applied = [];
   // файл содержит несколько команд (в том числе триггеры), поэтому отдельное соединение с multipleStatements
   const connection = await mysql.createConnection({

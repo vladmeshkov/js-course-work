@@ -6,6 +6,7 @@ import https from 'node:https';
 import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { pool } from './db/pool.js';
+import { pendingMigrations } from './db/migrate.js';
 import { scheduleBackups } from './modules/admin/backup.service.js';
 import { scheduleOutbox, verify as verifyMail } from './modules/notifications/mail.service.js';
 import { ensureFunded } from './modules/ledger/liquidity.service.js';
@@ -27,6 +28,12 @@ async function checkDatabase() {
     console.error(`Не удалось подключиться к базе ${url}`);
     console.error(`${error.code ?? ''} ${error.message}`.trim());
     if (DB_HINTS[error.code]) console.error(DB_HINTS[error.code]);
+    process.exit(1);
+  }
+  const pending = await pendingMigrations();
+  if (pending.length) {
+    console.error(`База отстала от программы: не применено изменений схемы ${pending.length}.`);
+    console.error('Выполните npm run db:migrate и запустите сервер снова.');
     process.exit(1);
   }
 }
