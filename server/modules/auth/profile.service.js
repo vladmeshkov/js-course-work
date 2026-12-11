@@ -7,6 +7,7 @@ import * as clientModel from '../clients/client.model.js';
 import * as auditService from '../audit/audit.service.js';
 import * as notificationService from '../notifications/notification.service.js';
 import { hashPassword, verifyPassword } from './auth.service.js';
+import { isClient } from '../../shared/roles.js';
 
 // Личный кабинет: просмотр своих данных, смена контактов, логина и пароля.
 // Всё, что касается входа, подтверждается текущим паролем и попадает в журнал аудита.
@@ -17,7 +18,7 @@ import { hashPassword, verifyPassword } from './auth.service.js';
  * @param {import('./user.model.js').UserRow & {id:number}} user
  */
 export async function view(user) {
-  const client = user.role_code === 'client' ? await clientModel.findByUserId(user.id) : null;
+  const client = isClient(user) ? await clientModel.findByUserId(user.id) : null;
   return {
     account: {
       login: user.login,

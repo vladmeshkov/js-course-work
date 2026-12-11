@@ -1,6 +1,7 @@
 import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
+import { isStaff } from '../../../lib/session.js';
 
 /** Значки продуктов по очереди: процент, кошелёк, дом, календарь, ноутбук. */
 const ICONS = ['percent', 'wallet', 'house', 'calendar', 'laptop'];
@@ -15,7 +16,7 @@ const LABELS = {
 /** Каталог кредитов (открыт гостю), кредиты и заявки вошедшего клиента. */
 export default async function page({ session }) {
   // оформление доступно гостю (через вход) и клиенту, сотруднику каталог показывается только для справки
-  const staff = Boolean(session.user && session.user.roleCode !== 'client');
+  const staff = isStaff(session);
   const [{ products, loans, applications }, v] = await Promise.all([
     api.get('/loans'),
     view(import.meta.url, 'loans.html')

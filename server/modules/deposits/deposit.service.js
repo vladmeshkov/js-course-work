@@ -247,6 +247,11 @@ export async function productForForm(id) {
   return product;
 }
 
+/** Вклады той же валюты, что и выбранный: между ними можно переключаться в форме открытия. */
+export async function productsInCurrency(currency) {
+  return (await listProducts()).filter((p) => p.currency === currency);
+}
+
 /**
  * Калькулятор на странице вклада: доход и сумма к концу срока, если открыть сегодня.
  * @returns {Promise<{income:number, total:number, currency:string} | null>} null, если продукта нет

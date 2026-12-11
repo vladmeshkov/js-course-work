@@ -1,5 +1,5 @@
 import { amountForInput, parseAmount } from '../../shared/money.js';
-import { parseId, text } from '../../shared/validate.js';
+import { parseId } from '../../shared/validate.js';
 import * as accountService from '../accounts/account.service.js';
 import { sendPdf } from '../../shared/respond.js';
 import { receiptPdf as receiptView } from './receipt.view.js';
@@ -62,7 +62,8 @@ export async function pay(req, res) {
     fromAccountId: Number(b.fromAccountId),
     amount,
     requisite: b.requisite,
-    templateName: b.saveTemplate === 'on' ? text(b.templateName) || 'Мой платёж' : '',
+    saveTemplate: b.saveTemplate === 'on',
+    templateName: b.templateName,
     saveAmount: b.saveAmount === 'on',
     key: b.key
   });

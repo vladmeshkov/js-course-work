@@ -1,5 +1,5 @@
 import { withTransaction } from '../../db/pool.js';
-import { BusinessError, NotFoundError } from '../../shared/errors.js';
+import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { decrypt } from '../../shared/crypto.js';
 import * as clientModel from './client.model.js';
 import * as accountService from '../accounts/account.service.js';
@@ -48,7 +48,10 @@ export function verifyClient(clientId, operatorId) {
 
 /** Отказ по анкете. Отклонить можно только анкету, которая ждёт решения, а не действующего клиента. */
 export function rejectClient(clientId, operatorId, comment) {
-  const reason = String(comment).trim().slice(0, 500);
+  const reason = String(comment ?? '')
+    .trim()
+    .slice(0, 500);
+  if (!reason) throw new ValidationError({ comment: 'Укажите причину отказа' });
   return withTransaction(async (db) => {
     const client = await lockPending(db, clientId);
     await clientModel.setKycStatus(db, clientId, 'rejected', reason);

@@ -90,6 +90,11 @@ export async function officialConverter(db = pool) {
   return (currency, amount) => roundMinor(amount * need(rates, currency).perUnit);
 }
 
+// Курс банка - курс Нацбанка со спредом: банк покупает валюту дешевле, а продаёт дороже.
+// Одно правило и для показа курсов, и для конвертации сумм.
+const buyRate = (rate, percent) => rate * (1 - percent / 100);
+const sellRate = (rate, percent) => rate * (1 + percent / 100);
+
 /**
  * Конвертация по курсам банка: клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
  * Курс банка = курс Нацбанка со спредом. Округление один раз, в конце.
@@ -101,19 +106,26 @@ export async function convert({ from, to, amount }, db = pool) {
   const rates = await currentRates(db);
   const source = need(rates, from);
   const target = need(rates, to);
-  const byn = amount * source.perUnit * (1 - source.buyPercent / 100);
-  return roundMinor(byn / (target.perUnit * (1 + target.sellPercent / 100)));
+  const byn = buyRate(amount * source.perUnit, source.buyPercent);
+  return roundMinor(byn / sellRate(target.perUnit, target.sellPercent));
 }
 
 /** Спред банка по валютам вместе с последним курсом Нацбанка (rate - BYN за scale единиц, null - курса ещё нет). */
 export async function spreads() {
   const rows = await ratesModel.spreadsWithLatestRate();
-  return rows.map((r) => ({
-    ...r,
-    buy_percent: Number(r.buy_percent),
-    sell_percent: Number(r.sell_percent),
-    rate: r.rate === null ? null : Number(r.rate)
-  }));
+  return rows.map((r) => {
+    const rate = r.rate === null ? null : Number(r.rate);
+    const buyPercent = Number(r.buy_percent);
+    const sellPercent = Number(r.sell_percent);
+    return {
+      ...r,
+      buy_percent: buyPercent,
+      sell_percent: sellPercent,
+      rate,
+      buy_rate: rate === null ? null : buyRate(rate, buyPercent),
+      sell_rate: rate === null ? null : sellRate(rate, sellPercent)
+    };
+  });
 }
 
 /** Курс с четырьмя знаками и десятичной запятой. */
@@ -128,8 +140,8 @@ export async function bankRates() {
     scale: r.scale,
     ...NAMES[r.currency],
     nb: rateText(r.rate),
-    buy: rateText(r.rate * (1 - r.buy_percent / 100)),
-    sell: rateText(r.rate * (1 + r.sell_percent / 100)),
+    buy: rateText(r.buy_rate),
+    sell: rateText(r.sell_rate),
     date: r.rate_date
   }));
 }

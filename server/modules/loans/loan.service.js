@@ -66,7 +66,9 @@ export async function previewSchedule({ productId, amount, termMonths, type }) {
   checkTerms(product, amount, termMonths, type);
   const date = await bankDate();
   const rows = scheduleFrom(date, { amount, rate: product.rate_percent, termMonths, type });
-  return { product, rows, startDate: date };
+  const total = rows.reduce((t, r) => t + r.total, 0);
+  const principal = rows.reduce((t, r) => t + r.principal, 0);
+  return { product, rows, startDate: date, total, overpay: total - principal };
 }
 
 /** Подходят ли сумма, срок и вид платежей под условия продукта. Ошибки по полям формы. */

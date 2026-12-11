@@ -10,6 +10,7 @@ import { headerNode, loadHeader, bindHeader, resetSearch } from './layout.js';
 import * as motion from './motion.js';
 import { takeFlash, showAlert, flash } from './ui.js';
 import { metaFor } from '../seo.js';
+import { isStaff } from './session.js';
 
 const routes = [];
 let session = null;
@@ -115,7 +116,7 @@ async function errorPage(status, message) {
 function renderHeader(path) {
   document.getElementById('site-header').replaceChildren(headerNode(session, path));
   // у сотрудников подвал без рекламных ссылок на продукты
-  document.documentElement.classList.toggle('staff', Boolean(session?.user && session.user.roleCode !== 'client'));
+  document.documentElement.classList.toggle('staff', isStaff(session));
   window.talerTheme?.sync();
 }
 

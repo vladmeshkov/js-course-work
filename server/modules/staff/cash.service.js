@@ -16,14 +16,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
  */
 export async function cashOperation(operatorId, { iban, amount, direction, key }) {
   const requestKey = idempotencyKey('cash', operatorId, key);
-  const clean = cleanIban(iban);
-  if (!isValidIban(clean))
-    throw new ValidationError({ iban: 'Неверный номер счёта: проверьте символы и контрольные цифры' });
-  if (!Number.isSafeInteger(amount) || amount <= 0) throw new ValidationError({ amount: 'Введите сумму больше нуля' });
-  if (!['in', 'out'].includes(direction)) throw new ValidationError({ direction: 'Выберите операцию' });
-  const account = await accountModel.findByIban(clean);
-  if (!account || !['current', 'savings'].includes(account.kind))
-    throw new ValidationError({ iban: 'Счёт клиента не найден' });
+  const account = await checkForm({ iban, amount, direction });
   if (account.status === 'closed') throw new BusinessError('Счёт закрыт');
 
   return withTransaction(async (db) => {
@@ -65,4 +58,20 @@ export async function cashOperation(operatorId, { iban, amount, direction, key }
     );
     return { documentId, account };
   });
+}
+
+/** Проверка формы кассы: все ошибки полей одним списком. Возвращает счёт клиента. */
+async function checkForm({ iban, amount, direction }) {
+  const errors = {};
+  const clean = cleanIban(iban);
+  let account = null;
+  if (!isValidIban(clean)) errors.iban = 'Неверный номер счёта: проверьте символы и контрольные цифры';
+  else {
+    account = await accountModel.findByIban(clean);
+    if (!account || !['current', 'savings'].includes(account.kind)) errors.iban = 'Счёт клиента не найден';
+  }
+  if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
+  if (!['in', 'out'].includes(direction)) errors.direction = 'Выберите операцию';
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  return account;
 }

@@ -8,6 +8,7 @@ import * as userModel from './user.model.js';
 import * as clientModel from '../clients/client.model.js';
 import * as auditService from '../audit/audit.service.js';
 import * as notificationService from '../notifications/notification.service.js';
+import { isClient } from '../../shared/roles.js';
 
 // Регистрация, вход по паролю и завершение входа.
 // Пароли хранятся только как хэш bcrypt, паспорт и идентификационный номер - зашифрованными.
@@ -172,7 +173,7 @@ export async function completeLogin(user, ip) {
     body: `Адрес ${ip}. Если это были не вы, смените пароль.`,
     link: '/security'
   });
-  return { home: user.role_code === 'client' ? '/cabinet' : '/workplace' };
+  return { home: isClient(user) ? '/cabinet' : '/workplace' };
 }
 
 /** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
@@ -191,7 +192,7 @@ export const setNotifyEmail = (userId, enabled) => userModel.setNotifyEmail(user
 
 /** Фамилия и имя клиента для шапки (у сотрудника анкеты нет). */
 export async function personOf(user) {
-  if (user.role_code !== 'client') return { lastName: '', firstName: '' };
+  if (!isClient(user)) return { lastName: '', firstName: '' };
   const client = await clientModel.findByUserId(user.id);
   return { lastName: client?.last_name ?? '', firstName: client?.first_name ?? '' };
 }

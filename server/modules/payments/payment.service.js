@@ -12,7 +12,7 @@ import * as auditService from '../audit/audit.service.js';
 import { notify } from '../notifications/notification.service.js';
 import { money } from '../../shared/money.js';
 import * as ledgerService from '../ledger/ledger.service.js';
-import { idempotencyKey } from '../../shared/validate.js';
+import { idempotencyKey, text } from '../../shared/validate.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { paged } from '../../shared/paging.js';
 
@@ -145,18 +145,18 @@ async function executePayment(db, { client, userId, source = 'manual', requestKe
   return payment;
 }
 
-/** Клиент оплачивает услугу. Если он ввёл название шаблона, заодно сохраняем шаблон. */
+/** Клиент оплачивает услугу. Если он отметил «Сохранить как шаблон», заодно сохраняем шаблон. */
 export async function pay(userId, input) {
   const client = await verifiedClient(userId);
   const requestKey = idempotencyKey('payment', userId, input.key);
   return withTransaction(async (db) => {
     const payment = await executePayment(db, { client, userId, ...input, requestKey });
-    if (!payment.duplicate && input.templateName?.trim()) {
+    if (!payment.duplicate && input.saveTemplate) {
       await paymentModel.insertTemplate(db, {
         clientId: client.id,
         providerId: payment.provider_id,
         fromAccountId: payment.from_account_id,
-        name: input.templateName.trim().slice(0, 60),
+        name: (text(input.templateName).trim() || 'Мой платёж').slice(0, 60),
         requisite: payment.requisite,
         amount: input.saveAmount ? payment.amount : null
       });

@@ -4,6 +4,7 @@ import { check, rules, text } from '../../shared/validate.js';
 import * as userModel from '../auth/user.model.js';
 import * as auditService from '../audit/audit.service.js';
 import { hashPassword } from '../auth/auth.service.js';
+import { isClient, CLIENT_ROLE } from '../../shared/roles.js';
 
 export const listUsers = (filters) => userModel.search(filters);
 export const listRoles = () => userModel.listRoles();
@@ -37,7 +38,7 @@ export async function createStaff(adminId, { login, password, roleCode }) {
   };
   const errors = check(values, { login: [rules.login], password: [rules.password] });
   const role = (await listRoles()).find((r) => r.code === roleCode);
-  if (!role || role.code === 'client') errors.roleCode = 'Выберите роль сотрудника';
+  if (!role || role.code === CLIENT_ROLE) errors.roleCode = 'Выберите роль сотрудника';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   if (await userModel.findByLogin(values.login)) throw new ValidationError({ login: 'Этот логин уже занят' });
   const passwordHash = await hashPassword(values.password);
@@ -70,7 +71,7 @@ export async function changeRole(adminId, userId, roleCode) {
   await withTransaction(async (db) => {
     const user = await userModel.findById(userId, db, { lock: true });
     if (!user) throw new NotFoundError('Пользователь не найден');
-    if ((user.role_code === 'client') !== (roleCode === 'client'))
+    if (isClient(user) !== (roleCode === CLIENT_ROLE))
       throw new BusinessError('Клиента нельзя сделать сотрудником и наоборот');
     if (user.role_code === roleCode) throw new BusinessError('У пользователя уже эта роль');
     await userModel.setRole(userId, roleCode, db);

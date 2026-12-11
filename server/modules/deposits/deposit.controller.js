@@ -1,6 +1,7 @@
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as depositService from './deposit.service.js';
+import { isClient } from '../../shared/roles.js';
 
 /**
  * Каталог вкладов: открыт гостю. У вошедшего клиента к каталогу добавляется список его вкладов.
@@ -8,7 +9,7 @@ import * as depositService from './deposit.service.js';
  */
 export async function index(req, res) {
   const products = await depositService.listProducts();
-  const mine = req.user?.role_code === 'client' ? await depositService.listForClient(req.user.id) : [];
+  const mine = isClient(req.user) ? await depositService.listForClient(req.user.id) : [];
   res.json({ products, mine });
 }
 
@@ -17,7 +18,7 @@ export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
   const product = await depositService.productForForm(Number(req.query.product) || null);
   const accounts = await accountService.formAccounts(req.user.id, { currency: product.currency });
-  const products = (await depositService.listProducts()).filter((p) => p.currency === product.currency);
+  const products = await depositService.productsInCurrency(product.currency);
   res.json({ product, products, accounts });
 }
 

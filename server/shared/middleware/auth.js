@@ -2,6 +2,7 @@ import { config } from '../../config/index.js';
 import { AppError, ForbiddenError } from '../errors.js';
 import * as userModel from '../../modules/auth/user.model.js';
 import * as settingsModel from '../../modules/settings/settings.model.js';
+import { isClient } from '../roles.js';
 
 /** Абсолютный срок сессии после входа и допустимый простой. */
 const SESSION_ABSOLUTE_MS = config.session.absoluteMs;
@@ -44,7 +45,7 @@ const OPEN_FOR_SETUP = /^\/(session|security|logout|login|health|notifications)(
  */
 export async function enforceStaff2fa(req, res, next) {
   const u = req.user;
-  if (!u || u.role_code === 'client' || u.totp_enabled || OPEN_FOR_SETUP.test(req.path)) return next();
+  if (!u || isClient(u) || u.totp_enabled || OPEN_FOR_SETUP.test(req.path)) return next();
   if (!(await staff2faRequired())) return next();
   throw new AppError(
     'Для сотрудников банка двухфакторная защита обязательна. Настройте её, чтобы продолжить работу.',
@@ -74,13 +75,13 @@ export function requirePermission(permission) {
 /** Только сотрудники банка (любая роль, кроме клиента). */
 export function requireStaff(req, res, next) {
   if (!req.user) return requireAuth(req, res, next);
-  if (req.user.role_code === 'client') throw new ForbiddenError();
+  if (isClient(req.user)) throw new ForbiddenError();
   next();
 }
 
 /** Только клиент банка. */
 export function requireClient(req, res, next) {
   if (!req.user) return requireAuth(req, res, next);
-  if (req.user.role_code !== 'client') throw new ForbiddenError();
+  if (!isClient(req.user)) throw new ForbiddenError();
   next();
 }

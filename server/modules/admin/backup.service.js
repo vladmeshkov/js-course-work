@@ -7,7 +7,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { config } from '../../config/index.js';
-import { AppError, BusinessError, NotFoundError } from '../../shared/errors.js';
+import { AppError, BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as backupModel from './backup.model.js';
 import * as auditService from '../audit/audit.service.js';
 
@@ -176,8 +176,13 @@ function safeName(name) {
   return name;
 }
 
+/** Слово, которое администратор вводит, чтобы подтвердить восстановление: случайным щелчком базу не заменить. */
+const RESTORE_WORD = 'ВОССТАНОВИТЬ';
+
 /** Восстанавливает базу из копии. Текущие данные заменяются данными из копии. */
-export async function restoreBackup(userId, name) {
+export async function restoreBackup(userId, name, confirm) {
+  if (confirm !== RESTORE_WORD)
+    throw new ValidationError({ confirm: `Для восстановления введите слово ${RESTORE_WORD}` });
   const file = path.join(dir(), safeName(name));
   if (!(await stat(file).catch(() => null))) throw new NotFoundError('Копия не найдена');
   const tmp = await privateTempFile();

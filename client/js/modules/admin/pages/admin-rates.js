@@ -13,7 +13,6 @@ export default async function page({ navigate }) {
     title: 'Курсы и тарифы',
     body: v.render({
       spreads: spreads.map((s) => {
-        const unit = s.rate === null ? null : s.rate / s.scale;
         return {
           currency: s.currency,
           flag: flagOf(s.currency),
@@ -25,8 +24,9 @@ export default async function page({ navigate }) {
           sellName: `${s.currency}_sell`,
           sell: decimalComma(s.sell_percent),
           sellLabel: `Спред продажи ${s.currency}`,
-          buyRate: unit === null ? '–' : decimalComma((unit * s.scale * (1 - s.buy_percent / 100)).toFixed(4)),
-          sellRate: unit === null ? '–' : decimalComma((unit * s.scale * (1 + s.sell_percent / 100)).toFixed(4))
+          // курсы покупки и продажи считает сервер, те же видит клиент в блоке курсов
+          buyRate: s.buy_rate === null ? '–' : decimalComma(s.buy_rate.toFixed(4)),
+          sellRate: s.sell_rate === null ? '–' : decimalComma(s.sell_rate.toFixed(4))
         };
       }),
       groups: groups.map((g) => ({ name: g.name, items: g.items.map((it) => ({ ...it, inputId: `s-${it.key}` })) }))

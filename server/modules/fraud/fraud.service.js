@@ -6,10 +6,8 @@ import * as clientModel from '../clients/client.model.js';
 // и встречный импорт замкнул бы круг. Антифрод меняет у перевода только статус проверки.
 import * as transferModel from '../transfers/transfer.model.js';
 import * as interbankModel from '../transfers/interbank.model.js';
-import * as holdModel from '../ledger/hold.model.js';
 import * as fraudModel from './fraud.model.js';
 import * as auditService from '../audit/audit.service.js';
-import { notify } from '../notifications/notification.service.js';
 
 // Антифрод. Каждое сработавшее правило добавляет баллы риска, и по сумме баллов решаем:
 //   мало баллов              - пропускаем;
@@ -135,18 +133,23 @@ export const recordInterbankCase = (db, transfer, risk) =>
   );
 
 export const queue = () => fraudModel.listOpen();
-export const findCase = (id) => fraudModel.findCase(id);
+export async function findCase(id) {
+  const fraudCase = await fraudModel.findCase(id);
+  if (!fraudCase) throw new NotFoundError('Случай не найден');
+  return fraudCase;
+}
 
 /** Отчёт по операциям особого контроля. */
 export const specialControlReport = (limit) => fraudModel.listSpecialControl(limit);
 
 /**
  * Решение специалиста по задержанному переводу. Всё решение идёт одной транзакцией:
- * случай блокируется (параллельные «одобрить» и «отклонить» обрабатываются по очереди),
- * при одобрении холд снимается и перевод проводится вместе; если денег уже не хватает, ничего не меняется.
- * @param {(db:{query:Function}, userId:number, intentId:string) => Promise<any>} executeIn проведение перевода в транзакции
+ * случай блокируется (параллельные «одобрить» и «отклонить» обрабатываются по очереди).
+ * Что сделать с самим переводом, решает модуль переводов: он передаёт функцию resolve.
+ * Так антифрод не знает, как устроены переводы внутри банка и в другие банки.
+ * @param {(db:{query:Function}, fraudCase:object, decision:{approve:boolean, comment:string}) => Promise<void>} resolve
  */
-export async function review(officerId, caseId, { approve, comment }, executeIn) {
+export async function review(officerId, caseId, { approve, comment }, resolve) {
   const text = String(comment ?? '').trim();
   await withTransaction(async (db) => {
     const fraudCase = await fraudModel.lockCase(db, caseId);
@@ -154,26 +157,7 @@ export async function review(officerId, caseId, { approve, comment }, executeIn)
     if (fraudCase.status !== 'open') throw new BusinessError('Случай уже рассмотрен');
     if (!approve && !text) throw new ValidationError({ comment: 'Укажите причину отказа' });
 
-    if (fraudCase.interbank_id) {
-      await reviewInterbank(db, fraudCase, approve, text);
-    } else {
-      if (!(await transferModel.transitionFromReview(db, fraudCase.intent_id, approve ? 'new' : 'rejected')))
-        throw new BusinessError('Перевод уже обработан');
-      // холд закрывается до проведения, иначе он заблокирует собственный перевод: при одобрении он исполнен, при отказе снят
-      await holdModel.closeForIntent(db, fraudCase.intent_id, approve ? 'captured' : 'released');
-      if (approve) await executeIn(db, fraudCase.user_id, fraudCase.intent_id);
-      else
-        await notify(
-          fraudCase.user_id,
-          {
-            type: 'transfer',
-            title: 'Перевод отклонён',
-            body: `Банк не провёл перевод. Причина: ${text}. Деньги разблокированы.`,
-            link: '/accounts'
-          },
-          db
-        );
-    }
+    await resolve(db, fraudCase, { approve, comment: text });
     await fraudModel.closeCase(db, caseId, {
       status: approve ? 'approved' : 'rejected',
       officerId,
@@ -184,36 +168,4 @@ export async function review(officerId, caseId, { approve, comment }, executeIn)
       db
     );
   });
-}
-
-/** Решение по задержанному переводу в другой банк: одобрение ставит платёж в очередь клиринга, отказ снимает резерв. */
-async function reviewInterbank(db, fraudCase, approve, comment) {
-  const t = await interbankModel.lock(db, fraudCase.interbank_id);
-  if (!t || t.status !== 'review') throw new BusinessError('Перевод уже обработан');
-  if (approve) {
-    await interbankModel.setStatus(db, t.id, 'queued');
-    await notify(
-      t.user_id,
-      {
-        type: 'transfer',
-        title: 'Перевод в другой банк одобрен',
-        body: 'Проверка пройдена. Платёж отправится при закрытии операционного дня.',
-        link: '/transfers/interbank'
-      },
-      db
-    );
-  } else {
-    if (t.hold_id) await holdModel.close(db, t.hold_id, 'released');
-    await interbankModel.markRejected(db, t.id, comment);
-    await notify(
-      t.user_id,
-      {
-        type: 'transfer',
-        title: 'Перевод отклонён',
-        body: `Банк не провёл перевод. Причина: ${comment}. Деньги разблокированы.`,
-        link: '/transfers/interbank'
-      },
-      db
-    );
-  }
 }

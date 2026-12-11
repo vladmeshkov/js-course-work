@@ -10,6 +10,7 @@ import * as twoFactorModel from './two-factor.model.js';
 import * as auditService from '../audit/audit.service.js';
 import { verifyPassword } from './auth.service.js';
 import * as notificationService from '../notifications/notification.service.js';
+import { isClient } from '../../shared/roles.js';
 
 // Двухфакторная защита (TOTP, коды из приложения вроде Google Authenticator).
 // Включение: сервер выдаёт секрет и QR, пользователь вводит код из приложения - защита включается,
@@ -166,5 +167,5 @@ export async function disable(user, password, code) {
 
 /** Обязательна ли двухфакторная защита пользователю: для сотрудников, если это включено в настройках. */
 export async function isMandatoryFor(user) {
-  return user.role_code !== 'client' && (await settingsModel.getNumber('security.require_2fa_staff')) === 1;
+  return !isClient(user) && (await settingsModel.getNumber('security.require_2fa_staff')) === 1;
 }

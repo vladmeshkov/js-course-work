@@ -327,8 +327,3 @@ async function buildEntries(db, intent, from, to) {
   if (income) entries.push({ debit: from.id, credit: income.id, amount: intent.fee, currency: from.currency });
   return { entries, received };
 }
-
-/** Решение специалиста по мониторингу по задержанному переводу. */
-export function reviewHeldTransfer(officerId, caseId, decision) {
-  return fraudService.review(officerId, caseId, decision, executeIntentIn);
-}

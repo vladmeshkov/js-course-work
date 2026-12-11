@@ -1,3 +1,5 @@
+import { isClient } from '../../shared/roles.js';
+
 /** Пункты верхнего меню в зависимости от роли. */
 
 const GUEST = [
@@ -34,7 +36,7 @@ const STAFF_SECTIONS = [
 
 export function navFor(user) {
   if (!user) return GUEST;
-  if (user.role_code === 'client') return CLIENT;
+  if (isClient(user)) return CLIENT;
   const sections = STAFF_SECTIONS.filter((s) => user.permissions.includes(s.permission));
   return [{ label: 'Рабочее место', href: '/workplace' }, ...sections.map(({ label, href }) => ({ label, href }))];
 }

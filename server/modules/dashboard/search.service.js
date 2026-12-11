@@ -5,6 +5,7 @@ import * as cardService from '../cards/card.service.js';
 import { categoryIcons } from '../payments/catalog.content.js';
 import * as paymentService from '../payments/payment.service.js';
 import { CLIENT_ACTIONS, GUEST_ITEMS, STAFF_ICONS } from './search.content.js';
+import { isClient } from '../../shared/roles.js';
 
 /** Линейный значок категории платежей. */
 const payIcon = (name) => categoryIcons(name).line;
@@ -15,7 +16,7 @@ const payIcon = (name) => categoryIcons(name).line;
  */
 export async function buildIndex(user) {
   if (!user) return GUEST_ITEMS;
-  if (user.role_code !== 'client') {
+  if (!isClient(user)) {
     return navFor(user).map((i) => ({
       group: 'Разделы',
       cat: 'Действия',

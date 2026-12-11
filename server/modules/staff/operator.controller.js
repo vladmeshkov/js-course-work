@@ -1,5 +1,4 @@
 import { oneOf } from '../../shared/validate.js';
-import { ValidationError } from '../../shared/errors.js';
 import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cashService from './cash.service.js';
@@ -44,16 +43,13 @@ export async function kycDecide(req, res) {
     await kycService.verifyClient(id, req.user.id);
     return res.json({ status: 'ok', decision: 'approve', message: 'Клиент подтверждён, счёт в BYN открыт' });
   }
-  const comment = String(req.body.comment ?? '').trim();
-  if (!comment) throw new ValidationError({ comment: 'Укажите причину отказа' });
-  await kycService.rejectClient(id, req.user.id, comment);
+  await kycService.rejectClient(id, req.user.id, req.body.comment);
   res.json({ status: 'ok', decision: 'reject', message: 'Заявка отклонена' });
 }
 
 /** Кассовая операция: direction = in (взнос) или out (выдача), amount текстом («150,00»). */
 export async function cash(req, res) {
   const amount = parseAmount(req.body.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
   const { documentId, account } = await cashService.cashOperation(req.user.id, {
     iban: req.body.iban,
     amount,
@@ -91,7 +87,6 @@ export async function incomingForm(req, res) {
 /** Регистрация входящего платежа из другого банка. */
 export async function incoming(req, res) {
   const amount = parseAmount(req.body.amount);
-  if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 150,00' });
   const { id } = await interbankService.registerIncoming(req.user.id, {
     iban: req.body.iban,
     bankCode: req.body.bankCode,

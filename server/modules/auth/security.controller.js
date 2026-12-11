@@ -2,11 +2,12 @@ import { AppError } from '../../shared/errors.js';
 import * as mailService from '../notifications/mail.service.js';
 import * as authService from './auth.service.js';
 import * as twoFactorService from './two-factor.service.js';
+import { isClient } from '../../shared/roles.js';
 
 /** Страница «Безопасность»: состояние двухфакторной защиты и почты. */
 export async function show(req, res) {
   const locked = await twoFactorService.isMandatoryFor(req.user);
-  const email = req.user.role_code === 'client' ? await mailService.emailOf(req.user.id) : null;
+  const email = isClient(req.user) ? await mailService.emailOf(req.user.id) : null;
   res.json({
     locked,
     left: req.user.totp_enabled ? await twoFactorService.recoveryLeft(req.user.id) : 0,

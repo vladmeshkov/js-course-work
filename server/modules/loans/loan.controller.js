@@ -4,6 +4,7 @@ import * as accountService from '../accounts/account.service.js';
 import { deliverCode, demoCodeFor, clearDemoCode } from '../auth/otp.session.js';
 import * as loanService from './loan.service.js';
 import * as repaymentService from './loan-repayment.service.js';
+import { isClient } from '../../shared/roles.js';
 
 /**
  * Каталог кредитов: открыт гостю. У вошедшего клиента к каталогу добавляются его кредиты и заявки.
@@ -11,8 +12,7 @@ import * as repaymentService from './loan-repayment.service.js';
  */
 export async function index(req, res) {
   const products = await loanService.listProducts();
-  const mine =
-    req.user?.role_code === 'client' ? await loanService.listForClient(req.user.id) : { loans: [], applications: [] };
+  const mine = isClient(req.user) ? await loanService.listForClient(req.user.id) : { loans: [], applications: [] };
   res.json({ products, ...mine });
 }
 
@@ -27,15 +27,13 @@ export async function showNew(req, res) {
 /** Расчёт графика по введённым условиям для калькулятора. Открыт без входа. */
 export async function calc(req, res) {
   try {
-    const { rows } = await loanService.previewSchedule({
+    const { rows, total, overpay } = await loanService.previewSchedule({
       productId: Number(req.query.product),
       amount: parseAmount(req.query.amount),
       termMonths: Number(req.query.term),
       type: req.query.type
     });
-    const total = rows.reduce((t, r) => t + r.total, 0);
-    const principal = rows.reduce((t, r) => t + r.principal, 0);
-    res.json({ ok: true, rows, total, overpay: total - principal });
+    res.json({ ok: true, rows, total, overpay });
   } catch (error) {
     if (error instanceof AppError) return res.json({ ok: false, errors: error.fields ?? { common: error.message } });
     throw error;

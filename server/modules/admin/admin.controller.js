@@ -1,6 +1,5 @@
 import { oneOf } from '../../shared/validate.js';
 import { formatDate } from '../../shared/dates.js';
-import { ValidationError } from '../../shared/errors.js';
 import { XLSX_TYPE } from '../../shared/xlsx.js';
 import { sendDownload } from '../../shared/respond.js';
 import { isCurrency } from '../../shared/currencies.js';
@@ -128,9 +127,7 @@ export async function createBackup(req, res) {
 
 /** Восстановление требует слово ВОССТАНОВИТЬ в поле confirm. */
 export async function restoreBackup(req, res) {
-  if (req.body.confirm !== 'ВОССТАНОВИТЬ')
-    throw new ValidationError({ confirm: 'Для восстановления введите слово ВОССТАНОВИТЬ' });
-  await backupService.restoreBackup(req.user.id, req.body.name);
+  await backupService.restoreBackup(req.user.id, req.body.name, req.body.confirm);
   res.json({ status: 'ok', message: 'База данных восстановлена из копии. Все сеансы завершены, войдите заново' });
 }
 

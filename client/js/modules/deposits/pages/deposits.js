@@ -1,6 +1,7 @@
 import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
+import { isStaff } from '../../../lib/session.js';
 
 /** Значки продуктов по очереди: стеклянный купол, сейф, рост, монеты, монета на подставке, часы. */
 const ICONS = ['deposit', 'safe', 'coins-up', 'coins', 'coin-stand', 'hourglass'];
@@ -10,7 +11,7 @@ const STATUS_SUFFIX = { active: '', closed: ' (закрыт)', early_closed: ' (
 /** Каталог вкладов (открыт гостю) и вклады вошедшего клиента. */
 export default async function page({ session }) {
   // оформление доступно гостю (через вход) и клиенту, сотруднику каталог показывается только для справки
-  const staff = Boolean(session.user && session.user.roleCode !== 'client');
+  const staff = isStaff(session);
   const [{ products, mine }, v] = await Promise.all([api.get('/deposits'), view(import.meta.url, 'deposits.html')]);
   const byn = products.filter((p) => p.currency === 'BYN');
   const popular = byn.reduce((best, p) => (!best || p.rate_percent > best.rate_percent ? p : best), null)?.id;
