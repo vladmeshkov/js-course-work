@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { iconRef, opIconOf } from '../../../lib/icons.js';
 import { flagOf } from '../../../lib/flags.js';
-import { formatAmount, formatIban, dmy, percent } from '../../../lib/format.js';
+import { formatAmount, formatIban, dmy, percent, decimalComma } from '../../../lib/format.js';
 import { documentLabel } from '../../../lib/labels.js';
 
 const KIND_ICON = { current: 'wallet', savings: 'safe', deposit: 'coins', loan: 'percent' };
@@ -69,7 +69,7 @@ export default async function page() {
         flag: flagOf(r.currency, { round: true }),
         currency: r.currency,
         scaleText: r.scale > 1 ? `за ${r.scale}` : '',
-        rateText: `${String(r.rate).replace('.', ',')} BYN`
+        rateText: `${decimalComma(r.rate)} BYN`
       }))
     })
   };

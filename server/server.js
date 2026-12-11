@@ -36,6 +36,7 @@ const funded = await ensureFunded().catch((error) => {
   return [];
 });
 if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
+
 /** Сервер приложения: HTTPS, если в .env заданы TLS_CERT и TLS_KEY, иначе HTTP. */
 function createServer(app) {
   if (!config.https) return http.createServer(app);
@@ -83,13 +84,14 @@ if (config.https && config.tls.redirectPort) {
 }
 
 // остановка (Ctrl+C, служба Windows, SIGTERM): новые соединения не принимаются, текущие запросы
-// завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит через 10 секунд
+// завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит принудительно
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 let stopping = false;
 function shutdown(signal) {
   if (stopping) return;
   stopping = true;
   console.log(`Остановка сервера (${signal})`);
-  setTimeout(() => process.exit(1), 10_000).unref();
+  setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
   server.close(() =>
     pool
       .end()

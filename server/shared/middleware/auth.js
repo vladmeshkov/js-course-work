@@ -6,6 +6,8 @@ import * as settingsModel from '../../modules/settings/settings.model.js';
 /** Абсолютный срок сессии после входа и допустимый простой. */
 const SESSION_ABSOLUTE_MS = config.session.absoluteMs;
 const SESSION_IDLE_MS = config.session.idleMs;
+// отметка активности пишется не чаще раза в минуту, чтобы не сохранять сессию на каждый запрос
+const SEEN_UPDATE_MS = 60 * 1000;
 
 /**
  * Загружает пользователя сессии в req.user. Сессия завершается через 8 часов после входа
@@ -24,13 +26,12 @@ export async function loadUser(req, res, next) {
     delete s.loginAt;
     delete s.seenAt;
   }
-  // отметка активности пишется не чаще раза в минуту, чтобы не сохранять сессию на каждый запрос
-  if (s.userId && now - (s.seenAt ?? 0) > 60 * 1000) s.seenAt = now;
-  if (req.session.userId) {
-    const user = await userModel.findById(req.session.userId);
+  if (s.userId && now - (s.seenAt ?? 0) > SEEN_UPDATE_MS) s.seenAt = now;
+  if (s.userId) {
+    const user = await userModel.findById(s.userId);
     // после смены пароля версия сессий растёт: прежние сессии на других устройствах завершаются
     if (user && user.status === 'active' && (s.sessionVersion ?? 0) === user.session_version) req.user = user;
-    else delete req.session.userId;
+    else delete s.userId;
   }
   next();
 }

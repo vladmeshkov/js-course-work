@@ -4,6 +4,9 @@ import { dmy, dateTime, formatAmount } from '../../../lib/format.js';
 import { flagOf } from '../../../lib/flags.js';
 import { actionLabel } from '../../../lib/labels.js';
 
+/** С какой доли лимита валютной позиции строка подсвечивается как близкая к пределу. */
+const POSITION_WARN_PERCENT = 90;
+
 const money = (v) => ({ neg: v < 0, text: formatAmount(v) });
 
 /** Строки таблицы «Деньги банка»: корсчёт, касса и открытая валютная позиция с долей использованного лимита. */
@@ -17,7 +20,7 @@ const liquidityRows = (rows) =>
     position: r.position === null ? '' : `${r.position > 0 ? '+' : ''}${formatAmount(r.position)}`,
     side: r.position >= 0 ? 'куплено' : 'продано',
     hasLimit: r.positionUsed !== null,
-    hot: r.positionUsed >= 90,
+    hot: r.positionUsed >= POSITION_WARN_PERCENT,
     progress: Math.min(r.positionUsed, 100),
     used: `${r.positionUsed}%`
   }));

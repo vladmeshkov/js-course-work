@@ -15,24 +15,26 @@ const CLIENT = [
   { label: 'Кредиты', href: '/loans' }
 ];
 
-const STAFF = [{ label: 'Рабочее место', href: '/workplace' }];
+// разделы сотрудника: пункт виден, если у роли есть право
+const STAFF_SECTIONS = [
+  { permission: 'kyc.review', label: 'Анкеты', href: '/staff/kyc' },
+  { permission: 'cash.operate', label: 'Касса', href: '/staff/cash' },
+  { permission: 'cash.operate', label: 'Входящие', href: '/staff/incoming' },
+  { permission: 'account.freeze', label: 'Счета клиентов', href: '/staff/accounts' },
+  { permission: 'loan.review', label: 'Заявки на кредит', href: '/staff/loans' },
+  { permission: 'fraud.review', label: 'Антифрод', href: '/staff/fraud' },
+  { permission: 'reports.view', label: 'Отчёты', href: '/admin/reports' },
+  { permission: 'rates.manage', label: 'Курсы и тарифы', href: '/admin/rates' },
+  { permission: 'users.manage', label: 'Пользователи', href: '/admin/users' },
+  { permission: 'audit.view', label: 'Журнал', href: '/admin/audit' },
+  { permission: 'backup.manage', label: 'Резервные копии', href: '/admin/backups' },
+  { permission: 'eod.run', label: 'Клиринг', href: '/admin/clearing' },
+  { permission: 'eod.run', label: 'Опердень', href: '/admin/eod' }
+];
 
 export function navFor(user) {
   if (!user) return GUEST;
   if (user.role_code === 'client') return CLIENT;
-  const items = [...STAFF];
-  if (user.permissions.includes('kyc.review')) items.push({ label: 'Анкеты', href: '/staff/kyc' });
-  if (user.permissions.includes('cash.operate')) items.push({ label: 'Касса', href: '/staff/cash' });
-  if (user.permissions.includes('cash.operate')) items.push({ label: 'Входящие', href: '/staff/incoming' });
-  if (user.permissions.includes('account.freeze')) items.push({ label: 'Счета клиентов', href: '/staff/accounts' });
-  if (user.permissions.includes('loan.review')) items.push({ label: 'Заявки на кредит', href: '/staff/loans' });
-  if (user.permissions.includes('fraud.review')) items.push({ label: 'Антифрод', href: '/staff/fraud' });
-  if (user.permissions.includes('reports.view')) items.push({ label: 'Отчёты', href: '/admin/reports' });
-  if (user.permissions.includes('rates.manage')) items.push({ label: 'Курсы и тарифы', href: '/admin/rates' });
-  if (user.permissions.includes('users.manage')) items.push({ label: 'Пользователи', href: '/admin/users' });
-  if (user.permissions.includes('audit.view')) items.push({ label: 'Журнал', href: '/admin/audit' });
-  if (user.permissions.includes('backup.manage')) items.push({ label: 'Резервные копии', href: '/admin/backups' });
-  if (user.permissions.includes('eod.run')) items.push({ label: 'Клиринг', href: '/admin/clearing' });
-  if (user.permissions.includes('eod.run')) items.push({ label: 'Опердень', href: '/admin/eod' });
-  return items;
+  const sections = STAFF_SECTIONS.filter((s) => user.permissions.includes(s.permission));
+  return [{ label: 'Рабочее место', href: '/workplace' }, ...sections.map(({ label, href }) => ({ label, href }))];
 }

@@ -23,11 +23,7 @@ export async function login(req, res) {
   const user = await authService.login(req.body.login, req.body.password, req.ip);
   if (user.totp_enabled) {
     // пароль верный, нужен второй фактор: пользователь пока не авторизован
-    req.session.pending2fa = {
-      userId: user.id,
-      attempts: 0,
-      at: Date.now()
-    };
+    req.session.pending2fa = { userId: user.id, attempts: 0, at: Date.now() };
     return res.json({ status: '2fa' });
   }
   await completeLogin(req, res, user);
@@ -36,6 +32,7 @@ export async function login(req, res) {
 const PENDING_MINUTES = 5;
 const MAX_2FA_ATTEMPTS = 5;
 
+/** Незавершённый вход, ждущий кода 2FA; через PENDING_MINUTES он забывается. */
 function pending(req) {
   const p = req.session.pending2fa;
   if (!p || Date.now() - p.at > PENDING_MINUTES * 60 * 1000) {
@@ -48,15 +45,16 @@ function pending(req) {
 export async function verify2fa(req, res) {
   const p = pending(req);
   if (!p) throw new AppError('Время подтверждения истекло. Войдите заново', 401, 'login_expired');
-  const locked = await authService.findActiveUser(p.userId);
-  if (!locked) {
+  // пока вводили код, учётную запись могли заблокировать за неудачные попытки
+  const user = await authService.findActiveUser(p.userId);
+  if (!user) {
     delete req.session.pending2fa;
     throw new AppError('Слишком много неудачных попыток входа. Повторите позже', 429, 'login_expired');
   }
   if (await twoFactorService.verifyLogin(p.userId, req.body.code)) {
     delete req.session.pending2fa;
-    await auditService.log({ userId: locked.id, action: 'auth.2fa', ip: req.ip });
-    return completeLogin(req, res, locked);
+    await auditService.log({ userId: user.id, action: 'auth.2fa', ip: req.ip });
+    return completeLogin(req, res, user);
   }
   p.attempts += 1;
   await auditService.log({ userId: p.userId, action: 'auth.2fa', result: 'failure', ip: req.ip });

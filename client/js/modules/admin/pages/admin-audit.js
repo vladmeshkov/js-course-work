@@ -2,7 +2,8 @@ import { api, query, ApiError } from '../../../lib/api.js';
 import { showAlert } from '../../../lib/ui.js';
 import { view } from '../../../lib/view.js';
 import { loadPager } from '../../../lib/pager.js';
-import { stamp, replaceUrl } from '../admin-ui.js';
+import { dateTime } from '../../../lib/format.js';
+import { replaceUrl } from '../admin-ui.js';
 import { actionLabel, actionChoices, entityLabel } from '../../../lib/labels.js';
 
 const PERIODS = [
@@ -24,7 +25,7 @@ const tableData = (pager, { rows, ...paging }) => ({
   rows: rows.map((r) => ({
     id: r.id,
     rowId: `a${r.id}`,
-    at: stamp(r.at, 19),
+    at: dateTime(r.at, { seconds: true }),
     login: r.login || '–',
     action: r.action,
     actionName: actionLabel(r.action),

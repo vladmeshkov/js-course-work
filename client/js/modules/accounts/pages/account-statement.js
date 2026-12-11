@@ -22,6 +22,9 @@ function presets(today) {
   ];
 }
 
+/** Часть адреса с видом операций: поступления или списания. */
+const kindParam = (kind) => (kind ? `&kind=${kind}` : '');
+
 /** Операций на странице выписки (итоги и файлы PDF и Excel - за весь период). */
 const PAGE_SIZE = 50;
 
@@ -101,7 +104,7 @@ export default async function page({ params, query, navigate }) {
       presets: presets(statement.today).map(([title, from, to]) => ({
         title,
         current: from === statement.from && to === statement.to ? 'page' : 'false',
-        href: `${base}?from=${from}&to=${to}${kind ? '&kind=' + kind : ''}`
+        href: `${base}?from=${from}&to=${to}${kindParam(kind)}`
       })),
       kinds: [
         ['', 'Все'],
@@ -110,7 +113,7 @@ export default async function page({ params, query, navigate }) {
       ].map(([code, title]) => ({
         title,
         current: kind === code ? 'page' : 'false',
-        href: `${base}?${period}${code ? '&kind=' + code : ''}`
+        href: `${base}?${period}${kindParam(code)}`
       })),
       inFrom,
       inTo,
@@ -145,7 +148,7 @@ export default async function page({ params, query, navigate }) {
         event.preventDefault();
         const f = event.currentTarget;
         navigate(
-          `${base}?from=${encodeURIComponent(f.from.value)}&to=${encodeURIComponent(f.to.value)}${kind ? '&kind=' + kind : ''}`
+          `${base}?from=${encodeURIComponent(f.from.value)}&to=${encodeURIComponent(f.to.value)}${kindParam(kind)}`
         );
       });
     }

@@ -34,10 +34,13 @@ export async function kycShow(req, res) {
 /** Решение по анкете: decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий). */
 export async function kycDecide(req, res) {
   const id = Number(req.params.id);
-  if (
-    oneOf(req.body.decision, ['approve', 'reject'], 'decision', 'Выберите решение: подтвердить или отклонить') ===
-    'approve'
-  ) {
+  const decision = oneOf(
+    req.body.decision,
+    ['approve', 'reject'],
+    'decision',
+    'Выберите решение: подтвердить или отклонить'
+  );
+  if (decision === 'approve') {
     await kycService.verifyClient(id, req.user.id);
     return res.json({ status: 'ok', decision: 'approve', message: 'Клиент подтверждён, счёт в BYN открыт' });
   }

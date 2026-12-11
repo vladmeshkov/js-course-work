@@ -1,7 +1,19 @@
-import { addDays, parsePeriod } from '../../shared/dates.js';
+import { addDays, daysBetween, parsePeriod } from '../../shared/dates.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import * as reportModel from './report.model.js';
 import { BALANCE_NAMES } from '../accounts/account.service.js';
+
+/** Ведомость строится не больше чем за два года. */
+const MAX_TRIAL_DAYS = 731;
+/** Окно для счётчика операций в показателях. */
+const OPERATIONS_WINDOW_DAYS = 30;
+/** Корзины просрочки по дням (dpd); верхняя граница последней - просто большое число. */
+const OVERDUE_BUCKETS = [
+  ['1-30 дней', 1, 30],
+  ['31-60 дней', 31, 60],
+  ['61-90 дней', 61, 90],
+  ['Более 90 дней', 91, 100000]
+];
 
 /**
  * Оборотно-сальдовая ведомость за период по балансовым счетам в одной валюте.
@@ -11,7 +23,7 @@ import { BALANCE_NAMES } from '../accounts/account.service.js';
 export async function trialBalance({ from, to, currency = 'BYN' } = {}) {
   ({ from, to } = parsePeriod(
     { from, to },
-    { to: await bankDate(), from: (to) => `${to.slice(0, 8)}01`, maxDays: 731 }
+    { to: await bankDate(), from: (to) => `${to.slice(0, 8)}01`, maxDays: MAX_TRIAL_DAYS }
   ));
   const lines = (await reportModel.turnoversByBalanceCode({ from, to, currency })).map((r) => ({
     ...r,
@@ -37,20 +49,12 @@ export async function trialBalance({ from, to, currency = 'BYN' } = {}) {
   };
 }
 
-/** Показатели кредитного портфеля, вкладов, оборотов и доходов. */
-export async function portfolio() {
-  const today = await bankDate();
-  const loans = await reportModel.activeLoansTotal();
-  const buckets = [
-    ['1-30 дней', 1, 30],
-    ['31-60 дней', 31, 60],
-    ['61-90 дней', 61, 90],
-    ['Более 90 дней', 91, 100000]
-  ].map(([name, min, max]) => ({ name, min, max, count: 0, principal: 0 }));
-  const dayMs = 86400000;
+/** Просроченные кредиты по корзинам дней просрочки (от самого раннего просроченного платежа). */
+async function overdueByBuckets(today) {
+  const buckets = OVERDUE_BUCKETS.map(([name, min, max]) => ({ name, min, max, count: 0, principal: 0 }));
   let overduePrincipal = 0;
   for (const o of await reportModel.overdueLoans()) {
-    const dpd = Math.round((Date.parse(today) - Date.parse(o.firstDue)) / dayMs);
+    const dpd = daysBetween(o.firstDue, today);
     overduePrincipal += o.principal;
     const b = buckets.find((x) => dpd >= x.min && dpd <= x.max);
     if (b) {
@@ -58,7 +62,15 @@ export async function portfolio() {
       b.principal += o.principal;
     }
   }
-  const since = addDays(today, -30);
+  return { buckets, overduePrincipal };
+}
+
+/** Показатели кредитного портфеля, вкладов, оборотов и доходов. */
+export async function portfolio() {
+  const today = await bankDate();
+  const loans = await reportModel.activeLoansTotal();
+  const { buckets, overduePrincipal } = await overdueByBuckets(today);
+  const since = addDays(today, -OPERATIONS_WINDOW_DAYS);
   return {
     today,
     loans: {

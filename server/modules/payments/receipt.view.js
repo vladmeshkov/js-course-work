@@ -1,9 +1,7 @@
-import { formatAmount } from '../../shared/money.js';
+import { money } from '../../shared/money.js';
 import { formatIban } from '../../shared/iban.js';
 import { formatDate } from '../../shared/dates.js';
 import { createDocument, fact, footer } from '../../shared/pdf.js';
-
-const money = (minor, currency) => `${formatAmount(minor)} ${currency}`;
 
 /** Квитанция об оплате услуги (данные от paymentService.getReceipt). */
 export function receiptPdf(r) {

@@ -63,7 +63,7 @@ export async function insertPayment(db, p) {
 }
 
 /** Платежи клиента, новые первыми: страница limit записей с offset и общее число. */
-export async function recent(clientId, { limit = 10, offset = 0 } = {}) {
+export async function recent(clientId, { limit, offset }) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name FROM payments pay JOIN payment_providers pr ON pr.id = pay.provider_id
      WHERE pay.client_id = ? ORDER BY pay.id DESC LIMIT ? OFFSET ?`,

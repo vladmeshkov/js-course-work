@@ -39,9 +39,7 @@ export async function findSecrets(id) {
   return rows[0];
 }
 
-/**
- * @param {{query: Function}} db
- */
+/** @param {{query: Function}} db */
 export async function create(db, { login, passwordHash, roleCode }) {
   const { insertId } = await db.query(
     `INSERT INTO users (login, password_hash, role_id)
@@ -81,8 +79,11 @@ export async function setNotifyEmail(id, value) {
   await query('UPDATE users SET notify_email = ? WHERE id = ?', [value, id]);
 }
 
+// список пользователей у администратора не постраничный: показываются первые USERS_LIMIT
+const USERS_LIMIT = 300;
+
 /** Пользователи для администратора: поиск по логину или фамилии клиента, фильтр по роли. */
-export async function search({ q = '', role = '' } = {}, limit = 300) {
+export async function search({ q = '', role = '' } = {}) {
   const params = [];
   const where = [];
   if (q) {
@@ -93,7 +94,7 @@ export async function search({ q = '', role = '' } = {}, limit = 300) {
     params.push(role);
     where.push('r.code = ?');
   }
-  params.push(limit);
+  params.push(USERS_LIMIT);
   const { rows } = await query(
     `SELECT u.id, u.login, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name,
             IF(u.locked_until > UTC_TIMESTAMP(3), u.locked_until, NULL) AS locked_until,

@@ -24,7 +24,7 @@ export default async function page({ session }) {
       ],
       mine: mine.map((d) => ({
         href: `/deposits/${d.id}`,
-        title: `«${d.product_name}»${STATUS_SUFFIX[d.status] ?? ' (закрыт досрочно)'}`,
+        title: `«${d.product_name}»${STATUS_SUFFIX[d.status]}`,
         sub: `до ${dmy(d.maturity_date)}, ${percent(d.rate_percent)}%`,
         amount: formatAmount(d.status === 'active' ? d.balance : d.amount),
         currency: d.currency

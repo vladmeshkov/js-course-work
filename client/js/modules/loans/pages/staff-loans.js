@@ -4,6 +4,10 @@ import { avatarOf } from '../../../lib/avatar.js';
 import { formatAmount, percent, waiting, dateTime } from '../../../lib/format.js';
 import { riskOf, ageText } from '../staff-ui.js';
 
+// Нагрузка в очереди: красная выше 35 %, полоса заполнена при пределе банка 40 %.
+const DTI_HIGH = 35;
+const DTI_BAR_FULL = 40;
+
 const DECIDED = {
   approved: ['одобрена', 'tag--good'],
   signed: ['договор подписан', 'tag--good'],
@@ -21,8 +25,8 @@ function rowData(a, decided) {
     amount: formatAmount(a.amount),
     terms: `${a.term_months} мес., ${percent(a.rate_percent)}%`,
     risk: riskOf(a),
-    dtiHigh: a.dti_percent > 35,
-    dtiBar: Math.min(100, Math.round(a.dti_percent * 2.5)),
+    dtiHigh: a.dti_percent > DTI_HIGH,
+    dtiBar: Math.min(100, Math.round((a.dti_percent / DTI_BAR_FULL) * 100)),
     dtiText: `нагрузка ${percent(a.dti_percent)}%`,
     decided,
     tagCls: `tag ${stTone}`,

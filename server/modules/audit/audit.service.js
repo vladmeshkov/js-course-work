@@ -11,10 +11,6 @@ export function log(event, db) {
   return auditModel.insert(db, event);
 }
 
-export function latest(limit) {
-  return auditModel.latest(limit);
-}
-
 export function recentForUser(userId, actions, limit) {
   return auditModel.recentForUser(userId, actions, limit);
 }

@@ -17,15 +17,6 @@ export async function insert(db, e) {
   );
 }
 
-export async function latest(limit = 100) {
-  const { rows } = await query(
-    `SELECT a.id, a.at, a.action, a.entity, a.entity_id, a.result, a.ip, u.login
-     FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT ?`,
-    [limit]
-  );
-  return rows;
-}
-
 /** Журнал аудита с фильтрами: логин, начало кода действия, результат, последние days дней. Страница: limit записей с offset. */
 export async function search({ login = '', action = '', result = '', days = 0 } = {}, { limit = 50, offset = 0 } = {}) {
   const params = [];

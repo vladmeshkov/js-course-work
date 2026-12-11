@@ -138,7 +138,7 @@ export const queue = () => fraudModel.listOpen();
 export const findCase = (id) => fraudModel.findCase(id);
 
 /** Отчёт по операциям особого контроля. */
-export const specialControlReport = (limit = 200) => fraudModel.listSpecialControl(limit);
+export const specialControlReport = (limit) => fraudModel.listSpecialControl(limit);
 
 /**
  * Решение специалиста по задержанному переводу. Всё решение идёт одной транзакцией:

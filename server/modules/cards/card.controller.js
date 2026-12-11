@@ -3,6 +3,9 @@ import { parseAmount } from '../../shared/money.js';
 import * as accountService from '../accounts/account.service.js';
 import * as cardService from './card.service.js';
 
+// флажок формы приходит как 'on', из JSON - как true
+const isChecked = (value) => value === 'on' || value === true;
+
 /** Карты клиента и названия платёжных систем. Если карта одна или больше, клиент открывает первую. */
 export async function index(req, res) {
   res.json({ cards: await cardService.listForClient(req.user.id), systems: cardService.SYSTEMS });
@@ -48,7 +51,7 @@ export async function limits(req, res) {
     perOp: parseAmount(b.perOp),
     daily: parseAmount(b.daily),
     monthly: parseAmount(b.monthly),
-    online: b.online === 'on' || b.online === true
+    online: isChecked(b.online)
   };
   await cardService.updateLimits(req.user.id, Number(req.params.id), parsed);
   res.json({ status: 'ok', message: 'Лимиты сохранены' });
@@ -58,7 +61,7 @@ export async function purchase(req, res) {
   const amount = parseAmount(req.body.amount);
   await cardService.purchase(req.user.id, Number(req.params.id), {
     amount,
-    online: req.body.online === 'on' || req.body.online === true,
+    online: isChecked(req.body.online),
     place: req.body.place
   });
   res.json({ status: 'ok', message: 'Операция выполнена' });

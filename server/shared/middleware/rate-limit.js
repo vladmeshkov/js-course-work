@@ -8,13 +8,13 @@ import { AppError } from '../errors.js';
  * @param {number} windowMs окно, мс
  * @param {number} limit запросов в окне
  * @param {string} message текст для пользователя
- * @param {{ skip?: () => boolean }} [options]
  */
-export function limiter(windowMs, limit, message, { skip = () => config.isTest } = {}) {
+export function limiter(windowMs, limit, message) {
   return rateLimit({
     windowMs,
     limit,
-    skip,
+    // в автотестах все запросы идут с одного адреса, лимит им не нужен
+    skip: () => config.isTest,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res, next) => next(new AppError(message, 429, 'rate_limited'))

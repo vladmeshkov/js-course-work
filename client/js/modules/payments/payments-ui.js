@@ -1,4 +1,5 @@
 // Общие помощники страниц платежей.
+import { percent } from '../../lib/format.js';
 
 /** «1 услуга», «2 услуги», «5 услуг»: слово после числа. */
 export function servicesWord(count) {
@@ -10,5 +11,5 @@ export function servicesWord(count) {
 
 /** Строка про комиссию поставщика: «, комиссия 1,5%». */
 export function feeNote(feePercent) {
-  return Number(feePercent) > 0 ? `, комиссия ${String(Number(feePercent)).replace('.', ',')}%` : '';
+  return Number(feePercent) > 0 ? `, комиссия ${percent(feePercent)}%` : '';
 }

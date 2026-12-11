@@ -3,9 +3,12 @@ import { NotFoundError } from '../../shared/errors.js';
 import * as fraudService from './fraud.service.js';
 import * as transferService from '../transfers/transfer.service.js';
 
+/** Сколько последних операций особого контроля показывать под очередью. */
+const SPECIAL_SHOWN = 30;
+
 /** Очередь задержанных переводов и операции особого контроля. */
 export async function queue(req, res) {
-  res.json({ cases: await fraudService.queue(), special: await fraudService.specialControlReport(30) });
+  res.json({ cases: await fraudService.queue(), special: await fraudService.specialControlReport(SPECIAL_SHOWN) });
 }
 
 export async function show(req, res) {

@@ -1,7 +1,7 @@
+import { dateTime } from '../../../lib/format.js';
 import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
-import { stamp } from '../admin-ui.js';
 
 export default async function page({ navigate, refreshSession }) {
   const [{ backups }, v] = await Promise.all([api.get('/admin/backups'), view(import.meta.url, 'admin-backups.html')]);
@@ -10,7 +10,7 @@ export default async function page({ navigate, refreshSession }) {
     body: v.render({
       backups: backups.map((b) => ({
         name: b.name,
-        info: `${stamp(b.createdAt)}, ${Math.max(1, Math.round(b.size / 1024))} КБ`
+        info: `${dateTime(b.createdAt)}, ${Math.max(1, Math.round(b.size / 1024))} КБ`
       }))
     }),
     mount(root) {

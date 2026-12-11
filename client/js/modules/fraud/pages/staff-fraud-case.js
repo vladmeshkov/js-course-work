@@ -9,8 +9,8 @@ export default async function page({ params, navigate }) {
     api.get(`/staff/fraud/${params.id}`),
     view(import.meta.url, 'staff-fraud-case.html')
   ]);
-  const verdict =
-    c.status === 'approved' ? (c.interbank ? 'перевод принят в клиринг' : 'перевод проведён') : 'перевод отклонён';
+  let verdict = 'перевод отклонён';
+  if (c.status === 'approved') verdict = c.interbank ? 'перевод принят в клиринг' : 'перевод проведён';
   return {
     title: `Случай № ${c.id}`,
     body: v.render({

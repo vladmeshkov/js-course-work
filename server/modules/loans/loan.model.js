@@ -77,7 +77,6 @@ export async function listDecided(limit = 30) {
   return rows;
 }
 
-/** Кредитная история клиента в банке: заявки по статусам, действующие кредиты, долг и просроченные платежи. */
 /** Ежемесячные платежи клиента по действующим кредитам банка: ближайший неоплаченный платёж каждого кредита. */
 export async function monthlyPaymentsInBank(clientId) {
   const { rows } = await query(
@@ -90,6 +89,7 @@ export async function monthlyPaymentsInBank(clientId) {
   return Number(rows[0].total);
 }
 
+/** Кредитная история клиента в банке: заявки по статусам, действующие кредиты, долг и просроченные платежи. */
 export async function clientCreditHistory(clientId, exceptApplicationId) {
   const apps = await query(
     'SELECT status, COUNT(*) AS n FROM loan_applications WHERE client_id = ? AND id <> ? GROUP BY status',

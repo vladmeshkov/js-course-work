@@ -4,6 +4,7 @@ import { query } from '../../db/pool.js';
 
 /** Последние операции по счетам клиента (без служебных переносов при открытии вклада и выдаче кредита). */
 export async function recentOperations(accountIds, limit = 6) {
+  // пустой список дал бы "IN ()" - ошибку синтаксиса MySQL, счёта с id 0 не бывает
   const ids = accountIds.length ? accountIds : [0];
   const { rows } = await query(
     `SELECT p.id, p.currency, p.bank_date, d.type, d.description,

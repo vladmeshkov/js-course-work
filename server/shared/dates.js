@@ -1,6 +1,8 @@
 /** Работа с датами вида «ГГГГ-ММ-ДД» без часовых поясов. */
 import { ValidationError } from './errors.js';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function parse(date) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d));
@@ -20,7 +22,7 @@ export function daysInYear(year) {
 
 /** Число дней между датами (to минус from). */
 export function daysBetween(from, to) {
-  return Math.round((parse(to) - parse(from)) / 86400000);
+  return Math.round((parse(to) - parse(from)) / DAY_MS);
 }
 
 export function addDays(date, days) {

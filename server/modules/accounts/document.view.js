@@ -1,4 +1,4 @@
-import { formatAmount } from '../../shared/money.js';
+import { formatAmount, money } from '../../shared/money.js';
 import { formatIban } from '../../shared/iban.js';
 import { formatDate } from '../../shared/dates.js';
 import { createDocument, fact, table, footer } from '../../shared/pdf.js';
@@ -10,7 +10,6 @@ import { buildXlsx } from '../../shared/xlsx.js';
  */
 
 const fullName = (c) => [c.last_name, c.first_name, c.patronymic].filter(Boolean).join(' ');
-const money = (minor, currency) => `${formatAmount(minor)} ${currency}`;
 
 /**
  * Выписка в Excel: поступления и списания отдельными столбцами, остаток после каждой операции.

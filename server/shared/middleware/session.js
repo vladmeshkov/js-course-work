@@ -3,6 +3,11 @@ import { config } from '../../config/index.js';
 import { pool } from '../../db/pool.js';
 
 const MAX_AGE_MS = config.session.absoluteMs;
+// как часто удалять из таблицы истёкшие сессии
+const PRUNE_SECONDS = 15 * 60;
+
+/** Срок хранения записи: из cookie сессии, а если его нет - максимальный срок от текущего момента. */
+const expiresOf = (data) => (data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + MAX_AGE_MS));
 
 /** Хранилище сессий express-session в таблице sessions базы данных. */
 class MysqlStore extends session.Store {
@@ -17,18 +22,19 @@ class MysqlStore extends session.Store {
   get(sid, callback) {
     pool
       .query('SELECT sess FROM sessions WHERE sid = ? AND expires_at > UTC_TIMESTAMP(3)', [sid])
-      .then(({ rows }) =>
-        callback(null, rows[0] ? (typeof rows[0].sess === 'string' ? JSON.parse(rows[0].sess) : rows[0].sess) : null)
-      )
+      .then(({ rows }) => {
+        const sess = rows[0]?.sess;
+        // mysql2 отдаёт столбец JSON объектом, а текстовый - строкой
+        callback(null, typeof sess === 'string' ? JSON.parse(sess) : (sess ?? null));
+      })
       .catch(callback);
   }
 
   set(sid, data, callback) {
-    const expires = data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + MAX_AGE_MS);
     pool
       .query(
         'INSERT INTO sessions (sid, sess, expires_at) VALUES (?, ?, ?) AS new ON DUPLICATE KEY UPDATE sess = new.sess, expires_at = new.expires_at',
-        [sid, JSON.stringify(data), expires]
+        [sid, JSON.stringify(data), expiresOf(data)]
       )
       .then(() => callback?.())
       .catch((e) => callback?.(e));
@@ -42,9 +48,8 @@ class MysqlStore extends session.Store {
   }
 
   touch(sid, data, callback) {
-    const expires = data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + MAX_AGE_MS);
     pool
-      .query('UPDATE sessions SET expires_at = ? WHERE sid = ?', [expires, sid])
+      .query('UPDATE sessions SET expires_at = ? WHERE sid = ?', [expiresOf(data), sid])
       .then(() => callback?.())
       .catch((e) => callback?.(e));
   }
@@ -56,7 +61,7 @@ class MysqlStore extends session.Store {
 
 export function sessionMiddleware() {
   return session({
-    store: new MysqlStore(config.isTest ? 0 : 60 * 15),
+    store: new MysqlStore(config.isTest ? 0 : PRUNE_SECONDS),
     name: 'sid',
     secret: config.sessionSecret,
     resave: false,

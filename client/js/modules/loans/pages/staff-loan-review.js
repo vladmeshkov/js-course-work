@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
 import { iconRef } from '../../../lib/icons.js';
-import { formatAmount, dmy, percent, waiting, dateTime } from '../../../lib/format.js';
+import { formatAmount, dmy, percent, waiting, dateTime, decimalComma } from '../../../lib/format.js';
 import { riskOf, ageText } from '../staff-ui.js';
 
 const SCHEDULE = { annuity: 'аннуитетный', differentiated: 'дифференцированный' };
@@ -50,7 +50,7 @@ function sideOf(points) {
   return 'zero';
 }
 
-const signed = (points) => `${points > 0 ? '+' : ''}${String(points).replace('.', ',')}`;
+const signed = (points) => `${points > 0 ? '+' : ''}${decimalComma(points)}`;
 
 /** Вклад каждого признака в риск: полоска влево - снижает, вправо - повышает. Длина - относительно самого сильного. */
 function factorRows(notes) {
@@ -153,7 +153,7 @@ export default async function page({ params, navigate }) {
       meter: regression ? meterData(a, limits) : null,
       factors: regression
         ? factorRows(notes)
-        : notes.map((n) => ({ factor: n.factor, text: n.text, pts: String(n.points).replace('.', ',') })),
+        : notes.map((n) => ({ factor: n.factor, text: n.text, pts: decimalComma(n.points) })),
       dti: dtiData(dti, limits.maxDti),
       income: `${formatAmount(a.income)} BYN`,
       obligations: `${formatAmount(a.obligations)} BYN`,

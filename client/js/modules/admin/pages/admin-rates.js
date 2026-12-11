@@ -2,8 +2,7 @@ import { api, ApiError } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { flagOf } from '../../../lib/flags.js';
-
-const comma = (value) => String(value).replace('.', ',');
+import { decimalComma } from '../../../lib/format.js';
 
 export default async function page({ navigate }) {
   const [{ spreads, groups }, v] = await Promise.all([
@@ -19,15 +18,15 @@ export default async function page({ navigate }) {
           currency: s.currency,
           flag: flagOf(s.currency),
           scaleText: s.scale > 1 ? `за ${s.scale}` : '',
-          rate: s.rate === null ? '–' : comma(s.rate),
+          rate: s.rate === null ? '–' : decimalComma(s.rate),
           buyName: `${s.currency}_buy`,
-          buy: comma(s.buy_percent),
+          buy: decimalComma(s.buy_percent),
           buyLabel: `Спред покупки ${s.currency}`,
           sellName: `${s.currency}_sell`,
-          sell: comma(s.sell_percent),
+          sell: decimalComma(s.sell_percent),
           sellLabel: `Спред продажи ${s.currency}`,
-          buyRate: unit === null ? '–' : comma((unit * s.scale * (1 - s.buy_percent / 100)).toFixed(4)),
-          sellRate: unit === null ? '–' : comma((unit * s.scale * (1 + s.sell_percent / 100)).toFixed(4))
+          buyRate: unit === null ? '–' : decimalComma((unit * s.scale * (1 - s.buy_percent / 100)).toFixed(4)),
+          sellRate: unit === null ? '–' : decimalComma((unit * s.scale * (1 + s.sell_percent / 100)).toFixed(4))
         };
       }),
       groups: groups.map((g) => ({ name: g.name, items: g.items.map((it) => ({ ...it, inputId: `s-${it.key}` })) }))

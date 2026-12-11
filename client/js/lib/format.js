@@ -64,15 +64,22 @@ export function dateOf(value) {
   return dateTime(value).slice(0, 10);
 }
 
-/** Процент с запятой: 12.5 -> «12,5». */
-export function percent(value) {
-  return String(Number(value)).replace('.', ',');
+/** Число с запятой вместо точки, как принято в русском тексте: 2.5 -> «2,5». */
+export function decimalComma(value) {
+  return String(value).replace('.', ',');
 }
+
+/** Процент с запятой и без лишних нулей: «12.50» -> «12,5». */
+export function percent(value) {
+  return decimalComma(Number(value));
+}
+
+const MINUTES_PER_DAY = 24 * 60;
 
 /** Сколько ждёт заявка в очереди: «15 мин», «3 ч», «2 дн.». */
 export function waiting(value) {
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
   if (minutes < 60) return `${minutes} мин`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} ч`;
-  return `${Math.floor(minutes / 1440)} дн.`;
+  if (minutes < MINUTES_PER_DAY) return `${Math.floor(minutes / 60)} ч`;
+  return `${Math.floor(minutes / MINUTES_PER_DAY)} дн.`;
 }

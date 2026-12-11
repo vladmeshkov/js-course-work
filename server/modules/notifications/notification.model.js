@@ -36,11 +36,3 @@ export async function markRangeRead(userId, fromId, toId) {
     [userId, fromId, toId]
   );
 }
-
-/** Отмечает прочитанными все уведомления пользователя или одно (id). */
-export async function markRead(userId, id = null) {
-  await query(
-    'UPDATE notifications SET read_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND (? IS NULL OR id = ?) AND read_at IS NULL',
-    [userId, id, id]
-  );
-}

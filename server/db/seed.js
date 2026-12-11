@@ -1,28 +1,28 @@
+/*
+ * Наполняет базу для разработки: внутренние счета банка, сотрудники, демо-клиенты, курсы и модель скоринга.
+ * Повторный запуск безопасен: уже созданные записи пропускаются.
+ */
 import { pool, withTransaction } from './pool.js';
 import { config } from '../config/index.js';
 import { migrate } from './migrate.js';
-import { hashPassword } from '../modules/auth/auth.service.js';
+import { hashPassword, register } from '../modules/auth/auth.service.js';
 import { ensureInternalAccount } from '../modules/accounts/account.service.js';
 import { ensureFunded } from '../modules/ledger/liquidity.service.js';
 import * as userModel from '../modules/auth/user.model.js';
-import { register } from '../modules/auth/auth.service.js';
 import { verifyClient } from '../modules/clients/kyc.service.js';
 import { post } from '../modules/ledger/ledger.service.js';
+import { refreshRates } from '../modules/rates/rates.service.js';
+import { ensureModel } from '../modules/loans/scoring.service.js';
+import { CURRENCIES } from '../shared/currencies.js';
 
-/**
- * Создаёт внутренние счета банка и служебных пользователей для разработки.
- * Повторный запуск безопасен.
- */
+const DEMO_PASSWORD = 'Taler2026';
+
 const staff = [
   { login: 'admin', roleCode: 'admin' },
   { login: 'operator', roleCode: 'operator' },
   { login: 'credit', roleCode: 'credit_officer' },
   { login: 'monitor', roleCode: 'monitoring' }
 ];
-
-import { refreshRates } from '../modules/rates/rates.service.js';
-import { ensureModel } from '../modules/loans/scoring.service.js';
-import { CURRENCIES } from '../shared/currencies.js';
 
 // демонстрационные пользователи с общим паролем недопустимы на рабочем сервере
 if (config.isProd) {
@@ -39,7 +39,7 @@ await withTransaction(async (db) => {
       await ensureInternalAccount(db, purpose, currency);
     }
   }
-  const passwordHash = await hashPassword('Taler2026');
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
   for (const s of staff) {
     if (!(await userModel.findByLogin(s.login))) {
       await userModel.create(db, { login: s.login, passwordHash, roleCode: s.roleCode });
@@ -79,8 +79,8 @@ for (const d of demo) {
   if (await userModel.findByLogin(d.login)) continue;
   const { clientId } = await register({
     login: d.login,
-    password: 'Taler2026',
-    passwordRepeat: 'Taler2026',
+    password: DEMO_PASSWORD,
+    passwordRepeat: DEMO_PASSWORD,
     lastName: d.lastName,
     firstName: d.firstName,
     patronymic: d.patronymic,

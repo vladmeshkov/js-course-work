@@ -60,7 +60,7 @@ export async function closeCase(db, id, { status, officerId, comment }) {
 }
 
 /** Операции особого контроля, последние сначала. */
-export async function listSpecialControl(limit = 200) {
+export async function listSpecialControl(limit) {
   const { rows } = await query(
     `SELECT f.id, f.created_at, f.amount_byn, f.score, f.status, u.login
      FROM fraud_cases f JOIN users u ON u.id = f.user_id WHERE f.special_control ORDER BY f.id DESC LIMIT ?`,

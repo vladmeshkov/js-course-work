@@ -66,10 +66,14 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellStyles count="1"><cellStyle name="Обычный" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+// номер дня 01.01.1970 в системе дат Excel 1900
+const EXCEL_UNIX_EPOCH = 25569;
+
 /** Дата 'ГГГГ-ММ-ДД' -> порядковый номер дня Excel (система 1900). */
 function excelDate(value) {
   const ms = Date.parse(`${String(value).slice(0, 10)}T00:00:00Z`);
-  return Number.isNaN(ms) ? null : ms / 86400000 + 25569;
+  return Number.isNaN(ms) ? null : ms / DAY_MS + EXCEL_UNIX_EPOCH;
 }
 
 function cell(ref, value, type, style) {
@@ -85,15 +89,8 @@ function cell(ref, value, type, style) {
 
 const STYLE_OF = { money: ST.money, int: ST.int, date: ST.date, text: ST.text };
 
-/**
- * Собирает книгу Excel с одним листом.
- * @param {{title:string, subtitle?:string, sheet?:string, columns:Column[], rows:Array<Array<unknown>>, total?:Array<unknown>|null}} p
- *   суммы (type 'money') в копейках, даты 'ГГГГ-ММ-ДД'
- * @returns {Buffer}
- */
-export function buildXlsx({ title, subtitle = '', sheet = 'Отчёт', columns, rows, total = null }) {
-  const last = colName(columns.length - 1);
-  const headRow = subtitle ? 4 : 3;
+/** Строки листа: заголовок, подзаголовок, шапка, данные и «Итого». */
+function sheetRows({ title, subtitle, columns, rows, total, headRow }) {
   const lines = [];
   lines.push(`<row r="1" ht="22" customHeight="1">${cell('A1', title, 'text', ST.title)}</row>`);
   if (subtitle) lines.push(`<row r="2">${cell('A2', subtitle, 'text', ST.subtitle)}</row>`);
@@ -118,22 +115,42 @@ export function buildXlsx({ title, subtitle = '', sheet = 'Отчёт', columns,
         .join('')}</row>`
     );
   }
+  return { xml: lines.join(''), lastData, lastRow: r };
+}
+
+/** XML листа: ширины столбцов, закреплённая шапка, автофильтр и печать по ширине страницы. */
+function worksheetXml({ title, columns, hasRows, headRow, last, body }) {
   const cols = columns
     .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 16}" customWidth="1"/>`)
     .join('');
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-<dimension ref="A1:${last}${r}"/>
+<dimension ref="A1:${last}${body.lastRow}"/>
 <sheetViews><sheetView workbookViewId="0" zoomScale="110" zoomScaleNormal="110"><pane ySplit="${headRow}" topLeftCell="A${headRow + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${headRow + 1}" sqref="A${headRow + 1}"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>
 <cols>${cols}</cols>
-<sheetData>${lines.join('')}</sheetData>
-${rows.length ? `<autoFilter ref="A${headRow}:${last}${lastData}"/>` : ''}
+<sheetData>${body.xml}</sheetData>
+${hasRows ? `<autoFilter ref="A${headRow}:${last}${body.lastData}"/>` : ''}
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
 <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 <headerFooter><oddFooter>&amp;L${esc(title)}&amp;RСтраница &amp;P из &amp;N</oddFooter></headerFooter>
 </worksheet>`;
+}
+
+/**
+ * Собирает книгу Excel с одним листом.
+ * @param {{title:string, subtitle?:string, sheet?:string, columns:Column[], rows:Array<Array<unknown>>, total?:Array<unknown>|null}} p
+ *   суммы (type 'money') в копейках, даты 'ГГГГ-ММ-ДД'
+ * @returns {Buffer}
+ */
+export function buildXlsx({ title, subtitle = '', sheet = 'Отчёт', columns, rows, total = null }) {
+  const last = colName(columns.length - 1);
+  const headRow = subtitle ? 4 : 3;
+  const hasRows = rows.length > 0;
+  const body = sheetRows({ title, subtitle, columns, rows, total, headRow });
+  const { lastData } = body;
+  const sheetXml = worksheetXml({ title, columns, hasRows, headRow, last, body });
   const sheetName = esc(sheet.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const parts = {
@@ -144,7 +161,7 @@ ${rows.length ? `<autoFilter ref="A${headRow}:${last}${lastData}"/>` : ''}
     'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(title)}</dc:title><dc:creator>ТалерБанк</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created></cp:coreProperties>`,
     'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets>${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${sheetName}'!$A$${headRow}:$${last}$${lastData}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sheetName}'!$${headRow}:$${headRow}</definedName></definedNames>` : ''}</workbook>`,
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets>${hasRows ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${sheetName}'!$A$${headRow}:$${last}$${lastData}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sheetName}'!$${headRow}:$${headRow}</definedName></definedNames>` : ''}</workbook>`,
     'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': STYLES,
@@ -154,6 +171,14 @@ ${rows.length ? `<autoFilter ref="A${headRow}:${last}${lastData}"/>` : ''}
 }
 
 // ---------- ZIP (метод deflate, без шифрования) ----------
+
+const LOCAL_HEADER_SIG = 0x04034b50;
+const CENTRAL_HEADER_SIG = 0x02014b50;
+const END_OF_DIR_SIG = 0x06054b50;
+const ZIP_VERSION = 20; // 2.0: минимальная версия с deflate
+const UTF8_NAMES = 0x0800;
+const DEFLATE = 8;
+const DOS_TIME_1980 = 0x00210000; // время и дата файла: 01.01.1980 00:00
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -178,23 +203,23 @@ function zip(files) {
     const nameBuf = Buffer.from(name, 'utf8');
     const crc = crc32(data);
     const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt16LE(20, 4);
-    head.writeUInt16LE(0x0800, 6); // имена в UTF-8
-    head.writeUInt16LE(8, 8); // deflate
-    head.writeUInt32LE(0x00210000, 10); // время и дата: 01.01.1980
+    head.writeUInt32LE(LOCAL_HEADER_SIG, 0);
+    head.writeUInt16LE(ZIP_VERSION, 4);
+    head.writeUInt16LE(UTF8_NAMES, 6);
+    head.writeUInt16LE(DEFLATE, 8);
+    head.writeUInt32LE(DOS_TIME_1980, 10);
     head.writeUInt32LE(crc, 14);
     head.writeUInt32LE(packed.length, 18);
     head.writeUInt32LE(data.length, 22);
     head.writeUInt16LE(nameBuf.length, 26);
     local.push(head, nameBuf, packed);
     const dir = Buffer.alloc(46);
-    dir.writeUInt32LE(0x02014b50, 0);
-    dir.writeUInt16LE(20, 4);
-    dir.writeUInt16LE(20, 6);
-    dir.writeUInt16LE(0x0800, 8);
-    dir.writeUInt16LE(8, 10);
-    dir.writeUInt32LE(0x00210000, 12);
+    dir.writeUInt32LE(CENTRAL_HEADER_SIG, 0);
+    dir.writeUInt16LE(ZIP_VERSION, 4);
+    dir.writeUInt16LE(ZIP_VERSION, 6);
+    dir.writeUInt16LE(UTF8_NAMES, 8);
+    dir.writeUInt16LE(DEFLATE, 10);
+    dir.writeUInt32LE(DOS_TIME_1980, 12);
     dir.writeUInt32LE(crc, 16);
     dir.writeUInt32LE(packed.length, 20);
     dir.writeUInt32LE(data.length, 24);
@@ -205,7 +230,7 @@ function zip(files) {
   }
   const dirBuf = Buffer.concat(central);
   const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt32LE(END_OF_DIR_SIG, 0);
   end.writeUInt16LE(Object.keys(files).length, 8);
   end.writeUInt16LE(Object.keys(files).length, 10);
   end.writeUInt32LE(dirBuf.length, 12);

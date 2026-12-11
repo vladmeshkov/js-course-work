@@ -1,13 +1,13 @@
+import { dateTime } from '../../../lib/format.js';
 import { api, query } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
-import { stamp } from '../admin-ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
 
 /** Состояние учётной записи. Временная блокировка после неудачных входов снимается сама, поэтому показываем срок. */
 function stateText(u) {
   if (u.status !== 'active') return 'Заблокирован';
-  if (u.locked_until) return `Вход закрыт до ${stamp(u.locked_until)}`;
+  if (u.locked_until) return `Вход закрыт до ${dateTime(u.locked_until)}`;
   return 'Активен';
 }
 
@@ -19,7 +19,7 @@ function userRow(u, me, staffRoles) {
     role_name: u.role_name,
     avatar: avatarOf({ login: u.login, lastName: u.last_name, firstName: u.first_name }),
     name: u.last_name ? u.last_name + ' ' + u.first_name : u.login,
-    info: `${u.login}, ${u.last_login_at ? 'вход ' + stamp(u.last_login_at) : 'не входил'}`,
+    info: `${u.login}, ${u.last_login_at ? 'вход ' + dateTime(u.last_login_at) : 'не входил'}`,
     isMe: u.id === me,
     roleMenu: u.role_code !== 'client' && u.id !== me,
     roleItems: staffRoles.map((r) => ({

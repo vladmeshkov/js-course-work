@@ -9,6 +9,10 @@ import * as accountModel from '../accounts/account.model.js';
  * Если настроена почта (SMTP_HOST), уведомление ставится в очередь писем mailService.enqueue в той же транзакции.
  */
 
+// размеры столбцов title и body таблицы notifications
+const TITLE_MAX = 200;
+const BODY_MAX = 1000;
+
 /**
  * @param {number | null} userId получатель (null: ничего не делаем)
  * @param {{type:string, title:string, body?:string, link?:string}} n
@@ -17,8 +21,8 @@ import * as accountModel from '../accounts/account.model.js';
 export async function notify(userId, { type, title, body = '', link = null }, db = { query }) {
   if (!userId) return;
   // текст уведомления может содержать ввод сотрудника (причина отказа и т. п.): обрезается под размер столбцов
-  const t = String(title).slice(0, 200);
-  const b = String(body ?? '').slice(0, 1000);
+  const t = String(title).slice(0, TITLE_MAX);
+  const b = String(body ?? '').slice(0, BODY_MAX);
   await notificationModel.insert(db, { userId, type, title: t, body: b, link });
   await mailService.enqueue(userId, { title: t, body: b }, db);
 }
@@ -42,4 +46,3 @@ export async function page(userId, before = null) {
   if (items.length) await notificationModel.markRangeRead(userId, items.at(-1).id, items[0].id);
   return { items, next: rows.length > PAGE_SIZE ? items.at(-1).id : null };
 }
-export const markRead = (userId, id) => notificationModel.markRead(userId, id);

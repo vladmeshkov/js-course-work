@@ -85,11 +85,12 @@ export async function show(req, res) {
   res.json(await loanService.getLoan(req.user.id, Number(req.params.id)));
 }
 
-/** Полное досрочное погашение: возвращает расчёт (долг, проценты, пеня, итог). */
+/** Очередной платёж: ближайший платёж графика оплачивается сегодня, возвращает сумму и дату следующего. */
 export async function payNext(req, res) {
   res.json(await repaymentService.payNext(req.user.id, Number(req.params.id)));
 }
 
+/** Полное досрочное погашение: возвращает расчёт (долг, проценты, пеня, итог). */
 export async function repayFull(req, res) {
   res.json(await repaymentService.repayFull(req.user.id, Number(req.params.id)));
 }

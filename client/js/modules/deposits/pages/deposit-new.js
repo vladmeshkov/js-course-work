@@ -2,7 +2,7 @@ import { view } from '../../../lib/view.js';
 import { accountOptions } from '../../../lib/account-ui.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
-import { formatAmount, percent } from '../../../lib/format.js';
+import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
 /** Открытие вклада: выбор вклада, счёт списания, сумма с ползунком и живой расчёт дохода (формула одна, на сервере). */
 export default async function page({ query, navigate }) {
@@ -85,7 +85,7 @@ export default async function page({ query, navigate }) {
         range.value = toNumber(input.value) || range.min;
       };
       range.addEventListener('input', () => {
-        input.value = `${String(range.value).replace('.', ',')},00`;
+        input.value = `${decimalComma(range.value)},00`;
         clearTimeout(timer);
         timer = setTimeout(update, 120);
       });

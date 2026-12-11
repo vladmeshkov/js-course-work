@@ -64,9 +64,7 @@ function safeParam(value) {
 export const pool = {
   ...wrap(rawPool),
   /** Закрывает все соединения. */
-  end: () => rawPool.end(),
-  /** Соединение для служебных задач (миграции, резервное копирование). */
-  getConnection: () => rawPool.getConnection()
+  end: () => rawPool.end()
 };
 
 /**
@@ -82,7 +80,7 @@ export function query(text, params) {
  * Выполняет функцию в одной транзакции. При исключении транзакция откатывается.
  * Каждая денежная операция должна выполняться через эту функцию.
  * @template T
- * @param {(db: { query: (sql: string, params?: any[]) => Promise<{ rows: any[], rowCount: number, insertId: number }> }) => Promise<T>} work
+ * @param {(db: Db) => Promise<T>} work
  * @returns {Promise<T>}
  */
 export async function withTransaction(work) {

@@ -6,8 +6,13 @@ import * as settingsModel from '../settings/settings.model.js';
 
 /*
  * Регрессионный скоринг заявок. Активная модель хранится в таблице scoring_models. Если модели нет
- * (база только что создана), заявки оценивает балльная карта из lib/scoring.js.
+ * (база только что создана), заявки оценивает балльная карта из scoring-card.js.
  */
+
+// 80 % выборки идёт на обучение, остальное - на проверку
+const TRAIN_SHARE = 0.8;
+// порог PD для метрики точности: дефолтов в выборке около 10 %, при пороге 0,5 модель почти всех считала бы надёжными
+const ACCURACY_PD_THRESHOLD = 0.15;
 
 export const activeModel = (db) => scoringModel.findActive(db);
 
@@ -17,9 +22,9 @@ export const activeModel = (db) => scoringModel.findActive(db);
  */
 export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   const { x, y } = syntheticHistory(samples, seed);
-  const cut = Math.floor(samples * 0.8);
+  const cut = Math.floor(samples * TRAIN_SHARE);
   const model = train(x.slice(0, cut), y.slice(0, cut));
-  const metrics = evaluate(model, x.slice(cut), y.slice(cut), 0.15);
+  const metrics = evaluate(model, x.slice(cut), y.slice(cut), ACCURACY_PD_THRESHOLD);
   // смена активной модели атомарна: заявки не увидят момента, когда активной модели нет
   const version = await withTransaction(async (db) => {
     const next = (await scoringModel.lastVersion(db)) + 1;
@@ -46,6 +51,27 @@ export function yearsWord(n) {
   return 'лет';
 }
 
+const FEATURE_TEXT = {
+  age: (v) => `${Math.round(v)} ${yearsWord(Math.round(v))}`,
+  incomeLog: (v) => `${Math.round(Math.exp(v))} BYN в месяц`,
+  dti: (v) => `${pct(v)} %`,
+  experienceYears: (v) => `${pct(v)} ${yearsWord(v)}`,
+  dependents: (v) => `${Math.round(v)}`,
+  loanToIncome: (v) => `${pct(v * 100)} % годового дохода`
+};
+
+/**
+ * Пояснения по признакам для специалиста. Вклад признака в PD - разница между вероятностью с реальным значением
+ * и со средним значением этого признака (в процентных пунктах).
+ */
+function featureNotes(coefficients, features, pd) {
+  return FEATURES.map((f, j) => {
+    const atMean = features.map((v, k) => (k === j ? coefficients.mean[j] : v));
+    const delta = (pd - predict(coefficients, atMean).pd) * 100;
+    return { factor: f.label, points: Math.round(delta * 10) / 10, text: FEATURE_TEXT[f.key](features[j]) };
+  });
+}
+
 /**
  * Оценка заявки моделью. Решение: нагрузка выше предела: отказ; PD не выше порога автоодобрения и сумма до лимита: одобрение;
  * PD не выше порога ручного рассмотрения: ручное рассмотрение; иначе отказ.
@@ -65,26 +91,9 @@ export async function assess(model, application, limits) {
       factor: 'Вероятность дефолта',
       points: Math.round(pdPercent * 10) / 10,
       text: `${pct(pdPercent)} % (порог одобрения ${pdApprove} %, рассмотрения ${pdManual} %), модель версии ${model.version}`
-    }
+    },
+    ...featureNotes(model.coefficients, features, pd)
   ];
-  const shown = (key, v) =>
-    ({
-      age: `${Math.round(v)} ${yearsWord(Math.round(v))}`,
-      incomeLog: `${Math.round(Math.exp(v))} BYN в месяц`,
-      dti: `${pct(v)} %`,
-      experienceYears: `${pct(v)} ${yearsWord(v)}`,
-      dependents: `${Math.round(v)}`,
-      loanToIncome: `${pct(v * 100)} % годового дохода`
-    })[key];
-  FEATURES.forEach((f, j) => {
-    // вклад признака в PD: разница между вероятностью с реальным значением и со средним значением признака
-    const without = predict(
-      model.coefficients,
-      features.map((v, k) => (k === j ? model.coefficients.mean[j] : v))
-    ).pd;
-    const delta = (pd - without) * 100;
-    notes.push({ factor: f.label, points: Math.round(delta * 10) / 10, text: shown(f.key, features[j]) });
-  });
 
   let decision;
   if (application.dti > limits.maxDti) decision = 'reject';

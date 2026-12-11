@@ -12,6 +12,8 @@ import { config } from './config/index.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'client');
+// браузер запоминает, что сайт работает только по HTTPS, на полгода
+const HSTS_MAX_AGE_S = 180 * 24 * 60 * 60;
 
 /**
  * Создаёт приложение Express. Сервер запускается отдельно в server.js.
@@ -38,8 +40,8 @@ export function createApp() {
           upgradeInsecureRequests: config.https ? [] : null
         }
       },
-      // браузер запоминает, что сайт работает только по HTTPS (полгода); по HTTP заголовок не нужен
-      strictTransportSecurity: config.https ? { maxAge: 15552000 } : false
+      // по HTTP заголовок не нужен
+      strictTransportSecurity: config.https ? { maxAge: HSTS_MAX_AGE_S } : false
     })
   );
   app.use(express.static(publicDir, { index: false }));

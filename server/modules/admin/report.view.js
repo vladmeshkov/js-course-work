@@ -19,7 +19,8 @@ export function trialCsv(report) {
     n(report.total.credit),
     n(report.total.closing)
   ]);
-  return '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  // метка BOM: без неё Excel открывает UTF-8 как однобайтовую кодировку
+  return '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
 }
 
 /**

@@ -45,8 +45,8 @@ export function hotp(secret, counter, digits = 6) {
 
 export const stepOf = (timeMs) => Math.floor(timeMs / 1000 / STEP_SECONDS);
 
-export function totp(secret, timeMs = Date.now(), digits = 6) {
-  return hotp(secret, stepOf(timeMs), digits);
+export function totp(secret, timeMs = Date.now()) {
+  return hotp(secret, stepOf(timeMs));
 }
 
 /**

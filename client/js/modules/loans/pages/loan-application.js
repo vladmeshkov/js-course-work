@@ -1,7 +1,7 @@
 import { view } from '../../../lib/view.js';
 import { api } from '../../../lib/api.js';
 import { bindForm, flash, showAlert } from '../../../lib/ui.js';
-import { formatAmount, percent } from '../../../lib/format.js';
+import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
 const ALERT_TYPE = { rejected: 'error', manual_review: 'info' };
 
@@ -36,7 +36,7 @@ export default async function page({ params, navigate }) {
       terms: `Условия на одной странице: сумма ${formatAmount(a.amount)} BYN, ставка ${percent(a.rate_percent)}% годовых, срок ${a.term_months} мес., первый платёж ${formatAmount(a.first_payment)} BYN. Платежи списываются со счёта зачисления в дату платежа. Договор подписывается кодом из письма.`,
       demoCode,
       noDemo: !demoCode,
-      notes: a.scoring_notes.map((n) => ({ ...n, points: String(n.points).replace('.', ',') }))
+      notes: a.scoring_notes.map((n) => ({ ...n, points: decimalComma(n.points) }))
     }),
     mount(root) {
       const form = root.querySelector('#sign-form');
