@@ -36,7 +36,6 @@
   --radius-pill: 999px;
   --container: 1280px;
   --page-bg: #f0f0f6;
-  --util-bar-bg: transparent;
   /* «стекло» - полупрозрачные карточки поверх фона */
   --glass: rgba(255, 255, 255, 0.66);
   --glass-strong: rgba(255, 255, 255, 0.86);
@@ -88,7 +87,6 @@
 html.dark {
   color-scheme: dark;
   --page-bg: #111216;
-  --util-bar-bg: transparent;
   --glass: rgba(24, 25, 30, 0.66);
   --glass-strong: rgba(30, 31, 37, 0.9);
   --glass-border: rgba(255, 255, 255, 0.08);
@@ -339,7 +337,6 @@ textarea {
   left: 8px;
 }
 .util-bar {
-  background: var(--util-bar-bg);
   font-size: 13px;
 }
 .util-bar__in {
@@ -666,7 +663,6 @@ html.dark .top-bar__actions .btn--ghost {
   border: 1.5px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--field-bg);
-  font-family: inherit;
   font-size: 18px;
   color: var(--text);
   transition:
@@ -1972,7 +1968,6 @@ html.dark .btn--ghost.btn--bad:hover {
     padding: 22px;
   }
   .prod-tile__img {
-    grid-row: 1 / 3;
     width: 84px;
     height: 84px;
   }
@@ -2250,7 +2245,6 @@ dl.talon__rows {
 }
 .paper--table {
   padding: 8px 28px 24px;
-  border-radius: 8px;
 }
 .table--ledger th {
   color: var(--text-subtle);
@@ -2789,7 +2783,6 @@ html.dark .ls__msg > .alert::before {
 }
 .ls__input input {
   width: 100%;
-  box-sizing: border-box;
   height: 46px;
   padding: 0 14px 0 44px;
   border-radius: 12px;
@@ -4207,7 +4200,6 @@ a.account:hover .account__title {
   border: 1.5px solid var(--border);
   border-radius: var(--radius-s);
   background: var(--surface);
-  font-family: inherit;
   font-size: 15px;
   color: var(--text);
 }
@@ -4592,12 +4584,10 @@ a.account:hover .account__title {
 .xfer__box input,
 .xfer__box select {
   width: 100%;
-  box-sizing: border-box;
   margin-top: 4px;
   border: none;
   outline: none;
   background: transparent;
-  font-family: inherit;
   font-size: 19px;
   color: var(--text);
   padding: 0;
@@ -4808,7 +4798,6 @@ a.account:hover .account__title {
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
   background: var(--surface);
-  font-family: inherit;
   font-size: 18px;
   color: var(--text);
 }
@@ -5746,7 +5735,6 @@ a.account:hover .account__title {
   }
   .user-confirm {
     margin-left: 0;
-    flex-wrap: wrap;
   }
 }
 
