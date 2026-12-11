@@ -10,6 +10,7 @@ import { config } from '../../config/index.js';
 import { AppError, BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as backupModel from './backup.model.js';
 import * as auditService from '../audit/audit.service.js';
+import { isLocalDb } from '../../db/security.js';
 
 const run = promisify(execFile);
 
@@ -59,6 +60,8 @@ function tool(name) {
 function connection() {
   const url = new URL(config.databaseUrl);
   const args = ['--host', url.hostname, '--port', url.port || '3306', '--user', decodeURIComponent(url.username)];
+  // то же, что authOptions для сервера: после перезапуска MySQL утилитам нужен его открытый ключ
+  if (isLocalDb(config.databaseUrl)) args.push('--get-server-public-key');
   return {
     args,
     database: url.pathname.slice(1),
@@ -89,7 +92,10 @@ function runSqlFile(args, env, file) {
       if (code === 0) resolve();
       else reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`));
     });
-    fs.createReadStream(file).pipe(child.stdin);
+    // Если mysql завершился с ошибкой, не дочитав файл, запись в его вход даёт EPIPE.
+    // Её не пробрасываем: причину из stderr сообщит обработчик close.
+    child.stdin.on('error', () => {});
+    fs.createReadStream(file).on('error', reject).pipe(child.stdin);
   });
 }
 
