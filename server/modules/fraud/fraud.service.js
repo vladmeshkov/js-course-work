@@ -46,6 +46,7 @@ async function assess(ctx, history, db) {
   );
   const s = (key) => cfg[key];
   const reasons = [];
+  // каждое сработавшее правило добавляет баллы и причину
   const add = (rule, points, text) => reasons.push({ rule, points, text });
 
   if (ctx.amountByn >= s('fraud.large_amount')) add('large_amount', RISK_POINTS.large_amount, 'Крупная сумма перевода');

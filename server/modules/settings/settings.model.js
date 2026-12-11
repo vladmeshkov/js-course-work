@@ -22,6 +22,7 @@ export async function getNumbers(keys, db = { query }) {
   return values;
 }
 
+/** Меняет настройку банка (лимит, комиссию, порог). */
 export async function set(key, value, db = { query }) {
   await db.query('UPDATE settings SET value = ?, updated_at = UTC_TIMESTAMP(3) WHERE `key` = ?', [String(value), key]);
 }

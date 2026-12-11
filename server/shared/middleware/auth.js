@@ -55,10 +55,12 @@ export async function enforceStaff2fa(req, res, next) {
   );
 }
 
+/** Обязательна ли 2FA для сотрудников (настройка банка). */
 async function staff2faRequired() {
   return (await settingsModel.getNumber('security.require_2fa_staff')) === 1;
 }
 
+/** Пускает только вошедших. */
 export function requireAuth(req, res, next) {
   if (!req.user) throw new AppError('Войдите в кабинет', 401, 'unauthorized');
   next();

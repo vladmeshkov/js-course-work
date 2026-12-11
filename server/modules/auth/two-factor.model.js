@@ -10,6 +10,7 @@ export async function enable(db, userId, secretEnc, step) {
   ]);
 }
 
+/** Выключает 2FA и стирает секрет. */
 export async function disable(db, userId) {
   await db.query('UPDATE users SET totp_enabled = false, totp_secret_enc = NULL, totp_last_step = NULL WHERE id = ?', [
     userId
@@ -44,6 +45,7 @@ export async function useRecoveryCode(userId, hash) {
   return rowCount === 1;
 }
 
+/** Сколько резервных кодов ещё не использовано. */
 export async function recoveryLeft(userId) {
   const { rows } = await query('SELECT count(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL', [
     userId

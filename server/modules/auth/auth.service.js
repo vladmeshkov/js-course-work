@@ -50,6 +50,7 @@ function readForm(form) {
   };
 }
 
+/** Проверка анкеты регистрации, ошибки собираются по всем полям сразу. */
 function checkForm(values) {
   const errors = check(values, {
     lastName: [rules.required, rules.personName, rules.maxLength(100)],
@@ -150,6 +151,7 @@ export async function login(loginName, password, ip) {
   return user;
 }
 
+/** Хэш пароля bcrypt. */
 export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }

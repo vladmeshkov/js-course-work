@@ -30,6 +30,7 @@ function child(scope, item) {
   return inner;
 }
 
+/** Разбирает «имя атрибута поле; ...» из data-attr в пары. */
 function pairs(spec) {
   return spec
     .split(';')
@@ -48,6 +49,7 @@ export function markup(text) {
   return t.content;
 }
 
+/** Любое значение -> список узлов. Строки вставляются как текст, а не как HTML. */
 function nodesOf(value) {
   if (value == null || value === false) return [];
   if (Array.isArray(value)) return value.flatMap(nodesOf);

@@ -14,6 +14,7 @@ let loader = null;
 let loaderTimer = 0;
 let pending = 0;
 
+/** Целое число с пробелами между разрядами. */
 function format(n) {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }

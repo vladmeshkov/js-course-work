@@ -76,6 +76,7 @@ export default async function page({ params, query, navigate }) {
   const inFrom = failed && query.from ? query.from : statement.from;
   const inTo = failed && query.to ? query.to : statement.to;
   const shownOps = statement.operations.filter((o) => !kind || (kind === 'in' ? o.amount > 0 : o.amount < 0));
+  // одна страница операций, сгруппированных по дням
   const opsPart = (page) => {
     const { rows, ...paging } = slicePage(shownOps, page, PAGE_SIZE);
     return {

@@ -28,6 +28,7 @@ export async function showForm(req, res) {
   });
 }
 
+/** Новый перевод в другой банк. Дальше нужно подтвердить кодом. */
 export async function create(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
@@ -56,6 +57,7 @@ export async function showConfirm(req, res) {
   });
 }
 
+/** Подтверждение кодом. Перевод встаёт в очередь клиринга. */
 export async function confirm(req, res) {
   const id = idOf(req);
   await interbankService.confirm(req.user.id, id, req.body.code);
@@ -66,6 +68,7 @@ export async function confirm(req, res) {
   });
 }
 
+/** Отмена до отправки, холд снимается. */
 export async function cancel(req, res) {
   const id = idOf(req);
   await interbankService.cancel(req.user.id, id);

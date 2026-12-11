@@ -19,6 +19,7 @@ async function completeLogin(req, res, user) {
   res.json({ status: 'ok', home });
 }
 
+/** Вход по логину и паролю. Если включена 2FA, сессия ждёт код. */
 export async function login(req, res) {
   const user = await authService.login(req.body.login, req.body.password, req.ip);
   if (user.totp_enabled) {
@@ -43,6 +44,7 @@ function pending(req) {
   return p;
 }
 
+/** Второй шаг входа - код из приложения или резервный код. */
 export async function verify2fa(req, res) {
   const p = pending(req);
   if (!p) throw new AppError('Время подтверждения истекло. Войдите заново', 401, 'login_expired');
@@ -73,6 +75,7 @@ export function pending2fa(req, res) {
   res.json({ pending: Boolean(pending(req)) });
 }
 
+/** Выход. Сессия удаляется из базы, cookie стирается. */
 export async function logout(req, res) {
   const userId = req.session.userId;
   // выход без входа (истёкшая сессия, повторное нажатие) в журнал не пишется
@@ -82,6 +85,7 @@ export async function logout(req, res) {
   res.json({ status: 'ok' });
 }
 
+/** Регистрация клиента. Анкета уходит на проверку. */
 export async function register(req, res) {
   await authService.register(req.body, req.ip);
   res.status(201).json({

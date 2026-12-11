@@ -51,6 +51,7 @@ function tween(el, to) {
   // Если прошлая анимация ещё идёт, останавливаем её, иначе две анимации спорили бы за одно число.
   cancelAnimationFrame(Number(el.dataset.frame));
   let start = null;
+  // плавно докручиваем число до нового значения
   const step = (ts) => {
     if (start === null) start = ts;
     const t = Math.min((ts - start) / 450, 1);
@@ -74,6 +75,7 @@ export function mountConverter(root) {
   let timer;
   let seq = 0;
 
+  // флаг рядом со списком меняется вместе с выбранной валютой
   const syncFlag = (select, id) => {
     const f = flagOf(select.options[select.selectedIndex].dataset.code, { round: true });
     const img = root.querySelector(`[data-flag="${id}"] img`);
@@ -99,6 +101,7 @@ export function mountConverter(root) {
     result.dataset.value = '0';
   };
 
+  // Запрашивает расчёт у сервера при каждом изменении суммы или валют.
   async function update() {
     // seq - номер запроса. Если пользователь успел изменить сумму, ответ на старый запрос не показываем.
     const mine = ++seq;

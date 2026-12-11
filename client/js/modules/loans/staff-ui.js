@@ -8,6 +8,7 @@ import { percent } from '../../lib/format.js';
  * @returns {{level:'low'|'mid'|'high', cls:string, label:string, value:string}}
  */
 export function riskOf(a, limits) {
+  // если модель посчитала PD, уровень риска берём по нему
   const risk = (level, value) => ({ level, cls: `risk risk--${level}`, label: LABELS[level], value });
   if (a.pd_percent !== null && a.pd_percent !== undefined) {
     const pd = Number(a.pd_percent);

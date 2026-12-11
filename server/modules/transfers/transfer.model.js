@@ -7,6 +7,7 @@ import { query } from '../../db/pool.js';
 /** Сколько минут перевод ждёт подтверждения кодом. */
 export const INTENT_TTL_MINUTES = 10;
 
+/** Заявка на перевод. id - UUID, его не подобрать перебором. */
 export async function insertIntent(db, t) {
   const id = randomUUID();
   await db.query(
@@ -22,6 +23,7 @@ export async function findIntent(id, userId, db = { query }) {
   return rows[0];
 }
 
+/** Блокирует заявку, чтобы не подтвердить её дважды. */
 export async function lockIntent(db, id, userId) {
   const { rows } = await db.query('SELECT * FROM transfer_intents WHERE id = ? AND user_id = ? FOR UPDATE', [
     id,
@@ -30,6 +32,7 @@ export async function lockIntent(db, id, userId) {
   return rows[0];
 }
 
+/** Заявка проведена, запоминаем документ и банковскую дату. */
 export async function markConfirmed(db, id, documentId) {
   await db.query(
     `UPDATE transfer_intents SET status = 'confirmed', document_id = ?, bank_date = (SELECT bank_date FROM bank_state) WHERE id = ?`,

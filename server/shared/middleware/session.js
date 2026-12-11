@@ -60,6 +60,7 @@ class MysqlStore extends session.Store {
   }
 }
 
+/** Сессии хранятся в MySQL, в cookie лежит только идентификатор. */
 export function sessionMiddleware() {
   return session({
     store: new MysqlStore(config.isTest ? 0 : PRUNE_SECONDS),

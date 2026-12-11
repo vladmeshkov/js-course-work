@@ -15,6 +15,7 @@ export async function show(req, res) {
   });
 }
 
+/** Дублировать уведомления на почту или нет. */
 export async function setEmailNotifications(req, res) {
   const enabled = req.body.enabled === true || req.body.enabled === 'on';
   await authService.setNotifyEmail(req.user.id, enabled);
@@ -41,6 +42,7 @@ export async function confirmSetup(req, res) {
   res.json({ status: 'ok', message: 'Двухфакторная защита включена', recoveryCodes });
 }
 
+/** Отключение 2FA. */
 export async function disable(req, res) {
   await twoFactorService.disable(req.user, req.body.password, req.body.code);
   res.json({ status: 'ok', message: 'Двухфакторная защита отключена' });

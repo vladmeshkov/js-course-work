@@ -34,6 +34,7 @@ const STAFF_SECTIONS = [
   { permission: 'eod.run', label: 'Опердень', href: '/admin/eod' }
 ];
 
+/** Пункты меню по роли. Сотрудник видит только разделы, на которые есть права. */
 export function navFor(user) {
   if (!user) return GUEST;
   if (isClient(user)) return CLIENT;

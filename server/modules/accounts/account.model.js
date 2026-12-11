@@ -4,6 +4,7 @@ import { likePattern } from '../../shared/validate.js';
 
 const COLUMNS = `id, iban, owner_client_id, balance_code, kind, title, purpose, currency, status, balance, min_balance, opened_at`;
 
+/** Следующий номер для IBAN из счётчика в базе. */
 export async function nextNumber(db) {
   const { insertId } = await db.query('INSERT INTO account_number_seq () VALUES ()');
   return insertId;
@@ -18,6 +19,7 @@ export async function insert(db, a) {
   return findById(insertId, db);
 }
 
+/** Открытые счета клиента вместе с суммой в холдах. */
 export async function listByClient(clientId, db = { query }) {
   const { rows } = await db.query(
     `SELECT ${COLUMNS},
@@ -33,6 +35,7 @@ export async function findByIban(iban) {
   return rows[0];
 }
 
+/** Внутренний счёт банка по назначению (касса, доходы и т. п.) в нужной валюте. */
 export async function findByPurpose(db, purpose, currency) {
   const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE purpose = ? AND currency = ?`, [
     purpose,
@@ -51,6 +54,7 @@ export async function lockAll(db, ids) {
   return new Map(rows.map((r) => [r.id, r]));
 }
 
+/** Сколько денег на счёте сейчас зарезервировано. */
 export async function heldAmount(db = { query }, accountId) {
   const { rows } = await db.query(
     "SELECT COALESCE(SUM(amount), 0) AS held FROM holds WHERE account_id = ? AND status = 'active'",
@@ -59,6 +63,7 @@ export async function heldAmount(db = { query }, accountId) {
   return Number(rows[0].held);
 }
 
+/** Меняет кэш остатка. Вызывается только из ledger вместе с проводками. */
 export async function addToBalance(db, accountId, delta) {
   await db.query('UPDATE accounts SET balance = balance + ? WHERE id = ?', [delta, accountId]);
 }

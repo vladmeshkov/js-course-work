@@ -65,6 +65,7 @@ export async function createStaff(adminId, { login, password, roleCode }) {
   }
 }
 
+/** Смена роли. Свою роль менять нельзя, чтобы не остаться без админа. */
 export async function changeRole(adminId, userId, roleCode) {
   if (adminId === userId) throw new BusinessError('Нельзя менять собственную роль');
   const role = (await listRoles()).find((r) => r.code === roleCode);

@@ -84,6 +84,7 @@ function termsErrors(product, amount, termMonths, type) {
   return errors;
 }
 
+/** Сумма, срок и тип графика должны подходить продукту. */
 function checkTerms(product, amount, termMonths, type) {
   const errors = termsErrors(product, amount, termMonths, type);
   if (Object.keys(errors).length) throw new ValidationError(errors);

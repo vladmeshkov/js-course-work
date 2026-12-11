@@ -35,6 +35,7 @@ export async function createClientWithAccount(startBalance = 0, currency = 'BYN'
   });
 }
 
+/** Текущий остаток счёта из базы. */
 export async function accountBalance(id) {
   const { rows } = await pool.query('SELECT balance FROM accounts WHERE id = ?', [id]);
   return rows[0].balance;

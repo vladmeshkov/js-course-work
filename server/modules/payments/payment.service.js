@@ -180,6 +180,7 @@ export async function overview(userId, page = 1) {
   };
 }
 
+/** Прошлые платежи этому поставщику, чтобы подставить реквизит. */
 export async function historyFor(userId, providerId) {
   const client = await clientModel.findByUserId(userId);
   return client ? paymentModel.historyFor(client.id, providerId) : [];

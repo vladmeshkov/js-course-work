@@ -45,6 +45,7 @@ function openPending(pending) {
   }
 }
 
+/** Резервные коды вида XXXXX-XXXXX. */
 function newRecoveryCodes() {
   return Array.from({ length: RECOVERY_COUNT }, () => {
     const raw = crypto.randomBytes(5).toString('hex').toUpperCase();
@@ -52,6 +53,7 @@ function newRecoveryCodes() {
   });
 }
 
+/** пробелы и дефисы в коде не важны */
 const normalizeCode = (code) =>
   String(code ?? '')
     .toUpperCase()

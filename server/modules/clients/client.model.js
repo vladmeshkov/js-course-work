@@ -1,6 +1,7 @@
 // SQL анкет клиентов. Паспорт и идентификационный номер приходят сюда уже зашифрованными.
 import { query } from '../../db/pool.js';
 
+/** Анкета клиента. Паспорт и идентификационный номер приходят уже зашифрованными. */
 export async function create(db, c) {
   const { insertId } = await db.query(
     `INSERT INTO clients (user_id, last_name, first_name, patronymic, birth_date, phone, email,
@@ -31,6 +32,7 @@ export async function findByUserId(userId) {
   return rows[0];
 }
 
+/** Не зарегистрирован ли уже человек с таким идентификационным номером. */
 export async function existsByIdHash(hash) {
   const { rowCount } = await query('SELECT 1 FROM clients WHERE id_number_hash = ?', [hash]);
   return rowCount > 0;
@@ -48,6 +50,7 @@ export async function setKycStatus(db, clientId, status, comment = null) {
   await db.query('UPDATE clients SET kyc_status = ?, kyc_comment = ? WHERE id = ?', [status, comment, clientId]);
 }
 
+/** Анкеты по статусу проверки, для очереди сотрудника. */
 export async function listByKycStatus(status) {
   const { rows } = await query(
     `SELECT c.id, c.last_name, c.first_name, c.patronymic, c.birth_date, c.phone, c.created_at, u.login
@@ -57,6 +60,7 @@ export async function listByKycStatus(status) {
   return rows;
 }
 
+/** Полная анкета с логином, для сотрудника. */
 export async function findFull(id) {
   const { rows } = await query(`SELECT c.*, u.login FROM clients c JOIN users u ON u.id = c.user_id WHERE c.id = ?`, [
     id

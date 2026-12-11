@@ -50,6 +50,7 @@ function windowsBinDir() {
 }
 
 let binDir;
+/** Полный путь к утилите MySQL, если её нет в PATH. */
 function tool(name) {
   binDir ??= config.backup.mysqlBinDir || (process.platform === 'win32' ? windowsBinDir() : '');
   const exe = process.platform === 'win32' ? `${name}.exe` : name;
@@ -69,6 +70,7 @@ function connection() {
   };
 }
 
+/** Запускает утилиту MySQL. Если её нет, говорит понятно, что установить. */
 async function runTool(name, args, env) {
   try {
     await run(tool(name), args, { env, maxBuffer: 1024 * 1024 * 20 });

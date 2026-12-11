@@ -8,6 +8,7 @@ function toDigits(text) {
   return [...text].map((ch) => (/[A-Z]/.test(ch) ? String(ch.charCodeAt(0) - 55) : ch)).join('');
 }
 
+/** Остаток от деления длинного числа на 97 по частям, в Number оно не влезает. */
 function mod97(digits) {
   let rest = 0;
   for (const ch of digits) rest = (rest * 10 + Number(ch)) % 97;

@@ -76,6 +76,7 @@ function excelDate(value) {
   return Number.isNaN(ms) ? null : ms / DAY_MS + EXCEL_UNIX_EPOCH;
 }
 
+/** Ячейка листа. Деньги из копеек переводятся в рубли. */
 function cell(ref, value, type, style) {
   if (value === null || value === undefined || value === '') return `<c r="${ref}" s="${style}"/>`;
   if (type === 'money') return `<c r="${ref}" s="${style}"><v>${(Number(value) / 100).toFixed(2)}</v></c>`;
@@ -187,6 +188,7 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
+/** Контрольная сумма для zip-архива. */
 function crc32(buf) {
   let c = 0xffffffff;
   for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);

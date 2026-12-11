@@ -18,6 +18,7 @@ export function base32Encode(buffer) {
   return out;
 }
 
+/** Секрет в base32 -> байты. */
 export function base32Decode(text) {
   let bits = '';
   for (const ch of text.replace(/=+$/, '').toUpperCase()) {
@@ -47,8 +48,10 @@ export function hotp(secret, counter, digits = 6) {
   return String(binary % 10 ** digits).padStart(digits, '0');
 }
 
+/** Номер 30-секундного шага для момента времени. */
 export const stepOf = (timeMs) => Math.floor(timeMs / 1000 / STEP_SECONDS);
 
+/** Код для текущего шага. */
 export function totp(secret, timeMs = Date.now()) {
   return hotp(secret, stepOf(timeMs));
 }

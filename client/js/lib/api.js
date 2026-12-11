@@ -13,6 +13,7 @@ export function takeChanged() {
   return value;
 }
 
+/** Токен CSRF приходит с сессией и уходит в заголовке каждого изменяющего запроса. */
 export function setCsrfToken(token) {
   csrfToken = token;
 }
@@ -28,6 +29,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Общий запрос к API. Ошибку сервера превращает в ApiError. */
 async function request(method, url, body) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';

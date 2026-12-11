@@ -5,6 +5,7 @@ import { query } from '../../db/pool.js';
 const COLUMNS = `c.id, c.client_id, c.account_id, c.\`system\`, c.last4, c.holder, c.expires, c.status, c.per_op_limit, c.daily_limit,
   c.monthly_limit, c.online_enabled, c.issued_at, a.title AS account_title, a.currency, a.iban`;
 
+/** Номер карты хранится зашифрованным, CVV и ПИН только хэшами. */
 export async function insert(db, c) {
   const { insertId } = await db.query(
     `INSERT INTO cards (client_id, account_id, \`system\`, number_enc, number_hash, last4, holder, expires, cvv_hash, pin_hash)
@@ -36,6 +37,7 @@ export async function lock(db, id) {
   return rows[0];
 }
 
+/** Есть ли уже карта с таким номером (по хэшу). */
 export async function numberExists(hash, db = { query }) {
   const { rowCount } = await db.query('SELECT 1 FROM cards WHERE number_hash = ?', [hash]);
   return rowCount > 0;
@@ -61,6 +63,7 @@ export async function spent(db, cardId, fromDate, toDate) {
   return Number(rows[0].total);
 }
 
+/** Операция по карте, нужна для подсчёта лимитов. */
 export async function insertOperation(db, o) {
   await db.query(
     'INSERT INTO card_operations (card_id, document_id, amount, online, place, bank_date) VALUES (?,?,?,?,?,(SELECT bank_date FROM bank_state))',

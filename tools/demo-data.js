@@ -21,6 +21,7 @@ if (config.isProd) {
 }
 
 const one = async (sql, params) => (await pool.query(sql, params)).rows[0];
+/** пользователь, клиент и его первый счёт по логину */
 const userOf = async (login) => {
   const user = await userModel.findByLogin(login);
   const client = await clientModel.findByUserId(user.id);

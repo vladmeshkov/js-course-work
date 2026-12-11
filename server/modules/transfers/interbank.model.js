@@ -81,6 +81,7 @@ export async function setStatus(db, id, status, holdId) {
   else await db.query('UPDATE interbank_transfers SET status = ?, hold_id = ? WHERE id = ?', [status, holdId, id]);
 }
 
+/** Перевод ушёл в пакете клиринга. */
 export async function markSent(db, id, { documentId, batchId, date }) {
   await db.query(
     "UPDATE interbank_transfers SET status = 'sent', document_id = ?, batch_id = ?, sent_date = ? WHERE id = ?",
@@ -88,6 +89,7 @@ export async function markSent(db, id, { documentId, batchId, date }) {
   );
 }
 
+/** Перевод вернулся или отклонён. */
 export async function markRejected(db, id, reason, batchId = null) {
   await db.query(
     "UPDATE interbank_transfers SET status = 'rejected', reject_reason = ?, batch_id = COALESCE(?, batch_id) WHERE id = ?",
@@ -112,6 +114,7 @@ export async function ensureBatch(db, date) {
   return (await db.query('SELECT id FROM clearing_batches WHERE bank_date = ?', [date])).rows[0];
 }
 
+/** Итоги пакета после отправки. */
 export async function updateBatch(db, id, { sent, rejected, total }) {
   await db.query('UPDATE clearing_batches SET transfers = ?, rejected = ?, total = ? WHERE id = ?', [
     sent,
@@ -125,6 +128,7 @@ export async function listBatches(limit = 20) {
   return (await query('SELECT * FROM clearing_batches ORDER BY bank_date DESC LIMIT ?', [limit])).rows;
 }
 
+/** Очередь на отправку для администратора. */
 export async function listQueue() {
   return (
     await query(
@@ -134,6 +138,7 @@ export async function listQueue() {
   ).rows;
 }
 
+/** Переводы клиента в другие банки, новые сверху. */
 export async function listForUser(userId, limit = 30) {
   return (
     await query(`${WITH_BANK} WHERE t.user_id = ? AND t.direction = 'out' ORDER BY t.id DESC LIMIT ?`, [userId, limit])

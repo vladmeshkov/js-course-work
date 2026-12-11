@@ -103,6 +103,7 @@ export async function createUser(req, res) {
   res.status(201).json({ status: 'ok', id, message: 'Сотрудник добавлен' });
 }
 
+/** Смена роли сотрудника. */
 export async function changeRole(req, res) {
   await adminService.changeRole(req.user.id, Number(req.params.id), req.body.roleCode);
   res.json({ status: 'ok', message: 'Роль изменена' });
@@ -119,10 +120,12 @@ export async function audit(req, res) {
   res.json({ ...(await adminService.auditLog(filters, req.query.page)), filters });
 }
 
+/** Список резервных копий. */
 export async function backups(req, res) {
   res.json({ backups: await backupService.listBackups() });
 }
 
+/** Резервная копия по кнопке. */
 export async function createBackup(req, res) {
   const backup = await backupService.createBackup(req.user.id);
   res.status(201).json({ status: 'ok', backup, message: `Копия создана: ${backup.name}` });
@@ -141,11 +144,13 @@ export async function reports(req, res) {
   res.json({ trial, portfolio: await reportService.portfolio(), currency: query.currency });
 }
 
+/** Ведомость в CSV. */
 export async function trialCsv(req, res) {
   const report = await reportService.trialBalance(trialQuery(req));
   sendDownload(res, 'text/csv; charset=utf-8', `osv-${report.to}.csv`, reportView.trialCsv(report));
 }
 
+/** Ведомость в Excel. */
 export async function trialXlsx(req, res) {
   const report = await reportService.trialBalance(trialQuery(req));
   sendDownload(res, XLSX_TYPE, `osv-${report.currency}-${report.to}.xlsx`, reportView.trialXlsx(report));

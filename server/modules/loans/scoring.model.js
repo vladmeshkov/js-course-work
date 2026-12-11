@@ -9,6 +9,7 @@ export async function findActive(db = { query }) {
   return rows[0] ?? null;
 }
 
+/** Номер последней обученной модели. */
 export async function lastVersion(db) {
   const {
     rows: [r]

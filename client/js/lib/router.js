@@ -65,6 +65,7 @@ const ERROR_PAGES = {
   other: { title: 'Ошибка', heading: 'Что-то пошло не так', img: 'bell' }
 };
 
+/** Страница ошибки (404, 403 и прочие) вместо обычной страницы. */
 async function errorPage(status, message) {
   const v = await view(import.meta.url, 'error.html');
   const kind = ERROR_PAGES[status] ?? ERROR_PAGES.other;
@@ -75,6 +76,7 @@ async function errorPage(status, message) {
   };
 }
 
+/** Шапка зависит от того, кто вошёл, поэтому перерисовывается при каждом переходе. */
 function renderHeader(path) {
   document.getElementById('site-header').replaceChildren(headerNode(session, path));
   // Класс staff прячет в подвале рекламные ссылки на продукты - сотруднику они не нужны.
@@ -98,6 +100,7 @@ function rememberReturn(path) {
   }
 }
 
+/** Адрес, куда вернуть после входа. Читается один раз. */
 export function takeReturn() {
   try {
     const value = sessionStorage.getItem('returnTo');

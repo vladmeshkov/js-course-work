@@ -66,6 +66,7 @@ export default async function page({ query: params }) {
       if (params.page && Number(params.page) !== log.page) {
         replaceUrl('/admin/audit', query({ ...params, page: log.page > 1 ? log.page : '' }));
       }
+      // строка журнала раскрывается и показывает подробности
       const toggle = (row) => {
         const detail = root.querySelector(`#${row.dataset.auditToggle}`);
         if (!detail) return;

@@ -16,6 +16,7 @@
     : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   root.classList.toggle('dark', dark);
 
+  // Подпись и состояние кнопок темы под текущую тему.
   function sync() {
     const isDark = root.classList.contains('dark');
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
@@ -25,6 +26,7 @@
     });
   }
 
+  // Переключает тему и запоминает выбор.
   function toggle() {
     const next = !root.classList.contains('dark');
     root.classList.toggle('dark', next);

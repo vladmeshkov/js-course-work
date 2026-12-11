@@ -52,6 +52,7 @@ export function fact(doc, label, value) {
  */
 export function table(doc, columns, rows) {
   const left = 50;
+  // строка таблицы, высота по самой длинной ячейке
   const drawRow = (cells, header) => {
     const y = doc.y;
     const heights = cells.map((text, i) =>

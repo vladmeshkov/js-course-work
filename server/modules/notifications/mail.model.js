@@ -12,6 +12,7 @@ export async function emailOf(userId, { onlySubscribed = false } = {}, db = { qu
   return rows[0]?.email || null;
 }
 
+/** Письмо в очередь, отправит фоновая задача. */
 export async function enqueue(db, { userId, to, subject, body }) {
   await db.query('INSERT INTO mail_outbox (user_id, to_email, subject, body) VALUES (?, ?, ?, ?)', [
     userId,
@@ -21,6 +22,7 @@ export async function enqueue(db, { userId, to, subject, body }) {
   ]);
 }
 
+/** Письма, которые пора отправить (новые и отложенные после ошибки). */
 export async function listPending(limit) {
   return (
     await query(

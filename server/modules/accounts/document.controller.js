@@ -15,16 +15,19 @@ export async function statement(req, res) {
   res.json({ statement: data, accounts: await accountService.listForClient(client.id) });
 }
 
+/** Выписка в Excel. */
 export async function statementXlsx(req, res) {
   const s = await statementService.getStatement(req.user.id, Number(req.params.id), period(req));
   sendDownload(res, XLSX_TYPE, `vypiska-${s.from}-${s.to}.xlsx`, view.statementXlsx(s));
 }
 
+/** Выписка в PDF. */
 export async function statementPdf(req, res) {
   const s = await statementService.getStatement(req.user.id, Number(req.params.id), period(req));
   sendPdf(res, view.statementPdf(s), `vypiska-${s.to}.pdf`);
 }
 
+/** Справка об остатке на счёте в PDF. */
 export async function certificatePdf(req, res) {
   const c = await statementService.getCertificate(req.user.id, Number(req.params.id));
   sendPdf(res, view.certificatePdf(c), `spravka-${c.date}.pdf`);

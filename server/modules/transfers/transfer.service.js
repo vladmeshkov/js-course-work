@@ -33,6 +33,7 @@ const SAFE = { score: 0, reasons: [], decision: 'allow', special: false };
 
 const verifiedClient = (userId) => requireVerified(userId, 'Операции доступны после проверки анкеты сотрудником банка');
 
+/** код подтверждения привязан к конкретной заявке */
 const otpPurpose = (intentId) => `transfer:${intentId}`;
 
 /**
@@ -109,6 +110,7 @@ async function checkForm(client, input) {
   }
 
   let to = null;
+  // зачислять можно только на открытый платёжный счёт
   const canReceive = (account) => account && account.status !== 'closed' && PAYMENT_KINDS.includes(account.kind);
   if (input.kind === 'own') {
     to = await accountModel.findById(input.toAccountId);

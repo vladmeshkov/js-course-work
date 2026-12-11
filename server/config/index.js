@@ -3,6 +3,7 @@
  */
 const env = process.env;
 
+/** Без этих переменных сервер не запустится. */
 function required(name) {
   const value = env[name];
   if (!value) throw new Error(`Не задана переменная окружения ${name}`);

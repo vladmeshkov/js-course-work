@@ -67,6 +67,7 @@ async function currentRates(db = pool) {
   return map;
 }
 
+/** Курс валюты, а если его нет - ошибка. */
 function need(rates, currency) {
   const entry = rates.get(currency);
   if (!entry) throw new BusinessError(`Нет курса для валюты ${currency}`);
@@ -94,6 +95,7 @@ export async function officialConverter(db = pool) {
 // Курс банка - курс Нацбанка со спредом. Банк покупает валюту дешевле, а продаёт дороже.
 // Одно правило и для показа курсов, и для конвертации сумм.
 const buyRate = (rate, percent) => rate * (1 - percent / 100);
+/** банк продаёт валюту дороже курса Нацбанка */
 const sellRate = (rate, percent) => rate * (1 + percent / 100);
 
 /**

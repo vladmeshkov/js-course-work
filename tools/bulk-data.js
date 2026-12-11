@@ -43,6 +43,7 @@ const { migrate } = await import('../server/db/migrate.js');
 const { pool } = await import('../server/db/pool.js');
 await migrate();
 
+/** Дата плюс n дней. */
 const addDays = (date, n) => {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -85,6 +86,7 @@ const rnd = () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+/** мелкие помощники для случайных данных */
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 const pick = (list) => list[Math.floor(rnd() * list.length)];
 const chance = (p) => rnd() < p;
@@ -342,6 +344,7 @@ for (let i = 0; i < CLIENTS; i++) {
 
 /** Состояние клиента в симуляции - user, client, счета, карта, шаблоны. */
 const actors = [];
+/** Находит клиента, его счета и карту по логину. */
 async function attach(login, profile) {
   const user = await userModel.findByLogin(login);
   const client = await clientModel.findByUserId(user.id);
@@ -389,6 +392,7 @@ for (const [login, extra] of [
 const pendingKyc = new Map(); // clientId -> профиль
 const applicationsToSign = []; // { actor, id }
 
+/** Регистрация клиента. Через день анкету одобряет оператор. */
 async function joinBank(profile, day, decide = true) {
   const res = await op(() =>
     register({
@@ -448,6 +452,7 @@ async function staffWork() {
   }
 }
 
+/** Перевод от имени клиента, сразу с подтверждением кодом. */
 async function transfer(actor, input) {
   const res = await op(() => transferService.createTransfer(actor.user.id, input));
   if (res?.otpCode) await op(() => transferService.confirmTransfer(actor.user.id, res.intent.id, res.otpCode));
@@ -472,6 +477,7 @@ async function clientDay(actor, day, date) {
     'ноябрь',
     'декабрь'
   ];
+  // зарплата приходит из банка работодателя
   const salary = (part, label) =>
     op(() =>
       interbankService.registerIncoming(staff.operator, {
@@ -649,6 +655,7 @@ async function clientDay(actor, day, date) {
   }
 }
 
+/** Клиенты подписывают одобренные кредиты. */
 async function signApproved() {
   while (applicationsToSign.length) {
     const { actor, id } = applicationsToSign.shift();

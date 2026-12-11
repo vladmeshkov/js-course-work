@@ -51,6 +51,7 @@ async function kycBlock() {
   };
 }
 
+/** Блок кредитного специалиста на рабочем месте. */
 async function loansBlock() {
   const n = await staffModel.count('loansToReview');
   const rows = await staffModel.loansToReview();
@@ -72,6 +73,7 @@ async function loansBlock() {
   };
 }
 
+/** Блок антифрода на рабочем месте. */
 async function fraudBlock() {
   const n = await staffModel.count('openFraudCases');
   const rows = await staffModel.openFraudCases();
@@ -127,6 +129,7 @@ async function systemState(can) {
  * @param {{permissions:string[]}} user
  */
 export async function forUser(user) {
+  // блоки собираются только по тем правам, что есть у сотрудника
   const can = (p) => user.permissions.includes(p);
   const metrics = [];
   const queues = [];

@@ -12,6 +12,7 @@ export async function findProduct(id, db = { query }) {
   return rows[0];
 }
 
+/** Заявка вместе с анкетными данными и результатом скоринга. */
 export async function insertApplication(db, a) {
   const { insertId } = await db.query(
     `INSERT INTO loan_applications (client_id, product_id, target_account_id, amount, term_months, schedule_type, rate_percent,
@@ -51,6 +52,7 @@ export async function findApplication(id, db = { query }) {
   return rows[0];
 }
 
+/** Блокирует заявку, чтобы решение не приняли дважды. */
 export async function lockApplication(db, id) {
   const { rows } = await db.query('SELECT * FROM loan_applications WHERE id = ? FOR UPDATE', [id]);
   return rows[0];
@@ -61,6 +63,7 @@ export async function listApplicationsByClient(clientId) {
   return rows;
 }
 
+/** Заявки по статусу, для очереди специалиста. */
 export async function listByStatus(status) {
   const { rows } = await query(`${APP_SELECT} WHERE a.status = ? ORDER BY a.id`, [status]);
   return rows;
@@ -123,6 +126,7 @@ export async function clientCreditHistory(clientId, exceptApplicationId) {
   };
 }
 
+/** Решение специалиста по заявке. */
 export async function decideApplication(db, id, { status, comment, userId }) {
   await db.query(
     'UPDATE loan_applications SET status = ?, decision_comment = ?, decided_by = ?, decided_at = UTC_TIMESTAMP(3) WHERE id = ?',
@@ -157,6 +161,7 @@ export async function insertLoan(db, l) {
   return (await db.query('SELECT * FROM loans WHERE id = ?', [insertId])).rows[0];
 }
 
+/** Строки графика платежей нового кредита. */
 export async function insertInstallments(db, loanId, rows) {
   for (const r of rows) {
     await db.query('INSERT INTO loan_schedule (loan_id, no, due_date, principal, interest) VALUES (?, ?, ?, ?, ?)', [
@@ -169,6 +174,7 @@ export async function insertInstallments(db, loanId, rows) {
   }
 }
 
+/** Кредиты клиента с датой ближайшего платежа, активные сверху. */
 export async function listLoansByClient(clientId) {
   const { rows } = await query(
     `SELECT l.*, (SELECT min(due_date) FROM loan_schedule s WHERE s.loan_id = l.id AND s.status IN ('planned', 'overdue')) AS next_due
@@ -188,6 +194,7 @@ export async function lockLoan(db, id) {
   return rows[0];
 }
 
+/** График платежей без отменённых строк. */
 export async function schedule(loanId, db = { query }) {
   const { rows } = await db.query(
     "SELECT * FROM loan_schedule WHERE loan_id = ? AND status <> 'cancelled' ORDER BY no",
@@ -204,6 +211,7 @@ export async function lockActiveLoans(db) {
   return rows;
 }
 
+/** Платежи, срок которых наступил. Блокируются до конца закрытия дня. */
 export async function dueInstallments(db, loanId, date) {
   const { rows } = await db.query(
     "SELECT * FROM loan_schedule WHERE loan_id = ? AND status IN ('planned', 'overdue') AND due_date <= ? ORDER BY no FOR UPDATE",
@@ -252,6 +260,7 @@ export async function installmentsToRemind(db, date) {
   return rows;
 }
 
+/** Напоминание о платеже уже отправлено. */
 export async function markReminded(db, installmentId) {
   await db.query('UPDATE loan_schedule SET reminded = true WHERE id = ?', [installmentId]);
 }

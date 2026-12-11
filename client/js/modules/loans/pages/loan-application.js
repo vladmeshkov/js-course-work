@@ -5,6 +5,7 @@ import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
 const ALERT_TYPE = { rejected: 'error', manual_review: 'info' };
 
+/** Что сказать клиенту по статусу заявки. */
 function statusText(a) {
   if (a.status === 'approved') return 'Кредит одобрен. Подпишите договор, чтобы получить деньги.';
   if (a.status === 'manual_review') return 'Заявка передана кредитному специалисту. Решение появится здесь.';

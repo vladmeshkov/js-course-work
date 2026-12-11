@@ -21,6 +21,7 @@ const DB_HINTS = {
   ER_NO_SUCH_TABLE: 'Таблицы не созданы. Выполните npm run db:migrate и npm run db:seed.'
 };
 
+/** Перед запуском проверяем, что база доступна и все миграции применены. */
 async function checkDatabase() {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -77,6 +78,7 @@ server.listen(config.port, () => {
 // запросы по HTTP на отдельный порт перенаправляются по HTTPS - на PUBLIC_URL, если он задан, иначе на тот же
 // узел. Узел из заголовка Host проверяется, чтобы ответ не уводил на чужой адрес из подделанного заголовка.
 const HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])$/i;
+/** Куда перенаправлять с http на https. */
 function redirectTarget(req) {
   if (config.publicUrlGiven) return config.publicUrl;
   const host = String(req.headers.host ?? '').replace(/:\d+$/, '');
@@ -95,6 +97,7 @@ if (config.https && config.tls.redirectPort) {
 // завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит принудительно
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 let stopping = false;
+/** Плавная остановка - дожидаемся текущих запросов, но не дольше таймаута. */
 function shutdown() {
   if (stopping) return;
   stopping = true;

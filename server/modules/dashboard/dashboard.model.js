@@ -32,6 +32,7 @@ export async function lastCard(clientId) {
   return rows[0]?.last4 ?? null;
 }
 
+/** Сколько вкладов и сколько на них денег. */
 export async function depositsSummary(clientId) {
   const {
     rows: [r]
@@ -43,6 +44,7 @@ export async function depositsSummary(clientId) {
   return { count: r.n, total: Number(r.total) };
 }
 
+/** Сколько кредитов и общий остаток долга. */
 export async function loansSummary(clientId) {
   const {
     rows: [r]

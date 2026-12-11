@@ -37,10 +37,12 @@ export default async function page({ navigate }) {
       const inputs = [...spreadsForm.querySelectorAll('input.mini')];
       const counter = root.querySelector('#rates-changes');
       const chips = [...spreadsForm.querySelectorAll('[data-spread]')];
+      // счётчик несохранённых правок
       const count = () => {
         const n = inputs.filter((i) => i.value !== i.defaultValue).length;
         counter.textContent = n ? `Изменено значений: ${n}` : 'Изменений нет';
       };
+      // выбор группы настроек
       const select = (active) => chips.forEach((c) => c.setAttribute('aria-selected', String(c === active)));
       spreadsForm.addEventListener('input', count);
       chips.forEach((chip) =>

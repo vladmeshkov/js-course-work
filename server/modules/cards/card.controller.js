@@ -34,6 +34,7 @@ export async function show(req, res) {
   res.json({ ...data, systems: cardService.SYSTEMS, cards: await cardService.listForClient(req.user.id) });
 }
 
+/** Блокировка или разблокировка карты клиентом. */
 export async function block(req, res) {
   const unblock = oneOf(req.body.action, ['block', 'unblock'], 'action', 'Неизвестное действие') === 'unblock';
   await cardService.setBlocked(req.user.id, Number(req.params.id), !unblock);
@@ -45,6 +46,7 @@ export async function close(req, res) {
   res.json({ status: 'ok', message: 'Карта закрыта' });
 }
 
+/** Лимиты по карте на операцию, день и месяц. */
 export async function limits(req, res) {
   const b = req.body;
   const parsed = {
@@ -57,6 +59,7 @@ export async function limits(req, res) {
   res.json({ status: 'ok', message: 'Лимиты сохранены' });
 }
 
+/** Учебная покупка по карте, чтобы проверить лимиты. */
 export async function purchase(req, res) {
   const amount = parseAmount(req.body.amount);
   await cardService.purchase(req.user.id, Number(req.params.id), {

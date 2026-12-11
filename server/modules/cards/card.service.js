@@ -103,6 +103,7 @@ export async function getForClient(userId, cardId) {
   return { card, operations: await cardModel.recentOperations(card.id) };
 }
 
+/** Блокирует карту и проверяет, что она принадлежит клиенту. */
 async function lockOwned(db, userId, cardId) {
   const client = await clientOf(userId);
   const card = await cardModel.lock(db, cardId);

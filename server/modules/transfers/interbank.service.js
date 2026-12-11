@@ -27,12 +27,14 @@ import * as fraudService from '../fraud/fraud.service.js';
 import * as otpService from '../auth/otp.service.js';
 import { requireVerified } from '../clients/client.service.js';
 
+/** код банка - 4 символа после контрольных цифр IBAN */
 export const bankCodeOf = (iban) => cleanIban(iban).slice(4, 8);
 
 export const banks = () => interbankModel.listBanks();
 
 const verifiedClient = (userId) => requireVerified(userId, 'Переводы доступны после проверки анкеты сотрудником банка');
 
+/** код подтверждения привязан к конкретному переводу */
 const otpPurpose = (id) => `interbank:${id}`;
 
 // Все уведомления про межбанк ведут на одну страницу.
@@ -59,6 +61,7 @@ function nameError(name, emptyText) {
   return null;
 }
 
+/** назначение и имя получателя обрезаем до размера поля */
 const shortText = (value) =>
   String(value ?? '')
     .trim()

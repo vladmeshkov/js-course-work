@@ -129,6 +129,7 @@ export default async function page({ query, navigate }) {
         summary.hidden = false;
       }
 
+      // Пересчёт графика на сервере при каждом изменении формы.
       async function update() {
         // ответ на устаревший запрос (сумму уже поменяли) не рисуем
         const mine = ++requestNo;

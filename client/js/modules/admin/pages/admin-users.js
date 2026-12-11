@@ -93,6 +93,7 @@ export default async function page({ session, query: params, navigate }) {
         toggle.nextElementSibling.hidden = opened;
         if (!opened) toggle.nextElementSibling.querySelector('[aria-checked="true"]')?.focus();
       };
+      // смена роли из меню, роль ту же самую повторно не отправляем
       const setRole = async (item) => {
         closeMenus();
         if (item.getAttribute('aria-checked') === 'true') return;

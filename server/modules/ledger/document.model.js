@@ -19,6 +19,7 @@ export async function insertDocument(db, { type, idempotencyKey, initiatedBy, ba
   return insertId;
 }
 
+/** Одна проводка документа - Дт, Кт, сумма. */
 export async function insertPosting(db, documentId, { debit, credit, amount, currency }, bankDate) {
   await db.query(
     `INSERT INTO postings (document_id, debit_account_id, credit_account_id, amount, currency, bank_date)
@@ -27,10 +28,12 @@ export async function insertPosting(db, documentId, { debit, credit, amount, cur
   );
 }
 
+/** Блокирует документ перед сторно, чтобы не сторнировать дважды. */
 export async function lockDocument(db, id) {
   return (await db.query('SELECT id, status FROM documents WHERE id = ? FOR UPDATE', [id])).rows[0];
 }
 
+/** Проводки документа, из них строится сторно. */
 export async function postingsOf(db, documentId) {
   return (
     await db.query('SELECT debit_account_id, credit_account_id, amount, currency FROM postings WHERE document_id = ?', [

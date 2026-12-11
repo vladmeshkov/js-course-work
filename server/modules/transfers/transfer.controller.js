@@ -63,6 +63,7 @@ export async function showConfirm(req, res) {
   });
 }
 
+/** Подтверждение кодом. После него деньги проводятся. */
 export async function confirm(req, res) {
   const { intent } = await loadIntent(req);
   await transferService.confirmTransfer(req.user.id, intent.id, req.body.code);
@@ -70,6 +71,7 @@ export async function confirm(req, res) {
   res.json({ status: 'ok', fromAccountId: intent.from_account_id, message: 'Перевод выполнен' });
 }
 
+/** Отмена неподтверждённого перевода. */
 export async function cancel(req, res) {
   await transferService.cancelTransfer(req.user.id, req.params.id);
   clearDemoCode(req, req.params.id);

@@ -28,6 +28,7 @@ export function trialCsv(report) {
  * Остаток «Кт минус Дт» меньше нуля - дебетовое сальдо (активные счета - касса, корсчёт, кредиты), больше - кредитовое.
  */
 export function trialXlsx(report) {
+  // в ведомости отрицательный остаток идёт в колонку Дт, положительный в Кт
   const dt = (balance) => (balance < 0 ? -balance : null);
   const kt = (balance) => (balance > 0 ? balance : null);
   const sum = (lines, f) => lines.reduce((t, l) => t + (f(l) ?? 0), 0);

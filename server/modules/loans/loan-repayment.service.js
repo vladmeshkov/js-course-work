@@ -20,6 +20,7 @@ import { canPay, chargeInstallment, penaltyOn } from './loan-servicing.service.j
 
 const verifiedClient = (userId) => requireVerified(userId, 'Кредиты доступны после проверки анкеты сотрудником банка');
 
+/** платёж ещё не оплачен (в срок или с просрочкой) */
 const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
 
 /** Блокирует кредит клиента до конца транзакции. Чужой или уже закрытый кредит - ошибка. */

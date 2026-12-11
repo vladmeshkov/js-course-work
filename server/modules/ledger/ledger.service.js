@@ -36,6 +36,7 @@ export function post(request, db) {
   return withTransaction((client) => postInTransaction(client, request));
 }
 
+/** Проводка документа внутри уже открытой транзакции. */
 async function postInTransaction(db, request) {
   const { type, description = '', initiatedBy = null, idempotencyKey = null, entries, reversesId = null } = request;
   checkEntries(entries);
@@ -94,6 +95,7 @@ function checkEntries(entries) {
  */
 function balanceChanges(entries, accounts) {
   const changes = new Map();
+  // копим изменение остатка по каждому счёту
   const add = (id, amount) => changes.set(id, (changes.get(id) ?? 0) + amount);
   for (const e of entries) {
     const debit = accounts.get(e.debit);

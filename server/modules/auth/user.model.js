@@ -50,6 +50,7 @@ export async function create(db, { login, passwordHash, roleCode }) {
   return insertId;
 }
 
+/** Неудачный вход. После maxAttempts подряд учётка блокируется на lockMinutes. */
 export async function registerFailedLogin(id, maxAttempts, lockMinutes) {
   await query(
     // MySQL вычисляет SET слева направо, поэтому locked_until считается по прежнему значению счётчика
@@ -60,6 +61,7 @@ export async function registerFailedLogin(id, maxAttempts, lockMinutes) {
   );
 }
 
+/** Удачный вход сбрасывает счётчик ошибок. */
 export async function registerSuccessfulLogin(id) {
   await query(
     'UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = UTC_TIMESTAMP(3) WHERE id = ?',
@@ -115,6 +117,7 @@ export async function setRole(id, roleCode, db = { query }) {
   await db.query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
 }
 
+/** Дата регистрации, нужна антифроду. */
 export async function createdAt(id) {
   const { rows } = await query('SELECT created_at FROM users WHERE id = ?', [id]);
   return rows[0]?.created_at ?? null;

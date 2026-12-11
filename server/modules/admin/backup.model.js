@@ -17,6 +17,7 @@ export async function returnNewAuditRecords() {
   );
 }
 
+/** Убирает временную копию журнала после восстановления. */
 export async function dropAuditLogCopy() {
   await pool.query('DROP TABLE IF EXISTS audit_log_keep');
 }

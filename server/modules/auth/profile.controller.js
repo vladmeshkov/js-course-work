@@ -11,11 +11,13 @@ export async function changePassword(req, res) {
   res.json({ status: 'ok', message: 'Пароль изменён' });
 }
 
+/** Телефон и почта. */
 export async function updateContacts(req, res) {
   await profileService.updateContacts(req.user.id, req.body);
   res.json({ status: 'ok', message: 'Контакты сохранены' });
 }
 
+/** Смена логина, нужен текущий пароль. */
 export async function changeLogin(req, res) {
   const login = await profileService.changeLogin(req.user, req.body, req.ip);
   res.json({ status: 'ok', login, message: `Логин изменён на ${login}` });

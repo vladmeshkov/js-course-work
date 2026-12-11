@@ -11,6 +11,7 @@ const CASE_SELECT = `
   LEFT JOIN transfer_intents t ON t.id = f.intent_id LEFT JOIN accounts fa ON fa.id = t.from_account_id LEFT JOIN accounts ta ON ta.id = t.to_account_id
   LEFT JOIN interbank_transfers ib ON ib.id = f.interbank_id LEFT JOIN accounts iba ON iba.id = ib.account_id`;
 
+/** MySQL отдаёт boolean как 0/1 */
 const withFlag = (r) => r && { ...r, interbank: Boolean(r.interbank) };
 
 /**
@@ -38,6 +39,7 @@ export async function insertCase(db, target, risk) {
   return (await db.query('SELECT * FROM fraud_cases WHERE id = ?', [insertId])).rows[0];
 }
 
+/** Открытые случаи, очередь специалиста. */
 export async function listOpen(db = { query }) {
   const { rows } = await db.query(`${CASE_SELECT} WHERE f.status = 'open' ORDER BY f.id`);
   return rows.map(withFlag);
@@ -52,6 +54,7 @@ export async function lockCase(db, id) {
   return (await db.query('SELECT * FROM fraud_cases WHERE id = ? FOR UPDATE', [id])).rows[0];
 }
 
+/** Закрывает случай с решением и комментарием специалиста. */
 export async function closeCase(db, id, { status, officerId, comment }) {
   await db.query(
     'UPDATE fraud_cases SET status = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(3), comment = ? WHERE id = ?',

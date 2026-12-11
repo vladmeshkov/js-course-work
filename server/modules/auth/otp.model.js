@@ -8,6 +8,7 @@ export async function revoke(db, userId, purpose) {
   );
 }
 
+/** Сохраняет хэш кода, сам код в базе не хранится. */
 export async function insert(db, { userId, purpose, codeHash, ttlMinutes }) {
   await db.query(
     `INSERT INTO otp_codes (user_id, purpose, code_hash, expires_at)
@@ -47,6 +48,7 @@ export async function registerAttempt(db, id, attempts, exhausted) {
   ]);
 }
 
+/** Код одноразовый, после ввода помечается использованным. */
 export async function markUsed(db, id) {
   await db.query('UPDATE otp_codes SET used_at = UTC_TIMESTAMP(3) WHERE id = ?', [id]);
 }

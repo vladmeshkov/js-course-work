@@ -21,6 +21,7 @@ export async function catalog(req, res) {
   res.json({ categories, found, q, city, popular, templates, autopayments });
 }
 
+/** Поставщики одной категории, с отбором по городу. */
 export async function category(req, res) {
   const category = await paymentService.catalog.category(parseId(req.params.id));
   const city = String(req.query.city ?? '');
@@ -70,6 +71,7 @@ export async function pay(req, res) {
   res.status(201).json({ id: payment.id });
 }
 
+/** Квитанция по платежу. */
 export async function receipt(req, res) {
   res.json({ receipt: await paymentService.getReceipt(req.user.id, parseId(req.params.id, 'Платёж не найден')) });
 }
@@ -79,6 +81,7 @@ export async function deleteTemplate(req, res) {
   res.json({ status: 'ok', message: 'Шаблон удалён' });
 }
 
+/** Автоплатёж по шаблону раз в месяц в выбранный день. */
 export async function createAutopay(req, res) {
   const amount = parseAmount(req.body.amount);
   await paymentService.createAutopayment(req.user.id, {

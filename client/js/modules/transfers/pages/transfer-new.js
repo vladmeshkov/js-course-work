@@ -47,6 +47,7 @@ export default async function page({ query, navigate, refreshSession }) {
       // Рядом с суммой показываем валюту выбранного счёта списания.
       const select = root.querySelector('#fromAccountId');
       const cur = root.querySelector('#xfer-cur');
+      // подпись валюты рядом с суммой берём от выбранного счёта
       const sync = () => {
         const option = select?.options[select.selectedIndex];
         if (option?.dataset.currency) cur.textContent = option.dataset.currency;
@@ -60,6 +61,7 @@ export default async function page({ query, navigate, refreshSession }) {
       const target = root.querySelector('#toAccountId');
       const amount = root.querySelector('#amount');
       let ask = 0;
+      // предварительный расчёт с курсом и комиссией
       const update = async () => {
         if (!preview) return;
         const from = select.options[select.selectedIndex]?.dataset.currency;

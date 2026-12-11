@@ -1,6 +1,7 @@
 import { AppError, NotFoundError } from '../errors.js';
 import { config } from '../../config/index.js';
 
+/** Неизвестный адрес API -> 404. */
 export function notFound(req, res, next) {
   next(new NotFoundError('Метод API не найден'));
 }

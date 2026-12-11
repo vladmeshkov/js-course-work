@@ -67,6 +67,7 @@ function groupsOf(list) {
   return [...groups].map(([name, items]) => ({ name, items }));
 }
 
+/** Рисует результаты поиска с фильтром по разделам. */
 function renderSearch() {
   const input = document.getElementById('search-q');
   if (!input) return;
@@ -84,6 +85,7 @@ function renderSearch() {
   results.querySelectorAll('[data-i]').forEach((a) => a.style.setProperty('--i', a.dataset.i));
 }
 
+/** Открывает панель поиска. Индекс страниц грузится при первом открытии. */
 async function openSearch() {
   const panel = document.getElementById('search-panel');
   if (!panel) return;
@@ -105,6 +107,7 @@ async function openSearch() {
   renderSearch();
 }
 
+/** Закрывает панель поиска. */
 function closeSearch() {
   const panel = document.getElementById('search-panel');
   if (!panel || panel.hidden || panel.classList.contains('is-closing')) return;

@@ -96,6 +96,7 @@ export default async function page({ params, navigate }) {
         term: 'Платёж по графику останется прежним, срок сократится.',
         payment: 'Срок останется прежним, ежемесячный платёж станет меньше.'
       };
+      // подсказка под суммой и что изменится - срок или платёж
       function update() {
         msg.textContent = hint(input.value);
         const mode = partial.querySelector('input[name="mode"]:checked').value;

@@ -33,6 +33,7 @@ function meterData(a, limits) {
   const pd = Number(a.pd_percent);
   // правый край шкалы с запасом, чтобы и порог, и сама заявка не упирались в край
   const max = Math.max(limits.pdManual * 1.5, pd * 1.1, 10);
+  // положение порогов на шкале в процентах
   const pos = (v) => Math.min(100, (v / max) * 100).toFixed(1);
   return {
     label: `Вероятность дефолта ${percent(pd)}% при порогах ${limits.pdApprove}% и ${limits.pdManual}%`,
@@ -51,6 +52,7 @@ const SIDE = {
   zero: 'muted2'
 };
 
+/** Куда тянет признак - в сторону риска или от него. */
 function sideOf(points) {
   if (points > 0) return 'up';
   if (points < 0) return 'down';

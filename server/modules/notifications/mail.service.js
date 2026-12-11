@@ -70,6 +70,7 @@ ${codeBlock}
 </table></td></tr></table></body></html>`;
 }
 
+/** Отправка одного письма через SMTP. */
 async function deliver({ to, subject, body, code }) {
   await (
     await getTransport()
@@ -158,6 +159,7 @@ export async function processOutbox(limit = 20) {
   }
 }
 
+/** Отправляет пачку писем из очереди. Ошибочные откладываются на потом. */
 async function sendBatch(limit) {
   const rows = await mailModel.listPending(limit);
   let sent = 0;

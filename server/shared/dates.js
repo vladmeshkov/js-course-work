@@ -3,6 +3,7 @@ import { ValidationError } from './errors.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Даты хранятся строками 'ГГГГ-ММ-ДД', считаем в UTC, чтобы не мешал часовой пояс. */
 function parse(date) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d));
@@ -25,6 +26,7 @@ export function daysBetween(from, to) {
   return Math.round((parse(to) - parse(from)) / DAY_MS);
 }
 
+/** Дата плюс days дней. */
 export function addDays(date, days) {
   const d = parse(date);
   d.setUTCDate(d.getUTCDate() + days);

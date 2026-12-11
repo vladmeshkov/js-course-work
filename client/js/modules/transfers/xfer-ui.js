@@ -98,6 +98,7 @@ function codeTimer(root, initial) {
   let deadline = 0;
   let attempts = 0;
   let tick = null;
+  // обратный отсчёт до конца действия кода
   const render = () => {
     // со страницы ушли - таймер больше не нужен
     if (!out.isConnected) return clearInterval(tick);
@@ -110,6 +111,7 @@ function codeTimer(root, initial) {
     }
     out.textContent = `Код действует ещё ${clock(left)}, осталось попыток: ${attempts}`;
   };
+  // после повторной отправки кода отсчёт начинается заново
   const update = (status) => {
     clearInterval(tick);
     deadline = status ? Date.now() + status.secondsLeft * 1000 : 0;

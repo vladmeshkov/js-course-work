@@ -18,6 +18,7 @@ const len = (n) => {
   for (let v = n; v > 0; v >>= 8) bytes.unshift(v & 0xff);
   return Buffer.from([0x80 | bytes.length, ...bytes]);
 };
+/** Кодирование DER - тег, длина, содержимое. */
 const tlv = (tag, ...parts) => {
   const body = Buffer.concat(parts);
   return Buffer.concat([Buffer.from([tag]), len(body.length), body]);
@@ -37,6 +38,7 @@ const octets = (buf) => tlv(0x04, buf);
 const bits = (buf, unused = 0) => tlv(0x03, Buffer.from([unused]), buf);
 const utf8 = (s) => tlv(0x0c, Buffer.from(s, 'utf8'));
 const NULL = Buffer.from([0x05, 0x00]);
+/** Идентификатор объекта (OID) в DER. */
 function oid(text) {
   const [a, b, ...rest] = text.split('.').map(Number);
   const out = [40 * a + b];
@@ -52,6 +54,7 @@ function time(d) {
   const iso = d.toISOString().replace(/[-:T]/g, '').slice(0, 14);
   return d.getUTCFullYear() < 2050 ? tlv(0x17, Buffer.from(iso.slice(2) + 'Z')) : tlv(0x18, Buffer.from(iso + 'Z'));
 }
+/** Имя владельца сертификата - страна, организация, имя. */
 const name = (cn) =>
   seq(
     set(seq(oid('2.5.4.6'), tlv(0x13, Buffer.from('BY')))),
@@ -119,6 +122,7 @@ function ipv6(text) {
   return Buffer.from(words.flatMap((w) => [w >> 8, w & 0xff]));
 }
 
+/** Ключ или сертификат в текстовом виде PEM. */
 const pem = (label, der) =>
   `-----BEGIN ${label}-----\n${der
     .toString('base64')
@@ -180,6 +184,7 @@ console.log(`Сертификат сервера: certs/server.crt (${altNames.j
 const envPath = path.join(root, '.env');
 if (existsSync(envPath)) {
   let text = readFileSync(envPath, 'utf8');
+  // заменяет строку в .env или дописывает новую
   const put = (key, value) => {
     const line = `${key}=${value}`;
     text = new RegExp(`^${key}=.*$`, 'm').test(text)

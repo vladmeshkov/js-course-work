@@ -67,6 +67,7 @@ export default async function page({ query, navigate }) {
         cap.textContent = `Доход ${money(data.income, data.currency)}`;
       }
 
+      // Пересчёт дохода на сервере при каждом изменении формы.
       async function update() {
         // requestNo - номер запроса. Ответ на устаревший запрос (сумму уже поменяли) не показываем.
         const mine = ++requestNo;

@@ -11,6 +11,7 @@ function formData(form) {
   return data;
 }
 
+/** Убирает старые ошибки полей перед новой отправкой. */
 function clearErrors(form) {
   form.querySelectorAll('[data-error]').forEach((el) => {
     el.hidden = true;

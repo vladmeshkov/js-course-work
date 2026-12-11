@@ -15,6 +15,7 @@ export async function category(id) {
   return (await query('SELECT * FROM payment_categories WHERE id = ?', [id])).rows[0];
 }
 
+/** Города для фильтра поставщиков. */
 export async function cities() {
   const { rows } = await query(
     'SELECT DISTINCT city FROM payment_providers WHERE city IS NOT NULL AND active ORDER BY city'
@@ -55,6 +56,7 @@ export async function provider(id, db = { query }) {
   return rows[0];
 }
 
+/** Платёж поставщику, деньги уже проведены документом. */
 export async function insertPayment(db, p) {
   const { insertId } = await db.query(
     `INSERT INTO payments (client_id, provider_id, from_account_id, amount, fee, requisite, document_id, source, bank_date)
@@ -84,6 +86,7 @@ export async function historyFor(clientId, providerId, limit = 3) {
   return rows;
 }
 
+/** Квитанция. Чужую клиент не увидит, отбор по client_id. */
 export async function receipt(id, clientId) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name, pr.requisite_label, c.name AS category_name, a.iban
@@ -138,6 +141,7 @@ export async function insertAutopayment(db, a) {
 export const cancelAutopayment = (clientId, id) =>
   query('UPDATE autopayments SET active = false WHERE id = ? AND client_id = ?', [id, clientId]);
 
+/** Автоплатежи, у которых наступила дата. Блокируются на время закрытия дня. */
 export async function dueAutopayments(db, date) {
   const { rows } = await db.query(
     `SELECT a.*, t.provider_id, t.from_account_id, t.requisite, c.user_id
