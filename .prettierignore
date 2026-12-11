@@ -1,12 +1,10 @@
 node_modules/
 backups/
 coverage/
-docs/
 db/schema.sql
 client/img/
 client/fonts/
 assets/
-*.md
 package-lock.json
 # разметка страниц: пробелы между строчными элементами значимы, файлы оформляются вручную
 client/js/**/*.html

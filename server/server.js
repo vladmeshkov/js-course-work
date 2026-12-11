@@ -14,8 +14,9 @@ import { ensureFunded } from './modules/ledger/liquidity.service.js';
 /** Подсказки для частых ошибок подключения к MySQL. */
 const DB_HINTS = {
   ER_ACCESS_DENIED_ERROR:
-    'MySQL не принимает логин или пароль из DATABASE_URL в .env. Создайте пользователя (docs/install.md, раздел 3) или поправьте пароль в .env.',
-  ER_BAD_DB_ERROR: 'База из DATABASE_URL не создана. Выполните CREATE DATABASE из docs/install.md, раздел 3.',
+    "MySQL не принимает логин или пароль из DATABASE_URL в .env. Под root выполните CREATE USER 'taler'@'localhost' IDENTIFIED BY 'taler' или поправьте пароль в .env.",
+  ER_BAD_DB_ERROR:
+    "База из DATABASE_URL не создана. Под root выполните CREATE DATABASE talerbank и GRANT ALL ON talerbank.* TO 'taler'@'localhost'.",
   ECONNREFUSED: 'MySQL не запущен или слушает другой порт. Запустите службу MySQL (MySQL84 в «Службах» Windows).',
   ER_NO_SUCH_TABLE: 'Таблицы не созданы. Выполните npm run db:migrate и npm run db:seed.'
 };

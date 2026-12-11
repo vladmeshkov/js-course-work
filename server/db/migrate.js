@@ -54,7 +54,7 @@ export async function migrate() {
           throw new Error(
             `Ошибка в ${file}: MySQL не разрешает создавать триггеры. Выполните под root: ` +
               'SET GLOBAL log_bin_trust_function_creators = 1; ' +
-              'и добавьте log_bin_trust_function_creators=1 в раздел [mysqld] файла my.ini (см. docs/install.md)',
+              'и добавьте log_bin_trust_function_creators=1 в раздел [mysqld] файла my.ini, чтобы настройка пережила перезапуск',
             { cause: error }
           );
         }

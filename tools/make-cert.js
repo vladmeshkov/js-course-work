@@ -150,7 +150,9 @@ if (existsSync(caCrtPath) && existsSync(caKeyPath)) {
   writeFileSync(caCrtPath, pem('CERTIFICATE', der));
   writeFileSync(caKeyPath, caKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
   caCert = new crypto.X509Certificate(readFileSync(caCrtPath));
-  console.log('Создан центр сертификации: certs/ca.crt (его нужно один раз добавить в доверенные, docs/install.md)');
+  console.log(
+    'Создан центр сертификации: certs/ca.crt (добавьте его в доверенные корневые центры, иначе браузер покажет предупреждение)'
+  );
 }
 
 const altNames = [...new Set(['localhost', '127.0.0.1', '::1', ...process.argv.slice(2)])];
