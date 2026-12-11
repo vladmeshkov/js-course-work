@@ -50,6 +50,13 @@ function createServer(app) {
 
 const scheme = config.https ? 'https' : 'http';
 const server = createServer(createApp());
+// чаще всего порт занят сервером, запущенным в другом окне
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.error(`Порт ${config.port} занят: сервер уже запущен в другом окне или порт нужен другой программе.`);
+  console.error('Закройте то окно (Ctrl+C) или поменяйте PORT в .env');
+  process.exit(1);
+});
 server.listen(config.port, () => {
   console.log(`ТалерБанк: ${scheme}://localhost:${config.port}`);
   // о почте пишем, только если она настроена, но не работает
