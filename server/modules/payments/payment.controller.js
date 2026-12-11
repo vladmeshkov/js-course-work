@@ -65,7 +65,7 @@ export async function pay(req, res) {
     saveTemplate: b.saveTemplate === 'on',
     templateName: b.templateName,
     saveAmount: b.saveAmount === 'on',
-    key: b.key
+    key: b.key // ключ идемпотентности из формы: повторная отправка не спишет деньги дважды
   });
   res.status(201).json({ id: payment.id });
 }

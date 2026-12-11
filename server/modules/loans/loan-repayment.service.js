@@ -239,7 +239,8 @@ function newSchedule(loan, schedule, { newBalance, mode, paidThrough }) {
   const remaining = schedule.filter((r) => r.status === 'planned');
   const [first] = remaining;
   const rate = Number(loan.rate_percent);
-  // Размер платежа «как сейчас»: при mode 'term' он сохраняется, а срок сокращается.
+  // Текущий платёж: при mode 'term' он сохраняется, а срок сокращается.
+  // У аннуитета это весь платёж, у дифференцированного графика - только часть основного долга.
   const currentPayment =
     loan.schedule_type === 'annuity'
       ? first.principal + first.interest

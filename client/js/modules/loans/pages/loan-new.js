@@ -4,6 +4,7 @@ import { api } from '../../../lib/api.js';
 import { bindForm } from '../../../lib/ui.js';
 import { formatAmount, dmy, percent, EMPTY } from '../../../lib/format.js';
 
+// сколько строк графика видно до кнопки «Показать весь график»
 const PREVIEW_ROWS = 6;
 
 /** Заявка на кредит: ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
@@ -12,6 +13,7 @@ export default async function page({ query, navigate }) {
     api.get('/loans/new', { product: query.product }),
     view(import.meta.url, 'loan-new.html')
   ]);
+  // ползунки работают в целых рублях, границы продукта приходят в копейках
   const minA = Math.round(Number(product.min_amount) / 100);
   const maxA = Math.round(Number(product.max_amount) / 100);
   const rateTxt = percent(product.rate_percent);
@@ -101,6 +103,7 @@ export default async function page({ query, navigate }) {
           ratio.className = 'talon__ratio';
           return;
         }
+        // платёж в копейках, доход клиент вводит в рублях
         const share = Math.round((payment / 100 / income) * 100);
         const fine = share <= maxDti;
         ratio.textContent = `${share}% дохода уйдёт на платёж. ${fine ? 'Это в пределах нормы банка.' : `Банк одобряет, если не больше ${maxDti}%.`}`;
@@ -127,6 +130,7 @@ export default async function page({ query, navigate }) {
       }
 
       async function update() {
+        // ответ на устаревший запрос (сумму уже поменяли) не рисуем
         const mine = ++requestNo;
         table.classList.add('is-pending');
         summary.classList.add('is-pending');

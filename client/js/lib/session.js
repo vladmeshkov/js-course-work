@@ -1,5 +1,8 @@
 // Деление пользователей на клиента и сотрудника банка для интерфейса (что показывать на общих страницах).
 // Права сотрудника здесь не проверяются: это делает сервер.
 
+/** Код роли клиента в базе (roles.code). */
+export const CLIENT_ROLE = 'client';
+
 /** Вошёл ли сотрудник банка (любая роль, кроме клиента). Гость - не сотрудник. */
-export const isStaff = (session) => Boolean(session?.user && session.user.roleCode !== 'client');
+export const isStaff = (session) => Boolean(session?.user && session.user.roleCode !== CLIENT_ROLE);

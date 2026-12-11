@@ -180,6 +180,7 @@ const UTF8_NAMES = 0x0800;
 const DEFLATE = 8;
 const DOS_TIME_1980 = 0x00210000; // время и дата файла: 01.01.1980 00:00
 
+// CRC-32 по таблице (полином 0xEDB88320): ZIP хранит контрольную сумму каждого файла
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;

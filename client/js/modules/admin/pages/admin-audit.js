@@ -37,6 +37,7 @@ const tableData = (pager, { rows, ...paging }) => ({
   }))
 });
 
+/** Журнал аудита: фильтры, раскрываемые строки и страницы по 50 записей без перезагрузки. */
 export default async function page({ query: params }) {
   const [log, v, pager] = await Promise.all([
     api.get('/admin/audit', params),
@@ -61,7 +62,7 @@ export default async function page({ query: params }) {
     mount(root) {
       const form = root.querySelector('#audit-filter');
       const target = root.querySelector('#audit-table');
-      // номер страницы за последней сервер привёл к последней: адрес показывает настоящую страницу
+      // Если в адресе страница за последней, сервер отдал последнюю. Исправляем номер и в адресе.
       if (params.page && Number(params.page) !== log.page) {
         replaceUrl('/admin/audit', query({ ...params, page: log.page > 1 ? log.page : '' }));
       }
@@ -82,7 +83,7 @@ export default async function page({ query: params }) {
           toggle(row);
         }
       });
-      // фильтры и страницы применяются без перезагрузки: обновляются таблица, счётчик и адрес
+      // Фильтры и страницы применяются без перезагрузки: обновляются таблица, счётчик и адрес.
       const load = async (page, button) => {
         button.classList.add('is-loading');
         try {

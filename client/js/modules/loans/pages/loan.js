@@ -4,6 +4,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, parseAmount, dmy, percent } from '../../../lib/format.js';
 
 const STATUS_NAMES = { planned: 'ожидается', paid: 'оплачен', overdue: 'просрочен' };
+// полная сумма строки графика: долг, проценты и пеня
 const payment = (r) => r.principal + r.interest + r.penalty;
 
 /** Договор кредита: остаток, досрочное погашение (частичное и полное), ближайшие платежи и график. */

@@ -5,6 +5,7 @@ import { avatarOf } from '../../../lib/avatar.js';
 import { iconRef } from '../../../lib/icons.js';
 import { dmy, dateTime } from '../../../lib/format.js';
 
+// Подпись и цвет метки по статусу проверки анкеты.
 const KYC = {
   submitted: ['Анкета подана', ''],
   in_review: ['Анкета на проверке', ''],

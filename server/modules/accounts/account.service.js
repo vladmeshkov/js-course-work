@@ -1,3 +1,7 @@
+/*
+ * Счета клиентов и внутренние счета банка: открытие, блокировка, закрытие.
+ * Деньги здесь не двигаются: остаток меняют только проводки ledger.post.
+ */
 import { config } from '../../config/index.js';
 import { isDuplicate, withTransaction } from '../../db/pool.js';
 import { buildIban } from '../../shared/iban.js';
@@ -141,7 +145,8 @@ export function listForClient(clientId) {
 export { clientOf };
 
 /**
- * Счета пользователя, с которых можно платить и переводить: текущие и накопительные, при необходимости в одной валюте.
+ * Счета пользователя, с которых можно платить и переводить: текущие и накопительные.
+ * Если задана валюта, только в ней.
  * @param {number} userId
  * @param {{currency?:string}} [filter]
  */

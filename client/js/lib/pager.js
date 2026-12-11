@@ -16,8 +16,8 @@ function pageItems(page, pages) {
 }
 
 /**
- * Загружает разметку и возвращает функцию (сведения о странице, подпись) -> узел переключателя
- * или пустую строку, если страница одна.
+ * Загружает разметку и возвращает функцию, которая собирает переключатель по сведениям о странице.
+ * Если страница всего одна, функция вернёт пустую строку.
  * @returns {Promise<(p: {page:number, pages:number, pageSize:number, total:number}, opts?: {label?:string, noun?:string}) => Node|string>}
  */
 export async function loadPager() {

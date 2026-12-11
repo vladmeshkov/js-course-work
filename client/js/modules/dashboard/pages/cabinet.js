@@ -11,6 +11,7 @@ const KIND_ICON = { current: 'wallet', savings: 'safe', deposit: 'coins', loan: 
 const paymentText = (p) =>
   `${p.overdue ? 'Просроченный платёж по кредиту' : 'Платёж по кредиту'} ${formatAmount(p.total)} BYN до ${dmy(p.dueDate)}`;
 
+/** Главная клиента. Пока анкету не подтвердил сотрудник, вместо кабинета показывается плашка ожидания. */
 export default async function page() {
   const [d, v] = await Promise.all([api.get('/cabinet'), view(import.meta.url, 'cabinet.html')]);
   const { client } = d;
@@ -32,6 +33,7 @@ export default async function page() {
     title: 'Главная',
     body: v.render({
       name: client.first_name,
+      // счётчик на экране докручивает целые рубли, копейки стоят рядом
       count: Math.trunc(totalByn / 100),
       whole,
       cents: `,${cents}`,

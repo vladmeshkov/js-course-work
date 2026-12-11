@@ -1,5 +1,7 @@
 import { query, setClause } from '../../db/pool.js';
 
+// SQL кредитов: продукты, заявки, договоры и график платежей. Суммы в копейках.
+
 export async function listProducts(db = { query }) {
   const { rows } = await db.query('SELECT * FROM loan_products WHERE active ORDER BY id');
   return rows;
@@ -132,6 +134,7 @@ export async function setApplicationStatus(db, id, status) {
   await db.query('UPDATE loan_applications SET status = ? WHERE id = ?', [status, id]);
 }
 
+// Долг на старте равен сумме кредита, а проценты считаются с даты выдачи (last_paid_date).
 export async function insertLoan(db, l) {
   const { insertId } = await db.query(
     `INSERT INTO loans (application_id, client_id, account_id, payout_account_id, amount, rate_percent, term_months,
@@ -193,6 +196,7 @@ export async function schedule(loanId, db = { query }) {
   return rows;
 }
 
+// Все действующие кредиты для закрытия дня, под блокировкой: клиент не погасит кредит посреди обработки.
 export async function lockActiveLoans(db) {
   const { rows } = await db.query(
     "SELECT l.*, (SELECT user_id FROM clients c WHERE c.id = l.client_id) AS user_id FROM loans l WHERE l.status = 'active' ORDER BY l.id FOR UPDATE OF l"
@@ -223,6 +227,7 @@ export async function updateLoan(db, id, fields) {
   await db.query(`UPDATE loans SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
+// При полном погашении будущие платежи не удаляются, а отменяются: в истории видно, что они были.
 export async function cancelPlanned(db, loanId) {
   await db.query(
     "UPDATE loan_schedule SET status = 'cancelled' WHERE loan_id = ? AND status IN ('planned', 'overdue')",
@@ -230,6 +235,7 @@ export async function cancelPlanned(db, loanId) {
   );
 }
 
+// После частичного погашения неоплаченная часть графика строится заново, старые строки не нужны.
 export async function deletePlanned(db, loanId) {
   await db.query("DELETE FROM loan_schedule WHERE loan_id = ? AND status = 'planned'", [loanId]);
 }

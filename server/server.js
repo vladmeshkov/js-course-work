@@ -1,3 +1,5 @@
+// Точка входа: проверяет базу, зачисляет стартовые деньги банка, запускает HTTP или HTTPS
+// и фоновые задачи (очередь писем, резервные копии).
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';

@@ -6,6 +6,9 @@ import { iconRef } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent, waiting, dateTime, decimalComma } from '../../../lib/format.js';
 import { riskOf, ageText, dtiHigh } from '../staff-ui.js';
 
+/** Шкала нагрузки идёт до 125 % предела банка, чтобы превышение было видно. */
+const DTI_SCALE = 1.25;
+
 const SCHEDULE = { annuity: 'аннуитетный', differentiated: 'дифференцированный' };
 const STATUS = {
   manual_review: ['на рассмотрении', 'tag--accent'],
@@ -22,9 +25,13 @@ const REASONS = [
   'Недостоверные сведения в анкете'
 ];
 
-/** Шкала вероятности дефолта (PD): зелёная зона автоодобрения, жёлтая ручного рассмотрения, красная отказа, и где на ней заявка. */
+/**
+ * Шкала вероятности дефолта (PD) и отметка заявки на ней.
+ * Зелёная зона - автоодобрение, жёлтая - ручное рассмотрение, красная - отказ.
+ */
 function meterData(a, limits) {
   const pd = Number(a.pd_percent);
+  // правый край шкалы с запасом, чтобы и порог, и сама заявка не упирались в край
   const max = Math.max(limits.pdManual * 1.5, pd * 1.1, 10);
   const pos = (v) => Math.min(100, (v / max) * 100).toFixed(1);
   return {
@@ -89,14 +96,14 @@ function historyData(h) {
   return { cls: tag.cls, tag: tag.text, rows: rows.map(([name, value]) => ({ name, value })) };
 }
 
-/** Долговая нагрузка (DTI): какая доля дохода уйдёт на платежи. Шкала до 125 % предела, чтобы превышение было видно. */
+/** Долговая нагрузка (DTI): какая доля дохода уйдёт на платежи. */
 function dtiData(dti, maxDti) {
   return {
     over: dti > maxDti,
     text: `${percent(dti)}%`,
     high: dtiHigh(dti, maxDti),
-    bar: Math.min(100, Math.round((dti / (maxDti * 1.25)) * 100)),
-    limitAt: (100 / 1.25).toFixed(1),
+    bar: Math.min(100, Math.round((dti / (maxDti * DTI_SCALE)) * 100)),
+    limitAt: (100 / DTI_SCALE).toFixed(1),
     limit: `предел ${maxDti}%`
   };
 }
@@ -163,6 +170,7 @@ export default async function page({ params, navigate }) {
       experience: `${a.experience_months} мес.`,
       dependents: a.dependents,
       schedule: SCHEDULE[a.schedule_type] ?? a.schedule_type,
+      // сумма кредита к годовому доходу, с одним знаком после запятой
       toIncome: `${percent(Math.round((a.amount / (a.income * 12)) * 1000) / 10)}%`,
       history: historyData(history),
       reasons: REASONS,

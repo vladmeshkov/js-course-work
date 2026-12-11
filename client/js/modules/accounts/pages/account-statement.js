@@ -62,7 +62,7 @@ export default async function page({ params, query, navigate }) {
   try {
     data = await api.get(path, { from: query.from, to: query.to });
   } catch (error) {
-    // неверный период: показываем выписку по умолчанию и сообщение у поля
+    // Неверный период: показываем выписку по умолчанию и сообщение у поля.
     if (!(error instanceof ApiError) || error.code !== 'validation') throw error;
     errors = error.fields;
     kind = '';
@@ -71,7 +71,7 @@ export default async function page({ params, query, navigate }) {
   const { statement, accounts } = data;
   const acc = statement.account;
   const base = `/accounts/${acc.id}/statement`;
-  // при ошибке в полях остаются введённые даты, а выписка показана за период по умолчанию
+  // При ошибке в полях остаются введённые даты, а выписка показана за период по умолчанию.
   const failed = Object.keys(errors).length > 0;
   const inFrom = failed && query.from ? query.from : statement.from;
   const inTo = failed && query.to ? query.to : statement.to;
@@ -130,7 +130,8 @@ export default async function page({ params, query, navigate }) {
       pdfHref: `/api${base}.pdf?${period}`
     }),
     mount(root) {
-      // страницы операций: выписка уже загружена целиком, перерисовывается только список, номер страницы в адресе
+      // Выписка уже загружена целиком, поэтому при смене страницы перерисовываем только список.
+      // Номер страницы пишем в адрес, чтобы после обновления открылась та же страница.
       const keep = failed ? {} : { from: query.from, to: query.to, kind };
       const pageUrl = (page) => base + queryString({ ...keep, page: page > 1 ? page : '' });
       if (String(first.page) !== String(query.page ?? 1)) history.replaceState(null, '', pageUrl(first.page));
@@ -143,7 +144,7 @@ export default async function page({ params, query, navigate }) {
         history.replaceState(null, '', pageUrl(next.page));
         ops.scrollIntoView({ block: 'start' });
       });
-      // свои даты: переход на ту же страницу с новым периодом (вид операций сохраняется)
+      // Свои даты: открываем выписку заново за новый период, вид операций сохраняется.
       root.querySelector('#stmt-form').addEventListener('submit', (event) => {
         event.preventDefault();
         const f = event.currentTarget;

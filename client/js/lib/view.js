@@ -17,7 +17,7 @@
 const cache = new Map();
 const SELECTOR = '[data-text], [data-attr], [data-class], [data-svg]';
 
-/** Значение по ключу: сначала в данных, затем в данных внешних уровней. */
+/** Значение по ключу. Данные внешних уровней находятся через цепочку прототипов (см. child). */
 function get(scope, key) {
   return key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), scope);
 }
@@ -58,6 +58,8 @@ function nodesOf(value) {
 /** Подставляет данные во фрагмент или элемент. Возвращает тот же узел. */
 export function fill(root, data) {
   const scope = data ?? {};
+  // querySelectorAll не заглядывает внутрь <template>, поэтому вложенные шаблоны
+  // заполнит рекурсивный вызов fill для их содержимого.
   for (const tpl of root.querySelectorAll(
     'template[data-if], template[data-unless], template[data-each], template[data-slot]'
   )) {
@@ -124,6 +126,7 @@ export async function view(base, file) {
   try {
     text = await cache.get(url);
   } catch (error) {
+    // Неудачную загрузку не запоминаем: при следующем открытии страницы файл запросится снова.
     cache.delete(url);
     throw error;
   }

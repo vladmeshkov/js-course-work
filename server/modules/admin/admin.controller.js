@@ -25,7 +25,10 @@ export async function eod(req, res) {
   res.json({ bankDate: await eodService.currentBankDate(), balance: await ledgerService.trialBalance() });
 }
 
-/** Закрывает один или несколько дней подряд (для показа). Возвращает итог последнего дня и обновлённые данные страницы. */
+/**
+ * Закрывает один или несколько дней подряд: несколько дней нужны для показа начислений.
+ * Возвращает итог последнего дня и обновлённые данные страницы.
+ */
 export async function runEod(req, res) {
   const { days, ...result } = await eodService.advanceDays(req.user.id, req.body.days);
   res.json({

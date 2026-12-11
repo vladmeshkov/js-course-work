@@ -197,7 +197,7 @@ export async function restoreBackup(userId, name, confirm) {
     await rm(tmp, { force: true });
     await backupModel.dropAuditLogCopy();
   }
-  // Учётные записи теперь такие, как в копии: завершаем все сессии, пусть все войдут заново.
+  // Учётные записи стали такими, как в копии: завершаем все сессии, пусть все войдут заново.
   await backupModel.deleteSessions();
   await auditService.log({ userId, action: 'backup.restore', entity: 'backup', entityId: name });
 }

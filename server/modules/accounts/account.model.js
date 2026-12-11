@@ -1,3 +1,4 @@
+// SQL по счетам. balance - остаток в копейках со знаком «Кт минус Дт», held - сумма активных холдов.
 import { query } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 

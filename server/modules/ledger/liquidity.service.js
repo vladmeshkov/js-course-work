@@ -56,7 +56,7 @@ async function fundCapital(db, done) {
       type: 'capital',
       description: 'Формирование уставного фонда',
       idempotencyKey: 'bank:capital:BYN',
-      skipFundsCheck: true, // уставный фонд - источник денег, ему не из чего «хватать»
+      skipFundsCheck: true, // уставный фонд - источник денег банка, его остаток не с чем сравнивать
       entries: [{ debit: corrByn.id, credit: capital.id, amount: START.capital, currency: 'BYN' }]
     },
     db

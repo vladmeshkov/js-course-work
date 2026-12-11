@@ -4,6 +4,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { flagOf } from '../../../lib/flags.js';
 import { decimalComma } from '../../../lib/format.js';
 
+/** Курсы и тарифы: спреды покупки и продажи по валютам, обновление курсов НБ РБ и настройки банка. */
 export default async function page({ navigate }) {
   const [{ spreads, groups }, v] = await Promise.all([
     api.get('/admin/rates'),
@@ -24,7 +25,7 @@ export default async function page({ navigate }) {
           sellName: `${s.currency}_sell`,
           sell: decimalComma(s.sell_percent),
           sellLabel: `Спред продажи ${s.currency}`,
-          // курсы покупки и продажи считает сервер, те же видит клиент в блоке курсов
+          // Курсы покупки и продажи считает сервер, клиент видит в блоке курсов те же числа.
           buyRate: s.buy_rate === null ? '–' : decimalComma(s.buy_rate.toFixed(4)),
           sellRate: s.sell_rate === null ? '–' : decimalComma(s.sell_rate.toFixed(4))
         };
@@ -76,9 +77,9 @@ export default async function page({ navigate }) {
           const result = await api.post('/admin/rates/settings', data);
           flash('success', result.message);
         } catch (error) {
-          // строка настройки с ошибкой подсвечивается, как поле формы
+          // Строку настройки с ошибкой подсвечиваем, как поле формы. Делаем это в следующем такте:
+          // bindForm перед показом ошибок снимает всю старую подсветку.
           if (error instanceof ApiError) {
-            // после bindForm: он сбрасывает подсветку перед показом ошибок
             setTimeout(() => {
               for (const name of Object.keys(error.fields))
                 settingsForm.querySelector(`[name="${name}"]`)?.closest('.setting')?.classList.add('field--error');

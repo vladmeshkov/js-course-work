@@ -22,8 +22,10 @@ import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 // Номер карты получает контрольную цифру по алгоритму Луна и хранится в базе зашифрованным.
 // CVV и PIN хранятся только хэшем, как пароль. Полный номер и CVV клиент видит один раз - сразу после выпуска.
 // Покупка проверяет статус карты, лимиты (на операцию, сутки, месяц) и разрешены ли платежи в интернете.
+// Деньги покупки: Дт счёт карты, Кт корреспондентский счёт банка (расчёты с платёжной системой).
 
 export const SYSTEMS = { belkart: 'Белкарт', visa: 'Visa', mastercard: 'Mastercard' };
+// BIN - первые 6 цифр номера, по ним платёжная система узнаёт банк. Значения учебные.
 const BIN = { belkart: '911200', visa: '411111', mastercard: '520000' };
 const MAX_ACTIVE_CARDS = 5;
 /** Срок действия карты, месяцев. */
@@ -176,6 +178,7 @@ export function purchase(userId, cardId, { amount, online, place }) {
       throw new BusinessError('Интернет-платежи по карте отключены', 'online_disabled');
     if (amount > card.per_op_limit) throw new BusinessError('Превышен лимит на одну операцию', 'per_op_limit');
 
+    // Строка карты уже заблокирована (lockOwned): две одновременные покупки не обойдут лимит.
     const today = await bankDate(db);
     const monthStart = today.slice(0, 8) + '01';
     if ((await cardModel.spent(db, card.id, today, addDays(today, 1))) + amount > card.daily_limit)

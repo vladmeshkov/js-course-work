@@ -4,6 +4,7 @@ import { formatAmount, formatIban } from '../../../lib/format.js';
 import { flash } from '../../../lib/ui.js';
 import { bindChoiceForm } from '../choice-form.js';
 
+/** Поиск счетов клиента и блокировка или разблокировка счёта с указанием причины. */
 export default async function page({ query, navigate }) {
   const q = String(query.q ?? '').trim();
   const [{ accounts }, v] = await Promise.all([
@@ -28,6 +29,7 @@ export default async function page({ query, navigate }) {
         event.preventDefault();
         const value = new FormData(event.target).get('q').trim();
         navigate(value ? `/staff/accounts?q=${encodeURIComponent(value)}` : '/staff/accounts', {
+          // повторный поиск той же строки не добавляет запись в историю браузера
           replace: value === q
         });
       });

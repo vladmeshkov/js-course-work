@@ -15,6 +15,7 @@ export const DEFAULT_KEYWORDS = ['интернет-банк', 'ТалерБан�
 /**
  * Публичные страницы, которые можно индексировать. Остальные адреса (кабинет, рабочее место сотрудника)
  * закрыты от индексации: meta robots noindex и заголовок X-Robots-Tag.
+ * priority - вес страницы для sitemap.xml, от 0 до 1.
  * @type {Record<string, {title:string, description:string, keywords?:string[], priority:number}>}
  */
 export const PUBLIC_PAGES = {

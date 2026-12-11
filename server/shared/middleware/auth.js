@@ -37,6 +37,7 @@ export async function loadUser(req, res, next) {
   next();
 }
 
+// адреса, без которых сотрудник не сможет настроить 2FA или выйти
 const OPEN_FOR_SETUP = /^\/(session|security|logout|login|health|notifications)(\/|$)/;
 
 /**

@@ -271,7 +271,6 @@ export async function productForForm(id) {
   return product;
 }
 
-/** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
 /**
  * Пороги из настроек банка, по которым интерфейс показывает риск и долговую нагрузку.
  * Те же, по которым решает скоринг: экраны не держат своих копий чисел.
@@ -286,6 +285,7 @@ export async function riskLimits() {
   };
 }
 
+/** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
 export async function queue() {
   return {
     applications: await loanModel.listByStatus('manual_review'),
@@ -329,6 +329,7 @@ export async function sign(userId, applicationId, code) {
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
   await otpService.verify(userId, `loan:${applicationId}`, code);
   return withTransaction(async (db) => {
+    // Статус проверяем ещё раз под блокировкой: два одновременных подписания не должны выдать кредит дважды.
     const locked = await loanModel.lockApplication(db, applicationId);
     if (locked.status !== 'approved') throw new BusinessError('Заявка уже обработана');
     const today = await bankDate(db);
@@ -401,7 +402,7 @@ export async function getLoan(userId, id) {
   const schedule = await loanModel.schedule(loan.id);
   const today = await bankDate();
   const overdue = schedule.filter((r) => r.status === 'overdue');
-  // dpd - days past due, сколько дней длится самая старая просрочка
+  // dpd (days past due) - сколько дней длится самая старая просрочка
   const dpd = overdue.length ? daysBetween(overdue[0].due_date, today) : 0;
   const next = schedule.find((r) => r.status === 'planned' || r.status === 'overdue') ?? null;
   const quote = loan.status === 'active' ? quoteFull(loan, schedule, today) : null;

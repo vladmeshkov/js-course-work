@@ -11,7 +11,8 @@ import * as settingsModel from '../settings/settings.model.js';
 
 // 80 % выборки идёт на обучение, остальное - на проверку
 const TRAIN_SHARE = 0.8;
-// порог PD для метрики точности: дефолтов в выборке около 10 %, при пороге 0,5 модель почти всех считала бы надёжными
+// Порог PD для метрики точности. Дефолтов в выборке около 10 %,
+// и при пороге 0,5 модель почти всех считала бы надёжными.
 const ACCURACY_PD_THRESHOLD = 0.15;
 
 export const activeModel = (db) => scoringModel.findActive(db);
@@ -25,7 +26,7 @@ export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   const cut = Math.floor(samples * TRAIN_SHARE);
   const model = train(x.slice(0, cut), y.slice(0, cut));
   const metrics = evaluate(model, x.slice(cut), y.slice(cut), ACCURACY_PD_THRESHOLD);
-  // смена активной модели атомарна: заявки не увидят момента, когда активной модели нет
+  // Смена модели в одной транзакции: заявки не застанут момент, когда активной модели нет.
   const version = await withTransaction(async (db) => {
     const next = (await scoringModel.lastVersion(db)) + 1;
     await scoringModel.insertActive(db, { version: next, model, metrics, samples });
@@ -73,8 +74,9 @@ function featureNotes(coefficients, features, pd) {
 }
 
 /**
- * Оценка заявки моделью. Решение: нагрузка выше предела: отказ; PD не выше порога автоодобрения и сумма до лимита: одобрение;
- * PD не выше порога ручного рассмотрения: ручное рассмотрение; иначе отказ.
+ * Оценка заявки моделью. Нагрузка выше предела - всегда отказ.
+ * Дальше решает PD: до порога одобрения (и сумма в пределах автолимита) - одобрение,
+ * до порога рассмотрения - к специалисту, выше - отказ.
  * @param {{coefficients:object, version:number}} model
  * @param {{age:number, income:number, dti:number, experienceMonths:number, dependents:number, amount:number}} application
  * @param {{maxDti:number, autoLimit:number}} limits

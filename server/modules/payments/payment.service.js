@@ -214,6 +214,7 @@ export async function createAutopayment(userId, { templateId, amount, day }) {
   if (!template) throw new NotFoundError('Шаблон не найден');
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
+  // Не позже 28-го: такое число есть в каждом месяце, включая февраль.
   if (!Number.isInteger(day) || day < 1 || day > 28) errors.day = 'День месяца от 1 до 28';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
@@ -232,7 +233,7 @@ export async function cancelAutopayment(userId, id) {
   await paymentModel.cancelAutopayment(client.id, id);
 }
 
-// После стольких неудач подряд автоплатёж выключается, чтобы не долбить пустой счёт каждый день.
+// После стольких неудач подряд автоплатёж выключается: нет смысла каждый день пытаться списать с пустого счёта.
 const MAX_FAILS = 3;
 
 /**

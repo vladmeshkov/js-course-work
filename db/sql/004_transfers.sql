@@ -1,7 +1,8 @@
--- Переводы: заявки на перевод с подтверждением кодом
+-- Переводы: заявки на перевод с подтверждением кодом.
+-- Заявка живёт до expires_at; после ввода кода по ней проводится документ.
 
 CREATE TABLE transfer_intents (
-  id               CHAR(36) NOT NULL PRIMARY KEY,
+  id               CHAR(36) NOT NULL PRIMARY KEY,  -- UUID, чтобы номер чужой заявки нельзя было подобрать
   user_id          BIGINT NOT NULL,
   kind             VARCHAR(10) NOT NULL,
   from_account_id  BIGINT NOT NULL,

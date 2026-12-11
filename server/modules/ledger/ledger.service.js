@@ -46,6 +46,8 @@ async function postInTransaction(db, request) {
     if (existing) return { documentId: existing, duplicate: true };
   }
 
+  // Счета блокируются по возрастанию id: два встречных перевода берут блокировки в одном порядке
+  // и не ждут друг друга вечно (deadlock). Проверка остатков идёт уже под блокировкой.
   const accounts = await accountModel.lockAll(
     db,
     entries.flatMap((e) => [e.debit, e.credit])
@@ -146,6 +148,7 @@ export function reverse(documentId, options = {}) {
       description: options.reason ?? `Сторно документа ${documentId}`,
       initiatedBy: options.userId,
       reversesId: documentId,
+      // Сторно возвращает деньги туда, откуда они пришли, поэтому остатки не проверяем.
       skipFundsCheck: true,
       entries: postings.map((p) => ({
         debit: p.credit_account_id,

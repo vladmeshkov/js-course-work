@@ -9,6 +9,7 @@ import { documentLabel } from '../../../lib/labels.js';
 const fileHref = (trial, currency, ext) =>
   `/api/admin/reports/trial.${ext}${query({ from: trial.from, to: trial.to, currency })}`;
 
+/** Все суммы строки в «1 234,56». */
 const fmt = (row) => Object.fromEntries(Object.entries(row).map(([k, value]) => [k, formatAmount(value)]));
 
 /** Данные шаблона report: ведомость, показатели портфеля и операции, всё, что обновляется при смене периода. */
@@ -56,6 +57,7 @@ function reportData({ trial, portfolio, currency }) {
   };
 }
 
+/** Отчёты: оборотно-сальдовая ведомость за период и валюту, портфель кредитов и вкладов, обороты по видам операций. */
 export default async function page({ query: params }) {
   const v = await view(import.meta.url, 'admin-reports.html');
   let data;
@@ -63,7 +65,7 @@ export default async function page({ query: params }) {
   try {
     data = await api.get('/admin/reports', params);
   } catch (error) {
-    // неверный период в адресе: показываем ведомость за период по умолчанию и сообщение об ошибке
+    // Неверный период в адресе: показываем ведомость за период по умолчанию и сообщение об ошибке.
     if (!(error instanceof ApiError) || error.status !== 422) throw error;
     periodError = error.fields.from || error.message;
     data = await api.get('/admin/reports', { currency: params.currency });

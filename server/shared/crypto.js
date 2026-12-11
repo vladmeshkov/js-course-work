@@ -1,3 +1,5 @@
+// Шифрование персональных данных в базе (паспорт, идентификационный номер) ключом DATA_KEY из .env.
+// По копии базы без ключа эти поля не прочитать: в ней только шифртекст.
 import crypto from 'node:crypto';
 import { config } from '../config/index.js';
 
@@ -24,7 +26,10 @@ export function decrypt(payload) {
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
 
-/** Детерминированный хэш для поиска по зашифрованному полю и проверки дублей. */
+/**
+ * Одинаковый для одинаковых значений хэш: по нему ищут запись и проверяют дубли, не расшифровывая поле.
+ * Это HMAC с ключом, а не простой SHA-256: номера паспортов короткие, и простой хэш легко подобрать перебором.
+ */
 export function lookupHash(value) {
   return crypto.createHmac('sha256', config.dataKey).update(value).digest('hex');
 }

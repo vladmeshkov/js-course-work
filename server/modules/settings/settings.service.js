@@ -123,6 +123,7 @@ function parseSetting(meta, text) {
 export async function update(userId, values) {
   const errors = {};
   const changes = [];
+  // Идём по META, а не по присланным полям: ключи, которых нет в описании, сохранить нельзя.
   for (const [key, meta] of Object.entries(META)) {
     if (!(key in values)) continue;
     const { stored, error } = parseSetting(meta, String(values[key]).trim());

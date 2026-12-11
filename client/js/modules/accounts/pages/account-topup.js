@@ -34,7 +34,7 @@ export default async function page({ query, navigate }) {
       );
       const select = root.querySelector('#account');
       const set = (id, text) => (root.querySelector(`#${id}`).textContent = text);
-      // итог справа пересчитывается при смене счёта и суммы
+      // Итог справа пересчитывается при смене счёта и суммы.
       const recalc = () => {
         const acc = own.find((a) => a.id === Number(select.value));
         if (!acc) return;
@@ -47,6 +47,7 @@ export default async function page({ query, navigate }) {
       select.addEventListener('change', recalc);
       amount.addEventListener('input', recalc);
       recalc();
+      // Один ключ на открытие страницы: повторная отправка после сбоя сети не зачислит деньги дважды.
       const key = requestKey();
       bindForm(form, async (data) => {
         const result = await api.post(`/accounts/${data.account}/topup`, {

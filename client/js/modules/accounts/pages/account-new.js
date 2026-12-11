@@ -4,7 +4,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { flagOf } from '../../../lib/flags.js';
 import { CURRENCIES, CURRENCY_INFO } from '../../../currencies.js';
 
-// пояснение к виду счёта (текст для текущего счёта стоит и в разметке)
+// Пояснение под выбором вида счёта. Текст для текущего счёта есть и в разметке: он выбран по умолчанию.
 const NOTES = {
   current: 'Текущий счёт нужен для платежей, переводов и карт.',
   savings: 'Накопительный счёт нужен для откладывания денег: платежи и карты к нему не привязываются.'
@@ -27,7 +27,7 @@ export default async function page({ navigate }) {
       const form = root.querySelector('#acc-form');
       const cur = root.querySelector('#acc-cur');
       const note = root.querySelector('#kind-note');
-      // выбранная валюта попадает на талон, к виду счёта показывается пояснение
+      // Выбранная валюта сразу видна на талоне, а под видом счёта меняется пояснение.
       form.addEventListener('change', (event) => {
         if (event.target.name === 'currency') cur.textContent = event.target.value;
         if (event.target.name === 'kind') note.textContent = NOTES[event.target.value];

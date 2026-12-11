@@ -1,5 +1,7 @@
 import { query } from '../../db/pool.js';
 
+// SQL вкладов. Суммы в копейках, ставки в процентах годовых (DECIMAL).
+
 export async function listProducts(db = { query }) {
   const { rows } = await db.query('SELECT * FROM deposit_products WHERE active ORDER BY currency, term_months, id');
   return rows;
@@ -10,6 +12,7 @@ export async function findProduct(id, db = { query }) {
   return rows[0];
 }
 
+// paid_until = дата открытия: проценты ещё не начислялись ни за один день.
 export async function insert(db, d) {
   const { insertId } = await db.query(
     `INSERT INTO deposits (client_id, product_id, account_id, payout_account_id, currency, amount, rate_percent,
@@ -54,6 +57,8 @@ export async function findForClient(id, clientId, db = { query }) {
   return rows[0];
 }
 
+// Вклады, по которым пора начислять проценты. Строки блокируются, чтобы два закрытия дня
+// не начислили одно и то же дважды.
 export async function lockActiveDue(db, bankDate) {
   const { rows } = await db.query(
     `SELECT d.*, (SELECT user_id FROM clients c WHERE c.id = d.client_id) AS user_id FROM deposits d WHERE d.status = 'active' AND d.paid_until < ? ORDER BY d.id FOR UPDATE OF d`,

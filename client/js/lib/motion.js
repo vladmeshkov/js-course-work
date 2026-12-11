@@ -6,6 +6,8 @@
 
 const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const CONTAINERS = '.tiles, .quad, .metrics, .card-row, .split, .row, .overview';
+// Экран загрузки показываем, только если ответ задержался дольше этого (мс), иначе быстрые переходы мигали бы.
+const LOADER_DELAY_MS = 350;
 let observer = null;
 let bar = null;
 let loader = null;
@@ -19,8 +21,6 @@ function format(n) {
 /** Находит полосу и экран загрузки из index.html (один раз). */
 export function setup() {
   if (bar) return;
-  // Полоса и экран загрузки размечены в index.html. Экран показываем, только если ответ задержался
-  // дольше 350 мс, иначе быстрые переходы мигали бы.
   bar = document.getElementById('page-progress');
   loader = document.getElementById('page-loader');
 }
@@ -28,13 +28,14 @@ export function setup() {
 /** Запрос начался: показываем полосу, а при долгом ожидании и экран загрузки. */
 export function busy() {
   setup();
+  // Запросов может идти несколько сразу: полоса гаснет, когда закончится последний.
   pending += 1;
   // Перезапуск CSS-анимации: убрать класс, заставить браузер пересчитать раскладку, вернуть класс.
   bar.classList.remove('is-active');
   void bar.offsetWidth;
   bar.classList.add('is-active');
   clearTimeout(loaderTimer);
-  loaderTimer = setTimeout(() => loader.classList.add('is-on'), 350);
+  loaderTimer = setTimeout(() => loader.classList.add('is-on'), LOADER_DELAY_MS);
 }
 
 /** Запрос закончился. */

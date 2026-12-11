@@ -1,3 +1,4 @@
+// Сессии express-session хранятся в таблице sessions MySQL, поэтому вход не сбрасывается при перезапуске сервера.
 import session from 'express-session';
 import { config } from '../../config/index.js';
 import { pool } from '../../db/pool.js';
@@ -65,7 +66,9 @@ export function sessionMiddleware() {
     name: 'sid',
     secret: config.sessionSecret,
     resave: false,
+    // пустые сессии гостей не сохраняются, иначе каждый заход робота добавлял бы строку в таблицу
     saveUninitialized: false,
+    // httpOnly: скрипт страницы не прочитает cookie; sameSite lax: чужой сайт не пошлёт её в POST-запросе
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd || config.https, maxAge: MAX_AGE_MS }
   });
 }

@@ -50,11 +50,8 @@ export function ageOf(birthDate) {
 /** Возраст словами: «31 год», «32 года», «35 лет». */
 export function ageText(birthDate) {
   const n = ageOf(birthDate);
-  const word =
-    n % 10 === 1 && n % 100 !== 11
-      ? 'год'
-      : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)
-        ? 'года'
-        : 'лет';
+  let word = 'лет';
+  if (n % 10 === 1 && n % 100 !== 11) word = 'год';
+  else if ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) word = 'года';
   return `${n} ${word}`;
 }

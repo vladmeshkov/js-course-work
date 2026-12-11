@@ -3,7 +3,8 @@ import { likePattern } from '../../shared/validate.js';
 
 /** @typedef {{id:number, login:string, role_code:string, role_name:string, status:string, failed_attempts:number, locked_until:Date|null, session_version:number}} UserRow */
 
-// хэш пароля и секрет TOTP сюда не входят: строка пользователя живёт в req.user весь запрос, секреты берёт findSecrets
+// Хэша пароля и секрета TOTP здесь нет: эта строка лежит в req.user весь запрос.
+// Секреты отдельно отдаёт findSecrets.
 const SELECT_USER = `
   SELECT u.id, u.login, u.status, u.failed_attempts, u.locked_until, u.totp_enabled, u.last_login_at, u.notify_email, u.session_version,
          r.code AS role_code, r.name AS role_name,
@@ -114,7 +115,6 @@ export async function setRole(id, roleCode, db = { query }) {
   await db.query('UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ?) WHERE id = ?', [roleCode, id]);
 }
 
-/** Дата создания учётной записи. */
 export async function createdAt(id) {
   const { rows } = await query('SELECT created_at FROM users WHERE id = ?', [id]);
   return rows[0]?.created_at ?? null;

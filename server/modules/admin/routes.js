@@ -3,7 +3,7 @@ import { requirePermission } from '../../shared/middleware/auth.js';
 import * as admin from './admin.controller.js';
 import { idParam } from '../../shared/validate.js';
 
-/** Администрирование: курсы и тарифы, пользователи, журнал аудита, копии, отчёты, операционный день. Подключается под /api. */
+/** Администрирование. Каждый маршрут проверяет своё право, а не название роли. Подключается под /api. */
 const router = Router();
 router.param('id', idParam);
 

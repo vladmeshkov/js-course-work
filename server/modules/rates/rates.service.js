@@ -10,7 +10,8 @@ import * as auditService from '../audit/audit.service.js';
 
 const FOREIGN = Object.keys(NAMES);
 
-// Курсы по умолчанию, если API Нацбанка недоступен (учебные значения)
+// Курсы по умолчанию, если API Нацбанка недоступен (учебные значения).
+// rate - BYN за scale единиц валюты: Нацбанк даёт рубли за 100, юани за 10.
 const FALLBACK = {
   USD: { rate: 3.275, scale: 1 },
   EUR: { rate: 3.812, scale: 1 },

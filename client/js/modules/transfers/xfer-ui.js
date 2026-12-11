@@ -1,3 +1,4 @@
+// Общие части страниц перевода: шапка с вкладками видов перевода и экран подтверждения кодом.
 import { view } from '../../lib/view.js';
 import { iconRef } from '../../lib/icons.js';
 import { api, ApiError } from '../../lib/api.js';
@@ -34,11 +35,13 @@ export function headData(mode, title, perks) {
 }
 
 /**
- * Страница подтверждения перевода кодом из письма (перевод клиенту, между своими и в другой банк).
- * Под полем кода идёт обратный отсчёт срока действия кода и число оставшихся попыток.
+ * Страница подтверждения перевода кодом из письма: клиенту, между своими счетами и в другой банк.
+ * Под полем кода идёт обратный отсчёт срока кода и число оставшихся попыток.
+ * В p: details - строки описания перевода, base - адрес API перевода,
+ * statusUrl - откуда перечитать срок и попытки, done - куда перейти после подтверждения,
+ * cancelled - куда перейти после отмены.
  * @param {{amount:number, currency:string, details:string[], code:{secondsLeft:number, attemptsLeft:number}|null,
  *   demoCode?:string, base:string, statusUrl:string, done:(result:any) => string, cancelled:string}} p
- *   details - строки описания, base - адрес API перевода, statusUrl - откуда перечитать срок и попытки, done - куда перейти после подтверждения
  * @param {{navigate:Function, refreshSession:Function}} ctx
  */
 export async function confirmPage(
@@ -96,6 +99,7 @@ function codeTimer(root, initial) {
   let attempts = 0;
   let tick = null;
   const render = () => {
+    // со страницы ушли: таймер больше не нужен
     if (!out.isConnected) return clearInterval(tick);
     const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
     if (!left || attempts <= 0) {

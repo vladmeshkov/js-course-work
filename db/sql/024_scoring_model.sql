@@ -3,7 +3,7 @@
 CREATE TABLE scoring_models (
   id            INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   version       INT NOT NULL UNIQUE,
-  coefficients  JSON NOT NULL,                              -- {mean, std, weights, bias} в порядке признаков из lib/regression.js
+  coefficients  JSON NOT NULL,                              -- {mean, std, weights, bias} в порядке признаков из loans/regression.js
   metrics       JSON NOT NULL DEFAULT (JSON_OBJECT()),      -- точность, AUC, KS на тестовой выборке
   samples       INT NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT FALSE,

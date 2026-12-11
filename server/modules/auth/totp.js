@@ -8,6 +8,8 @@ import crypto from 'node:crypto';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_SECONDS = 30;
 
+// Base32 по RFC 4648: в таком виде секрет понимают приложения-аутентификаторы. 5 бит на символ.
+
 export function base32Encode(buffer) {
   let bits = '';
   for (const byte of buffer) bits += byte.toString(2).padStart(8, '0');
@@ -38,6 +40,8 @@ export function hotp(secret, counter, digits = 6) {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(counter));
   const hmac = crypto.createHmac('sha1', base32Decode(secret)).update(buf).digest();
+  // Динамическое усечение (RFC 4226): младшие 4 бита последнего байта дают смещение,
+  // с него берутся 31 бит, а от числа остаются последние digits цифр.
   const offset = hmac[hmac.length - 1] & 0x0f;
   const binary = ((hmac[offset] & 0x7f) << 24) | (hmac[offset + 1] << 16) | (hmac[offset + 2] << 8) | hmac[offset + 3];
   return String(binary % 10 ** digits).padStart(digits, '0');
@@ -51,7 +55,7 @@ export function totp(secret, timeMs = Date.now()) {
 
 /**
  * Проверяет код с допуском на расхождение часов (по два интервала в обе стороны, то есть плюс-минус минута).
- * Интервалы, не новее lastStep, отклоняются: один и тот же код нельзя использовать дважды.
+ * Интервалы не новее lastStep отклоняются: один и тот же код нельзя использовать дважды.
  * @returns {number | null} номер подошедшего интервала или null
  */
 export function verify(secret, token, { timeMs = Date.now(), window = 2, lastStep = null } = {}) {

@@ -3,6 +3,7 @@ import { api, query } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
+import { CLIENT_ROLE } from '../../../lib/session.js';
 
 /** Состояние учётной записи. Временная блокировка после неудачных входов снимается сама, поэтому показываем срок. */
 function stateText(u) {
@@ -21,7 +22,7 @@ function userRow(u, me, staffRoles) {
     name: u.last_name ? u.last_name + ' ' + u.first_name : u.login,
     info: `${u.login}, ${u.last_login_at ? 'вход ' + dateTime(u.last_login_at) : 'не входил'}`,
     isMe: u.id === me,
-    roleMenu: u.role_code !== 'client' && u.id !== me,
+    roleMenu: u.role_code !== CLIENT_ROLE && u.id !== me,
     roleItems: staffRoles.map((r) => ({
       name: r.name,
       code: r.code,
@@ -42,6 +43,7 @@ function userRow(u, me, staffRoles) {
   };
 }
 
+/** Пользователи: поиск, фильтр по роли, смена роли сотрудника, блокировка и создание учётной записи. */
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
   const role = params.role ?? '';
@@ -50,7 +52,7 @@ export default async function page({ session, query: params, navigate }) {
     view(import.meta.url, 'admin-users.html')
   ]);
   const me = session.user.id;
-  const staffRoles = roles.filter((r) => r.code !== 'client');
+  const staffRoles = roles.filter((r) => r.code !== CLIENT_ROLE);
   const address = location.pathname + location.search;
   return {
     title: 'Пользователи',
@@ -102,7 +104,7 @@ export default async function page({ session, query: params, navigate }) {
         }
         await refresh();
       };
-      // Строка «Точно заблокировать?» под кнопкой: показать или спрятать.
+      // Строка подтверждения блокировки под кнопкой: её показывает и прячет обработчик клика ниже.
       const confirmRow = (id) => root.querySelector(`#${id}`);
 
       list.addEventListener('focusout', (event) => {

@@ -43,6 +43,7 @@ export function maskEmail(email) {
   return `${name.slice(0, 1)}***@${domain}`;
 }
 
+// В текст письма попадает ввод людей (например, причина отказа), поэтому HTML экранируем.
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -142,7 +143,10 @@ export async function enqueue(userId, { title, body }, db = { query }) {
 // Идёт ли сейчас рассылка: медленный SMTP не должен получить одни и те же письма от двух запусков таймера.
 let processing = false;
 
-/** Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой, после пяти попыток письмо помечается как неотправленное. */
+/**
+ * Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой.
+ * После MAX_ATTEMPTS попыток письмо помечается как неотправленное.
+ */
 export async function processOutbox(limit = 20) {
   if (!enabled()) return { sent: 0, failed: 0 };
   if (processing) return { sent: 0, failed: 0 };

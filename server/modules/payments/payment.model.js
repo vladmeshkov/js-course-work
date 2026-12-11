@@ -1,6 +1,8 @@
 import { query, setClause } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 
+// SQL каталога платежей, платежей клиента, шаблонов и автоплатежей. Суммы в копейках.
+
 export const categories = async () =>
   (
     await query(

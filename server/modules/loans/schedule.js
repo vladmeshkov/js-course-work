@@ -90,7 +90,9 @@ export function rebuildAfterPrepayment({
   if (mode === 'term') {
     let n;
     if (type === 'annuity') {
-      // платёж должен покрывать проценты: иначе долг не гасится
+      // Число платежей из формулы аннуитета: n = -ln(1 - S * i / A) / ln(1 + i).
+      // Платёж должен покрывать проценты, иначе долг не гасится и срок не сокращаем.
+      // Поправка 1e-9 нужна, чтобы погрешность float не превратила ровно 12 в 13.
       const interestOnly = balance * i;
       n =
         currentPayment <= interestOnly

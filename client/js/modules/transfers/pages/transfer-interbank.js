@@ -14,6 +14,7 @@ const STATUS_NAMES = {
   cancelled: 'отменён'
 };
 
+/** Перевод в другой банк через клиринг и история таких переводов с отменой до отправки. */
 export default async function page({ navigate, refreshSession }) {
   const [{ accounts, banks, history }, v, xv] = await Promise.all([
     api.get('/transfers/interbank'),

@@ -6,7 +6,7 @@ import * as cardService from './card.service.js';
 // флажок формы приходит как 'on', из JSON - как true
 const isChecked = (value) => value === 'on' || value === true;
 
-/** Карты клиента и названия платёжных систем. Если карта одна или больше, клиент открывает первую. */
+/** Карты клиента и названия платёжных систем. Если карты есть, страница сразу открывает первую. */
 export async function index(req, res) {
   res.json({ cards: await cardService.listForClient(req.user.id), systems: cardService.SYSTEMS });
 }

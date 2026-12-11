@@ -6,7 +6,7 @@ import { encrypt, lookupHash } from '../server/shared/crypto.js';
 
 let counter = 0;
 
-/** Создаёт верифицированного клиента с текущим счётом в BYN и заданным остатком (взнос через кассу). */
+/** Создаёт проверенного клиента с текущим счётом (по умолчанию в BYN) и заданным остатком (взнос через кассу). */
 export async function createClientWithAccount(startBalance = 0, currency = 'BYN', passwordHash = 'x') {
   const n = ++counter + Math.floor(Math.random() * 1e6);
   return withTransaction(async (db) => {

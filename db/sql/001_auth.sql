@@ -25,6 +25,7 @@ CREATE TABLE users (
   password_hash    VARCHAR(100) NOT NULL,
   role_id          SMALLINT NOT NULL,
   status           VARCHAR(10) NOT NULL DEFAULT 'active',
+  -- неудачные входы подряд; после порога вход закрывается до locked_until (защита от перебора пароля)
   failed_attempts  INT NOT NULL DEFAULT 0,
   locked_until     DATETIME(3) NULL,
   last_login_at    DATETIME(3) NULL,
@@ -46,6 +47,7 @@ CREATE TABLE clients (
   phone            VARCHAR(13) NOT NULL,
   email            VARCHAR(254) NULL,
   id_number_enc    TEXT NOT NULL,
+  -- хэш номера нужен, чтобы найти повторную регистрацию без расшифровки всех анкет
   id_number_hash   VARCHAR(64) NOT NULL UNIQUE,
   passport_enc     TEXT NOT NULL,
   kyc_status       VARCHAR(12) NOT NULL DEFAULT 'submitted',
@@ -84,7 +86,8 @@ BEGIN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Таблица audit_log допускает только добавление записей';
 END;
 
--- Одноразовые коды подтверждения операций (OTP)
+-- Одноразовые коды подтверждения операций (OTP). Хранится только хэш кода,
+-- attempts ограничивает число попыток ввода.
 CREATE TABLE otp_codes (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id     BIGINT NOT NULL,

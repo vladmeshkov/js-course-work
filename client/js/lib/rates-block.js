@@ -48,6 +48,7 @@ function tween(el, to) {
     el.textContent = formatAmount(to);
     return;
   }
+  // Если прошлая анимация ещё идёт, останавливаем её, иначе две анимации спорили бы за одно число.
   cancelAnimationFrame(Number(el.dataset.frame));
   let start = null;
   const step = (ts) => {
@@ -105,6 +106,7 @@ export function mountConverter(root) {
     const to = toSel.value;
     const others = [...fromSel.options].filter((o) => o.value !== from && o.value !== to);
     try {
+      // Сумма пользователя, затем одна единица валюты для строки курса, затем остальные валюты.
       const [main, one, ...rest] = await Promise.all([
         api.get('/rates/convert', { from, to, amount: amount.value }),
         api.get('/rates/convert', { from, to, amount: '1' }),

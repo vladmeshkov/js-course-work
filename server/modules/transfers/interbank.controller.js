@@ -46,7 +46,7 @@ export async function create(req, res) {
   res.status(201).json({ id: r.transfer.id, sentTo, demoCode });
 }
 
-/** Данные экрана подтверждения. Если перевод уже не ждёт кода, клиент уходит к списку переводов (status != pending_otp). */
+/** Данные экрана подтверждения. Если перевод уже не ждёт кода (status не pending_otp), клиент уходит к списку переводов. */
 export async function showConfirm(req, res) {
   const transfer = await interbankService.getForUser(req.user.id, idOf(req));
   res.json({

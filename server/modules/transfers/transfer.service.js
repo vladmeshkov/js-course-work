@@ -28,7 +28,7 @@ import { requireVerified } from '../clients/client.service.js';
 // С каких счетов можно переводить и на какие зачислять (не кредитные и не служебные).
 const PAYMENT_KINDS = ['current', 'savings'];
 
-// Антифрод не проверяет переводы между своими счетами: им всегда «можно».
+// Антифрод не проверяет переводы между своими счетами: они всегда разрешены.
 const SAFE = { score: 0, reasons: [], decision: 'allow', special: false };
 
 const verifiedClient = (userId) => requireVerified(userId, 'Операции доступны после проверки анкеты сотрудником банка');

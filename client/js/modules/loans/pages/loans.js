@@ -6,6 +6,7 @@ import { isStaff } from '../../../lib/session.js';
 /** Значки продуктов по очереди: процент, кошелёк, дом, календарь, ноутбук. */
 const ICONS = ['percent', 'wallet', 'house', 'calendar', 'laptop'];
 
+// статусы заявок в списке клиента; подписанные заявки уже видны как кредиты
 const LABELS = {
   manual_review: 'на рассмотрении',
   approved: 'одобрена',
@@ -54,6 +55,7 @@ export default async function page({ session }) {
         img: `/img/3d/${ICONS[i % ICONS.length]}.webp`,
         name: p.name,
         rate: `${percent(p.rate_percent)}%`,
+        // метка «Популярный» у первого продукта каталога
         popular: i === 0,
         cta: 'Рассчитать платёж →',
         points: [

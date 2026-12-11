@@ -1,5 +1,6 @@
-// Шапка сайта: утилитная полоса, поиск, логотип, меню по роли. Обработчики навешиваются один раз на контейнер (делегирование),
-// поэтому шапку можно перерисовывать при каждом переходе.
+// Шапка сайта: утилитная полоса, поиск, логотип и меню по роли.
+// Обработчики висят один раз на контейнере шапки (делегирование), поэтому саму шапку можно
+// перерисовывать при каждом переходе.
 import { api } from './api.js';
 import { avatarOf } from './avatar.js';
 import { iconNode } from './icons.js';
@@ -52,7 +53,7 @@ function found(q) {
   );
 }
 
-/** Найденное по группам. i - номер пункта для «лесенки» появления (дальше 12-го без задержки). */
+/** Найденное по группам. i - номер пункта для лесенки появления, после 12-го задержка уже не растёт. */
 function groupsOf(list) {
   const groups = new Map();
   list.slice(0, MAX_RESULTS).forEach((it, n) => {
@@ -132,7 +133,7 @@ export function resetSearch() {
   category = 'Все';
 }
 
-/** Один раз подключает обработчики шапки: поиск, выход, переключатель темы (его обработчик в theme.js вешается на кнопки при загрузке). */
+/** Один раз подключает обработчики шапки: поиск, выход и переключатель темы (саму тему меняет theme.js). */
 export function bindHeader(root, { onLogout }) {
   root.addEventListener('click', (event) => {
     const t = event.target;
@@ -159,6 +160,7 @@ export function bindHeader(root, { onLogout }) {
   document.addEventListener('keydown', (event) => {
     const panel = document.getElementById('search-panel');
     if (event.key === 'Escape' && panel && !panel.hidden) closeSearch();
+    // Клавиша / открывает поиск, как на многих сайтах, но не когда человек печатает в поле.
     const tag = event.target?.tagName ?? '';
     if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && panel?.hidden) {
       event.preventDefault();

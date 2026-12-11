@@ -30,6 +30,7 @@ CREATE TABLE users (
   password_hash    VARCHAR(100) NOT NULL,
   role_id          SMALLINT NOT NULL,
   status           VARCHAR(10) NOT NULL DEFAULT 'active',
+  -- неудачные входы подряд; после порога вход закрывается до locked_until (защита от перебора пароля)
   failed_attempts  INT NOT NULL DEFAULT 0,
   locked_until     DATETIME(3) NULL,
   last_login_at    DATETIME(3) NULL,
@@ -51,6 +52,7 @@ CREATE TABLE clients (
   phone            VARCHAR(13) NOT NULL,
   email            VARCHAR(254) NULL,
   id_number_enc    TEXT NOT NULL,
+  -- хэш номера нужен, чтобы найти повторную регистрацию без расшифровки всех анкет
   id_number_hash   VARCHAR(64) NOT NULL UNIQUE,
   passport_enc     TEXT NOT NULL,
   kyc_status       VARCHAR(12) NOT NULL DEFAULT 'submitted',
@@ -93,7 +95,8 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Одноразовые коды подтверждения операций (OTP)
+-- Одноразовые коды подтверждения операций (OTP). Хранится только хэш кода,
+-- attempts ограничивает число попыток ввода.
 CREATE TABLE otp_codes (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id     BIGINT NOT NULL,
@@ -137,12 +140,12 @@ CREATE TABLE account_number_seq (
 );
 
 -- Счета клиентов и внутренние счета банка (owner_client_id IS NULL).
--- balance хранится в копейках и является кэшем: он обновляется в той же транзакции, что и проводки.
+-- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш: он обновляется в той же транзакции, что и проводки.
 CREATE TABLE accounts (
   id               BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   iban             CHAR(28) NOT NULL UNIQUE,
   owner_client_id  BIGINT NULL,
-  balance_code     CHAR(4) NOT NULL,
+  balance_code     CHAR(4) NOT NULL,              -- балансовый счёт плана счетов, по нему собирается ОСВ
   kind             VARCHAR(10) NOT NULL,
   title            VARCHAR(120) NOT NULL,
   -- назначение внутреннего счёта: cash, income, expense и т. д. (для клиентских счетов NULL)
@@ -173,11 +176,11 @@ CREATE TABLE documents (
   id                BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   type              VARCHAR(40) NOT NULL,
   status            VARCHAR(10) NOT NULL DEFAULT 'posted',
-  idempotency_key   VARCHAR(120) NULL UNIQUE,
+  idempotency_key   VARCHAR(120) NULL UNIQUE,   -- повторный запрос с тем же ключом не проведёт операцию дважды
   initiated_by      BIGINT NULL,
   bank_date         DATE NOT NULL,
   description       VARCHAR(500) NOT NULL DEFAULT '',
-  reverses_id       BIGINT NULL,
+  reverses_id       BIGINT NULL,              -- у сторно: какой документ он отменяет
   created_at        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   FOREIGN KEY (initiated_by) REFERENCES users (id) ON DELETE SET NULL,
   FOREIGN KEY (reverses_id) REFERENCES documents (id),
@@ -286,10 +289,11 @@ CREATE TABLE settings (
 );
 
 -- 004_transfers.sql
--- Переводы: заявки на перевод с подтверждением кодом
+-- Переводы: заявки на перевод с подтверждением кодом.
+-- Заявка живёт до expires_at; после ввода кода по ней проводится документ.
 
 CREATE TABLE transfer_intents (
-  id               CHAR(36) NOT NULL PRIMARY KEY,
+  id               CHAR(36) NOT NULL PRIMARY KEY,  -- UUID, чтобы номер чужой заявки нельзя было подобрать
   user_id          BIGINT NOT NULL,
   kind             VARCHAR(10) NOT NULL,
   from_account_id  BIGINT NOT NULL,
@@ -317,7 +321,7 @@ CREATE TABLE transfer_intents (
 CREATE INDEX transfer_intents_user_idx ON transfer_intents (user_id, status);
 
 -- 005_deposits.sql
--- Вклады: продукты и договоры
+-- Вклады: продукты и договоры. Суммы в копейках валюты вклада.
 
 CREATE TABLE deposit_products (
   id                   SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -369,7 +373,7 @@ CREATE TABLE deposits (
 CREATE INDEX deposits_client_idx ON deposits (client_id);
 
 -- 006_loans.sql
--- Кредиты: продукты, заявки, договоры и графики платежей
+-- Кредиты: продукты, заявки, договоры и графики платежей. Суммы в копейках BYN, сроки в месяцах.
 
 CREATE TABLE loan_products (
   id            SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -471,7 +475,7 @@ CREATE TABLE loan_schedule (
 CREATE INDEX loan_schedule_due_idx ON loan_schedule (due_date, status);
 
 -- 007_cards.sql
--- Виртуальные карты
+-- Виртуальные карты. Лимиты в копейках валюты счёта карты.
 
 CREATE TABLE cards (
   id              BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -482,7 +486,7 @@ CREATE TABLE cards (
   number_hash     VARCHAR(64) NOT NULL UNIQUE,
   last4           CHAR(4) NOT NULL,
   holder          VARCHAR(100) NOT NULL,
-  expires         CHAR(5) NOT NULL,
+  expires         CHAR(5) NOT NULL,              -- MM/YY, как на карте
   cvv_hash        VARCHAR(100) NOT NULL,         -- CVV и PIN хранятся только как хэш
   pin_hash        VARCHAR(100) NOT NULL,
   status          VARCHAR(10) NOT NULL DEFAULT 'active',
@@ -491,7 +495,7 @@ CREATE TABLE cards (
   monthly_limit   BIGINT NOT NULL DEFAULT 1500000,
   online_enabled  BOOLEAN NOT NULL DEFAULT TRUE,
   issued_at       DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  replaced_by     BIGINT NULL,
+  replaced_by     BIGINT NULL,                   -- новая карта, если эту перевыпустили
   FOREIGN KEY (client_id) REFERENCES clients (id),
   FOREIGN KEY (account_id) REFERENCES accounts (id),
   FOREIGN KEY (replaced_by) REFERENCES cards (id),
@@ -522,7 +526,8 @@ CREATE TABLE card_operations (
 CREATE INDEX card_operations_card_idx ON card_operations (card_id, bank_date);
 
 -- 008_payments.sql
--- Каталог платежей по образцу ЕРИП: категории, поставщики, платежи, шаблоны, автоплатежи
+-- Каталог платежей по образцу ЕРИП: категории, поставщики, платежи, шаблоны, автоплатежи.
+-- Суммы в копейках BYN.
 
 CREATE TABLE payment_categories (
   id    SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -592,7 +597,7 @@ CREATE TABLE autopayments (
   client_id     BIGINT NOT NULL,
   template_id   BIGINT NOT NULL,
   amount        BIGINT NOT NULL,
-  day_of_month  SMALLINT NOT NULL,
+  day_of_month  SMALLINT NOT NULL,   -- до 28, чтобы такой день был в каждом месяце
   next_date     DATE NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT TRUE,
   fail_count    SMALLINT NOT NULL DEFAULT 0,
@@ -688,6 +693,7 @@ INSERT INTO settings (`key`, value, description) VALUES
 INSERT INTO bank_state (bank_date) VALUES (CURRENT_DATE);
 
 -- 011_seed_deposits.sql
+-- Начальные вклады банка. min_amount в копейках, ставки в процентах годовых.
 INSERT INTO deposit_products (name, currency, term_months, rate_percent, demand_rate_percent, min_amount, capitalization, revocable) VALUES
   ('Талер 6',          'BYN', 6,  9.80,  0.10, 10000, true,  true),
   ('Талер 12',         'BYN', 12, 11.50, 0.10, 10000, true,  true),
@@ -696,6 +702,7 @@ INSERT INTO deposit_products (name, currency, term_months, rate_percent, demand_
   ('Талер Валютный',   'USD', 12, 3.20,  0.05, 10000, true,  true);
 
 -- 012_seed_loans.sql
+-- Начальные кредитные продукты и пороги скоринга. Суммы в копейках BYN, сроки в месяцах.
 INSERT INTO loan_products (name, rate_percent, min_amount, max_amount, min_term, max_term) VALUES
   ('Потребительский «Талер»', 14.90, 50000, 5000000, 6, 60),
   ('Потребительский «Быстрый»', 17.50, 50000, 500000, 3, 24);
@@ -706,6 +713,7 @@ INSERT INTO settings (`key`, value, description) VALUES
   ('loan.score_manual',     '45',     'Балл, с которого заявка идёт на ручное рассмотрение (ниже: отказ)');
 
 -- 013_seed_payments.sql
+-- Начальный каталог платежей. requisite_regex проверяет реквизит, суммы в копейках BYN.
 INSERT INTO payment_categories (name, hint, sort) VALUES
   ('Жильё и коммунальные услуги', 'Квартплата, вода, свет, газ, отопление', 1),
   ('Связь', 'Мобильная связь', 2),
@@ -732,6 +740,7 @@ INSERT INTO payment_providers (category_id, name, city, requisite_label, requisi
   (6, 'Парковки', NULL, 'Номер автомобиля', '^[A-Z0-9]{4,10}$', 'Например 1234AB7', 100, 100000, 0);
 
 -- 014_seed_fraud.sql
+-- Правила антифрода: каждое добавляет к баллу риска свой вес, итог сравнивается с порогами.
 INSERT INTO settings (`key`, value, description) VALUES
   ('fraud.large_amount',        '300000', 'Крупная сумма перевода в BYN, копейки (балл правила +40)'),
   ('fraud.new_recipient_amount','100000', 'Перевод новому получателю от этой суммы в BYN, копейки (+30)'),
@@ -743,6 +752,7 @@ INSERT INTO settings (`key`, value, description) VALUES
   ('fraud.special_control',     '2000000','Порог операций особого контроля в BYN, копейки (Закон № 165-З)');
 
 -- 015_reports_permission.sql
+-- Право на отчёты банка: у администратора и кредитного специалиста.
 INSERT INTO permissions (code, description) VALUES ('reports.view', 'Отчёты банка');
 INSERT INTO role_permissions (role_id, permission_code) SELECT id, 'reports.view' FROM roles WHERE code IN ('admin', 'credit_officer');
 
@@ -781,6 +791,7 @@ CREATE INDEX notifications_unread_idx ON notifications (user_id, read_at);
 ALTER TABLE loan_schedule ADD COLUMN reminded BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 017_staff_2fa.sql
+-- Включено по умолчанию: без настроенной 2FA сотрудник не попадёт в рабочие разделы.
 INSERT INTO settings (`key`, value, description) VALUES
   ('security.require_2fa_staff', '1', 'Обязательная двухфакторная защита для сотрудников банка: 1 да, 0 нет');
 
@@ -838,6 +849,7 @@ CREATE INDEX interbank_account_idx ON interbank_transfers (account_id, id DESC);
 CREATE INDEX interbank_queue_idx ON interbank_transfers (status, id);
 
 -- 019_seed_interbank.sql
+-- Учебные банки-получатели. Закрывшийся банк неактивен: на нём проверяется возврат платежа.
 INSERT INTO external_banks (code, name, bic, active) VALUES
   ('DRZH', 'ДорожныйБанк', 'DRZHBY2X', true),
   ('MRKT', 'Рыночный банк', 'MRKTBY2X', true),
@@ -915,7 +927,7 @@ CREATE INDEX mail_outbox_pending_idx ON mail_outbox (status, id);
 CREATE TABLE scoring_models (
   id            INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   version       INT NOT NULL UNIQUE,
-  coefficients  JSON NOT NULL,                              -- {mean, std, weights, bias} в порядке признаков из lib/regression.js
+  coefficients  JSON NOT NULL,                              -- {mean, std, weights, bias} в порядке признаков из loans/regression.js
   metrics       JSON NOT NULL DEFAULT (JSON_OBJECT()),      -- точность, AUC, KS на тестовой выборке
   samples       INT NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT FALSE,

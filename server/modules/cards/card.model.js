@@ -1,3 +1,5 @@
+// SQL по картам. Номер карты лежит зашифрованным, а его хэш нужен для проверки на повтор.
+// CVV и PIN хранятся только хэшами. Суммы в копейках валюты счёта.
 import { query } from '../../db/pool.js';
 
 const COLUMNS = `c.id, c.client_id, c.account_id, c.\`system\`, c.last4, c.holder, c.expires, c.status, c.per_op_limit, c.daily_limit,
@@ -50,6 +52,7 @@ export async function setLimits(db, id, l) {
   );
 }
 
+/** Сумма операций по карте за банковские даты [fromDate, toDate): конец не включается. */
 export async function spent(db, cardId, fromDate, toDate) {
   const { rows } = await db.query(
     'SELECT COALESCE(SUM(amount), 0) AS total FROM card_operations WHERE card_id = ? AND bank_date >= ? AND bank_date < ?',

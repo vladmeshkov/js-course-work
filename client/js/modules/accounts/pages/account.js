@@ -11,6 +11,7 @@ export default async function page({ params, navigate }) {
     api.get(`/accounts/${params.id}`),
     view(import.meta.url, 'account.html')
   ]);
+  // Закрыть можно только пустой текущий или накопительный счёт. Счета вкладов и кредитов закрываются вместе с продуктом.
   const closable = account.balance === 0 && ['current', 'savings'].includes(account.kind);
   return {
     title: account.title,

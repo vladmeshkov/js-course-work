@@ -4,14 +4,18 @@ import { api } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
+/** Сумма в форме по умолчанию, копейки (4 000 рублей), если минимум вклада меньше. */
+const DEFAULT_AMOUNT = 400000;
+
 /** Открытие вклада: выбор вклада, счёт списания, сумма с ползунком и живой расчёт дохода (формула одна, на сервере). */
 export default async function page({ query, navigate }) {
   const [{ product, products, accounts }, v] = await Promise.all([
     api.get('/deposits/new', { product: query.product }),
     view(import.meta.url, 'deposit-new.html')
   ]);
+  // ползунок работает в целых рублях, а суммы с сервера приходят в копейках
   const minRub = Math.round(Number(product.min_amount) / 100);
-  const startAmount = formatAmount(Math.max(Number(product.min_amount), 400000));
+  const startAmount = formatAmount(Math.max(Number(product.min_amount), DEFAULT_AMOUNT));
   let timer = 0;
   let requestNo = 0;
   return {
@@ -81,6 +85,7 @@ export default async function page({ query, navigate }) {
         }
       }
 
+      // расчёт запрашиваем после паузы ввода, а не на каждое движение ползунка
       const syncRange = () => {
         range.value = toNumber(input.value) || range.min;
       };

@@ -38,6 +38,7 @@ export async function refreshSession() {
   return session;
 }
 
+/** Первый подходящий маршрут, поэтому '/accounts/new' должен стоять в списке раньше '/accounts/:id'. */
 function match(pathname) {
   for (const r of routes) {
     const m = r.regex.exec(pathname);
@@ -76,7 +77,7 @@ async function errorPage(status, message) {
 
 function renderHeader(path) {
   document.getElementById('site-header').replaceChildren(headerNode(session, path));
-  // у сотрудников подвал без рекламных ссылок на продукты
+  // Класс staff прячет в подвале рекламные ссылки на продукты: сотруднику они не нужны.
   document.documentElement.classList.toggle('staff', isStaff(session));
   window.talerTheme?.sync();
 }
@@ -197,7 +198,10 @@ async function render() {
   else showPage(page, url);
 }
 
-/** Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно. */
+/**
+ * Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно,
+ * а клик с Ctrl, Shift и т. п. оставляем браузеру: человек хочет открыть ссылку в новой вкладке.
+ */
 function onClick(event) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
     return;

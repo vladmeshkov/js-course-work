@@ -22,10 +22,11 @@ export function reviewHeldTransfer(officerId, caseId, decision) {
 async function resolveInternal(db, fraudCase, { approve, comment }) {
   if (!(await transferModel.transitionFromReview(db, fraudCase.intent_id, approve ? 'new' : 'rejected')))
     throw new BusinessError('Перевод уже обработан');
-  // холд закрывается до проведения, иначе он заблокирует собственный перевод: при одобрении он исполнен, при отказе снят
+  // Холд закрываем до проведения: иначе проверка остатка вычла бы эту сумму дважды,
+  // как резерв и как само списание. При одобрении холд исполнен, при отказе снят.
   await holdModel.closeForIntent(db, fraudCase.intent_id, approve ? 'captured' : 'released');
   if (approve) {
-    // если денег уже не хватает, проведение бросит ошибку и вся транзакция откатится
+    // Если денег уже не хватает, проведение бросит ошибку и вся транзакция откатится.
     await executeIntentIn(db, fraudCase.user_id, fraudCase.intent_id);
     return;
   }

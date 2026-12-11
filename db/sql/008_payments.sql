@@ -1,4 +1,5 @@
--- Каталог платежей по образцу ЕРИП: категории, поставщики, платежи, шаблоны, автоплатежи
+-- Каталог платежей по образцу ЕРИП: категории, поставщики, платежи, шаблоны, автоплатежи.
+-- Суммы в копейках BYN.
 
 CREATE TABLE payment_categories (
   id    SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -68,7 +69,7 @@ CREATE TABLE autopayments (
   client_id     BIGINT NOT NULL,
   template_id   BIGINT NOT NULL,
   amount        BIGINT NOT NULL,
-  day_of_month  SMALLINT NOT NULL,
+  day_of_month  SMALLINT NOT NULL,   -- до 28, чтобы такой день был в каждом месяце
   next_date     DATE NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT TRUE,
   fail_count    SMALLINT NOT NULL DEFAULT 0,

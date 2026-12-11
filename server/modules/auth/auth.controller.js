@@ -29,6 +29,7 @@ export async function login(req, res) {
   await completeLogin(req, res, user);
 }
 
+// Второй шаг входа ждёт 5 минут и терпит 5 неверных кодов: перебором шестизначный код не подобрать.
 const PENDING_MINUTES = 5;
 const MAX_2FA_ATTEMPTS = 5;
 

@@ -1,4 +1,4 @@
--- Кредиты: продукты, заявки, договоры и графики платежей
+-- Кредиты: продукты, заявки, договоры и графики платежей. Суммы в копейках BYN, сроки в месяцах.
 
 CREATE TABLE loan_products (
   id            SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

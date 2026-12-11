@@ -1,4 +1,4 @@
--- Виртуальные карты
+-- Виртуальные карты. Лимиты в копейках валюты счёта карты.
 
 CREATE TABLE cards (
   id              BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -9,7 +9,7 @@ CREATE TABLE cards (
   number_hash     VARCHAR(64) NOT NULL UNIQUE,
   last4           CHAR(4) NOT NULL,
   holder          VARCHAR(100) NOT NULL,
-  expires         CHAR(5) NOT NULL,
+  expires         CHAR(5) NOT NULL,              -- MM/YY, как на карте
   cvv_hash        VARCHAR(100) NOT NULL,         -- CVV и PIN хранятся только как хэш
   pin_hash        VARCHAR(100) NOT NULL,
   status          VARCHAR(10) NOT NULL DEFAULT 'active',
@@ -18,7 +18,7 @@ CREATE TABLE cards (
   monthly_limit   BIGINT NOT NULL DEFAULT 1500000,
   online_enabled  BOOLEAN NOT NULL DEFAULT TRUE,
   issued_at       DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  replaced_by     BIGINT NULL,
+  replaced_by     BIGINT NULL,                   -- новая карта, если эту перевыпустили
   FOREIGN KEY (client_id) REFERENCES clients (id),
   FOREIGN KEY (account_id) REFERENCES accounts (id),
   FOREIGN KEY (replaced_by) REFERENCES cards (id),

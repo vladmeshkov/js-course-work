@@ -4,8 +4,8 @@ import { bindForm } from '../../../lib/ui.js';
 import { takeReturn } from '../../../lib/router.js';
 
 /**
- * Вход. На широком экране страница повторяет макет 1309 x 737: фон макета (монета, город, волна) и элементы
- * в тех же координатах, всё масштабируется под окно без прокрутки (переменная --u в CSS, блок .ls).
+ * Вход. На широком экране страница повторяет макет 1309 x 737: тот же фон и элементы в тех же координатах.
+ * Всё масштабируется под окно без прокрутки (переменная --u в CSS, блок .ls).
  * На узком экране те же блоки идут друг за другом.
  */
 export default async function page({ navigate, refreshSession, session }) {
@@ -14,7 +14,7 @@ export default async function page({ navigate, refreshSession, session }) {
     title: 'Вход',
     body: (await view(import.meta.url, 'login.html')).render(),
     mount(root) {
-      // сообщение с прошлой страницы (например, «заявка принята») встаёт в карточку на место подзаголовка
+      // Сообщение с прошлой страницы (например, о принятой заявке) ставим в карточку на место подзаголовка.
       const notice = root.querySelector(':scope > .alert[data-flash]');
       if (notice) {
         root.querySelector('.ls__msg').prepend(notice);

@@ -10,6 +10,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
 
 // Что происходит с вкладами при закрытии операционного дня: начисляем проценты (к вкладу или на текущий счёт)
 // и возвращаем вклад, когда закончился срок. Открытие и досрочное закрытие - в deposit.service.js.
+// Проценты: Дт расходы банка, Кт счёт вклада или текущий счёт. Возврат: Дт счёт вклада, Кт текущий счёт.
 
 const depositNotice = (deposit, title, body, db) =>
   notify(deposit.user_id, { type: 'deposit', title, body, link: `/deposits/${deposit.id}` }, db);

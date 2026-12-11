@@ -26,8 +26,10 @@ const HEAD_ICONS = [
 export function decorateHeading(main, path) {
   const h1 = main.querySelector('h1');
   if (!h1 || h1.className || h1.querySelector('img')) return;
+  // Значок нужен только у заголовка самой страницы, а не у заголовков внутри карточек.
   const parent = h1.parentElement;
   if (parent !== main && !(parent.parentElement === main && parent.matches('.between, .q-head'))) return;
+  // Выписка лежит по адресу /accounts/5/statement, но значок у неё свой, а не как у счетов.
   const key = path.endsWith('/statement') ? '/statement' : path;
   const hit = HEAD_ICONS.filter(([prefix]) => key.startsWith(prefix)).sort((x, y) => y[0].length - x[0].length)[0];
   if (!hit) return;

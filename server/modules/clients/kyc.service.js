@@ -71,7 +71,10 @@ export function rejectClient(clientId, operatorId, comment) {
 
 export const queue = () => clientModel.listByKycStatus('submitted');
 
-/** Анкета для проверки (только ожидающая решения): паспорт и идентификационный номер расшифровываются, факт просмотра пишется в журнал. */
+/**
+ * Анкета для проверки (только ожидающая решения). Паспорт и идентификационный номер расшифровываются,
+ * а сам просмотр пишется в журнал аудита.
+ */
 export async function getForReview(clientId, operatorId) {
   const client = await clientModel.findFull(clientId);
   if (!client) throw new NotFoundError('Анкета не найдена');

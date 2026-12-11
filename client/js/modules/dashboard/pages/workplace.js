@@ -25,6 +25,10 @@ const liquidityRows = (rows) =>
     used: `${r.positionUsed}%`
   }));
 
+/**
+ * Рабочее место сотрудника. Показатели и очереди сервер собирает по правам роли,
+ * у администратора к ним добавляются состояние системы и деньги банка.
+ */
 export default async function page({ session }) {
   const [{ bankDate, metrics, queues, admin, sections }, v] = await Promise.all([
     api.get('/workplace'),
@@ -42,7 +46,9 @@ export default async function page({ session }) {
     body: v.render({
       who: `${session.user.roleName}, ${session.user.login}`,
       nothing: !metrics.length && !queues.length && !admin,
+      // +1 - плитка банковской даты, она идёт первой; больше четырёх в ряд не ставим
       metricsCls: `metrics metrics--n${Math.min(metrics.length + 1, 4)}`,
+      // dmy даёт ДД.ММ.ГГГГ: крупно день и месяц, мелко год
       dayMonth: dmy(bankDate).slice(0, 5),
       yearText: `Банковская дата, ${dmy(bankDate).slice(6)} г.`,
       metrics: metrics.map((m) => ({ ...m, iconSrc: m.icon ? `/img/3d/${m.icon}.webp` : '' })),

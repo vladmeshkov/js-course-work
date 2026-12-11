@@ -1,3 +1,4 @@
+-- Учебные банки-получатели. Закрывшийся банк неактивен: на нём проверяется возврат платежа.
 INSERT INTO external_banks (code, name, bic, active) VALUES
   ('DRZH', 'ДорожныйБанк', 'DRZHBY2X', true),
   ('MRKT', 'Рыночный банк', 'MRKTBY2X', true),

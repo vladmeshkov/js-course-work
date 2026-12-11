@@ -19,12 +19,12 @@ CREATE TABLE account_number_seq (
 );
 
 -- Счета клиентов и внутренние счета банка (owner_client_id IS NULL).
--- balance хранится в копейках и является кэшем: он обновляется в той же транзакции, что и проводки.
+-- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш: он обновляется в той же транзакции, что и проводки.
 CREATE TABLE accounts (
   id               BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   iban             CHAR(28) NOT NULL UNIQUE,
   owner_client_id  BIGINT NULL,
-  balance_code     CHAR(4) NOT NULL,
+  balance_code     CHAR(4) NOT NULL,              -- балансовый счёт плана счетов, по нему собирается ОСВ
   kind             VARCHAR(10) NOT NULL,
   title            VARCHAR(120) NOT NULL,
   -- назначение внутреннего счёта: cash, income, expense и т. д. (для клиентских счетов NULL)
@@ -55,11 +55,11 @@ CREATE TABLE documents (
   id                BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   type              VARCHAR(40) NOT NULL,
   status            VARCHAR(10) NOT NULL DEFAULT 'posted',
-  idempotency_key   VARCHAR(120) NULL UNIQUE,
+  idempotency_key   VARCHAR(120) NULL UNIQUE,   -- повторный запрос с тем же ключом не проведёт операцию дважды
   initiated_by      BIGINT NULL,
   bank_date         DATE NOT NULL,
   description       VARCHAR(500) NOT NULL DEFAULT '',
-  reverses_id       BIGINT NULL,
+  reverses_id       BIGINT NULL,              -- у сторно: какой документ он отменяет
   created_at        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   FOREIGN KEY (initiated_by) REFERENCES users (id) ON DELETE SET NULL,
   FOREIGN KEY (reverses_id) REFERENCES documents (id),

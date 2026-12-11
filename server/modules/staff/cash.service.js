@@ -12,7 +12,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
 /**
  * Кассовая операция операциониста: взнос наличных (Дт касса, Кт счёт клиента) или выдача (Дт счёт клиента, Кт касса).
  * @param {number} operatorId
- * @param {{iban:string, amount:number, direction:'in'|'out', key?:string}} p key - ключ повтора формы
+ * @param {{iban:string, amount:number, direction:'in'|'out', key?:string}} p key - ключ идемпотентности: повтор формы не проведёт операцию дважды
  */
 export async function cashOperation(operatorId, { iban, amount, direction, key }) {
   const requestKey = idempotencyKey('cash', operatorId, key);

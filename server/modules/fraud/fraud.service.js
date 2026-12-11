@@ -3,7 +3,7 @@ import { BusinessError, NotFoundError, ValidationError } from '../../shared/erro
 import * as settingsModel from '../settings/settings.model.js';
 import * as clientModel from '../clients/client.model.js';
 // Модели переводов берём напрямую, а не через их сервисы: сервисы переводов сами зовут антифрод,
-// и встречный импорт замкнул бы круг. Антифрод меняет у перевода только статус проверки.
+// и встречный импорт замкнул бы круг. Сами переводы антифрод не меняет, только читает их историю.
 import * as transferModel from '../transfers/transfer.model.js';
 import * as interbankModel from '../transfers/interbank.model.js';
 import * as fraudModel from './fraud.model.js';
@@ -89,8 +89,8 @@ export function evaluate(ctx, db = { query }) {
 }
 
 /**
- * Риск перевода в другой банк. «Новый получатель» определяется по IBAN: ранее ему не уходили платежи;
- * частота считается по всем переводам другим лицам.
+ * Риск перевода в другой банк. Новый получатель - IBAN, на который клиент ещё не отправлял платежей.
+ * Частоту считаем по всем переводам другим людям: и внутри банка, и в другие банки.
  * @param {{userId:number, clientId:number, counterpartyIban:string, amountByn:number}} ctx
  */
 export function evaluateInterbank(ctx, db = { query }) {
@@ -107,8 +107,9 @@ export function evaluateInterbank(ctx, db = { query }) {
 }
 
 /**
- * Решение и статус записи случая: задержанный перевод идёт в очередь специалиста (open), остальные
- * случаи только сохраняются (auto); пропущенный перевод записывается лишь как операция особого контроля.
+ * Как записать случай. Задержанный перевод попадает в очередь специалиста (open).
+ * Остальные случаи только сохраняются (auto). Пропущенный перевод попадает сюда,
+ * только если это операция особого контроля, поэтому его решение - special.
  */
 const caseRecord = (risk) => ({
   ...risk,

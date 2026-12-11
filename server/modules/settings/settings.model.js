@@ -1,5 +1,8 @@
 import { query } from '../../db/pool.js';
 
+// Настройки банка: пары ключ-значение, значение строкой. Если ключа нет, это ошибка в начальных данных,
+// а не у пользователя, поэтому бросается обычный Error.
+
 export async function getNumber(key, db = { query }) {
   const { rows } = await db.query('SELECT value FROM settings WHERE `key` = ?', [key]);
   if (!rows[0]) throw new Error(`Нет настройки ${key}`);

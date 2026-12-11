@@ -4,16 +4,19 @@ import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { takeCodes } from '../recovery-codes.js';
 import { isStaff } from '../../../lib/session.js';
 
+/** Безопасность: двухфакторная защита, резервные коды и согласие на письма. */
 export default async function page({ session, navigate, refreshSession }) {
   const [{ locked, left, mail }, v] = await Promise.all([api.get('/security'), view(import.meta.url, 'security.html')]);
   const user = session.user;
   return {
     title: 'Безопасность',
     body: v.render({
+      // Резервные коды есть только сразу после включения защиты, и показываются они один раз.
       codes: takeCodes(),
       totp: user.totpEnabled,
       totpText: user.totpEnabled ? 'Включена' : 'Выключена',
       leftText: `Неиспользованных резервных кодов: ${left}`,
+      // Сотруднику защиту отключить нельзя.
       locked,
       client: !isStaff(session),
       mail,
@@ -36,7 +39,7 @@ export default async function page({ session, navigate, refreshSession }) {
           await refreshSession();
           showAlert(root, 'success', result.message);
         } catch (error) {
-          // запрос не прошёл: переключатель возвращается в прежнее положение
+          // Запрос не прошёл: возвращаем переключатель в прежнее положение.
           input.checked = !input.checked;
           showAlert(root, 'error', error.message ?? 'Не удалось сохранить настройку');
         }

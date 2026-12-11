@@ -1,3 +1,4 @@
+// SQL анкет клиентов. Паспорт и идентификационный номер приходят сюда уже зашифрованными.
 import { query } from '../../db/pool.js';
 
 export async function create(db, c) {
@@ -35,7 +36,10 @@ export async function existsByIdHash(hash) {
   return rowCount > 0;
 }
 
-/** Освобождает хэш идентификационного номера отклонённой анкеты (сам номер остаётся зашифрованным в анкете). */
+/**
+ * Освобождает хэш идентификационного номера отклонённой анкеты, чтобы с этим номером можно было подать новую.
+ * Столбец NOT NULL и уникальный, поэтому вместо хэша ставится заглушка с id анкеты. Сам номер остаётся зашифрованным.
+ */
 export async function releaseIdNumber(db, clientId) {
   await db.query("UPDATE clients SET id_number_hash = CONCAT('rejected:', id) WHERE id = ?", [clientId]);
 }
@@ -90,7 +94,6 @@ export async function since(clientId) {
   return rows[0]?.created_at ?? null;
 }
 
-/** Есть ли клиент с таким телефоном. */
 export async function existsByPhone(phone) {
   const { rows } = await query('SELECT 1 FROM clients WHERE phone = ? LIMIT 1', [phone]);
   return rows.length > 0;

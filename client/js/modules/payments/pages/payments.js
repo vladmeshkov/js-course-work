@@ -34,6 +34,7 @@ function templateRow(t, autopayments) {
   };
 }
 
+/** Платежи: шаблоны с автоплатежами и последние оплаты с квитанциями (по 10 на страницу). */
 export default async function page({ query, navigate, refreshSession }) {
   const [{ templates, autopayments, recent }, v, pager] = await Promise.all([
     api.get('/payments', { page: query.page }),

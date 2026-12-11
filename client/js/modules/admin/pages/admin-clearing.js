@@ -2,6 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
 
+/** Клиринг: платежи в другие банки, ждущие закрытия дня, прошлые пакеты и список банков-участников. */
 export default async function page() {
   const [{ queue, batches, banks }, v] = await Promise.all([
     api.get('/admin/clearing'),

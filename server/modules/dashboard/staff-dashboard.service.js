@@ -29,7 +29,10 @@ const SECTIONS = {
 /** Плитка-показатель. hot - подсветить, если в очереди кто-то ждёт. */
 const metric = (label, value, href, icon, hot = false) => ({ label, value, href, icon, hot });
 
-/** Очередь сотрудника по его правам: показатель, список ближайших задач. Пустой результат - права нет. */
+/**
+ * Блоки очередей (анкеты, кредиты, антифрод): показатели и несколько ближайших задач.
+ * forUser вызывает их только по правам роли.
+ */
 async function kycBlock() {
   const n = await staffModel.count('kycSubmitted');
   const rows = await staffModel.submittedKyc();

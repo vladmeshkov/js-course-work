@@ -6,9 +6,9 @@ import { cardClass, loadCardFace } from '../card-face.js';
 import { opIconOf } from '../../../lib/icons.js';
 import { takeSecret } from '../card-secret.js';
 
-/** Карточка карты: статус, лимиты, имитация покупки и операции. Номер и CVV показываются один раз после выпуска. */
 const STATUS_TEXT = { active: 'Активна', closed: 'Закрыта', blocked: 'Заблокирована' };
 
+/** Карточка карты: статус, лимиты, учебная покупка и операции. Номер и CVV показываются один раз после выпуска. */
 export default async function page({ params, navigate }) {
   const [{ card, operations, systems, cards }, v, face] = await Promise.all([
     api.get(`/cards/${params.id}`),

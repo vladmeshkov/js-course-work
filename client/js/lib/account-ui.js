@@ -1,13 +1,13 @@
 // Выбор счёта в формах: общий для переводов, платежей, вкладов, кредитов и карт.
 // В разметке: <select><template data-each="accounts"><option data-attr="value:id; data-currency:currency;
 // disabled:disabled; selected:selected" data-text="label"></option></template></select>
-// Учебный код подтверждения (когда почта не настроена) страницы показывают блоком
-// <template data-if="demoCode"><div class="alert alert--info">… <b data-text="demoCode"></b></div></template>.
 import { formatAmount } from './format.js';
 
 /**
- * Варианты выпадающего списка счетов: «Название, 1 234,56 BYN». При удержанных суммах показывается доступный остаток,
- * заблокированный счёт виден, но выбрать его нельзя. skip - счёт, который не предлагать (уже выбран в другом списке).
+ * Варианты списка счетов в виде «Название, 1 234,56 BYN».
+ * Если на счёте есть удержанные суммы, показываем доступный остаток.
+ * Заблокированный счёт виден в списке, но выбрать его нельзя.
+ * skip - счёт, который не нужно выбирать по умолчанию (он уже выбран в другом списке).
  */
 export function accountOptions(accounts, selected, { withCurrency = false, skip = null } = {}) {
   const usable = accounts.filter((a) => a.status !== 'frozen' && String(a.id) !== String(skip));

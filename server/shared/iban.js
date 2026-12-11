@@ -26,6 +26,7 @@ export function buildIban(bankCode, balanceCode, accountNumber) {
     throw new Error('Некорректные части номера счёта');
   }
   const bban = bankCode + balanceCode + number;
+  // контрольные цифры подбираются так, чтобы у готового номера остаток от деления на 97 был равен 1
   const check = String(98 - mod97(toDigits(bban + 'BY00'))).padStart(2, '0');
   return `BY${check}${bban}`;
 }
@@ -44,6 +45,7 @@ export function cleanIban(iban) {
 export function isValidIban(iban) {
   const text = cleanIban(iban);
   if (!/^BY\d{2}[A-Z0-9]{24}$/.test(text)) return false;
+  // по ISO 13616 первые четыре символа переносятся в конец, буквы заменяются числами
   return mod97(toDigits(text.slice(4) + text.slice(0, 4))) === 1;
 }
 

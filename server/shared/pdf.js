@@ -1,3 +1,5 @@
+// Общий вид PDF-документов банка (выписка, справка, квитанция): шапка с эмблемой, строки «подпись: значение»,
+// таблица и нижняя строка. Шрифт DejaVu Sans встраивается в файл, потому что стандартные шрифты PDF без кириллицы.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
@@ -56,6 +58,7 @@ export function table(doc, columns, rows) {
       doc.heightOfString(String(text), { width: columns[i].width - 8, align: columns[i].align })
     );
     const h = Math.max(...heights) + 8;
+    // строка не помещается: новая страница, и на ней снова шапка таблицы
     if (y + h > doc.page.height - 70) {
       doc.addPage();
       doc.y = 60;

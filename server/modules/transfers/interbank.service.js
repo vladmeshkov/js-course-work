@@ -308,7 +308,7 @@ async function sendOne(db, transfer, bank, batch, date, { correspondent, income 
  * Входящий платёж из другого банка. Его вносит операционист.
  * @param {number} operatorId
  * @param {{iban:string, bankCode:string, name:string, amount:number, purpose?:string, key?:string}} p
- *   iban - счёт нашего клиента, key - ключ повтора формы (защита от двойного нажатия)
+ *   iban - счёт нашего клиента, key - ключ идемпотентности (защита от двойного нажатия)
  */
 export async function registerIncoming(operatorId, { iban, bankCode, name, amount, purpose, key }) {
   const requestKey = idempotencyKey('incoming', operatorId, key);

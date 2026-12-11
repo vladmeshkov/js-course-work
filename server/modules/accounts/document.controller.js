@@ -6,7 +6,10 @@ import * as view from './document.view.js';
 
 const period = (req) => ({ from: req.query.from, to: req.query.to });
 
-/** Выписка за период в JSON: сама выписка и все счета клиента (для переключения между ними). Отбор по виду операций делает клиент. */
+/**
+ * Выписка за период в JSON вместе со всеми счетами клиента, чтобы страница могла переключаться между ними.
+ * Отбор по виду операций делает браузер.
+ */
 export async function statement(req, res) {
   const { client, ...data } = await statementService.getStatement(req.user.id, Number(req.params.id), period(req));
   res.json({ statement: data, accounts: await accountService.listForClient(client.id) });
