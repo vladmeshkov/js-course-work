@@ -9,8 +9,9 @@ import { view } from './view.js';
 import { headerNode, loadHeader, bindHeader, resetSearch } from './layout.js';
 import * as motion from './motion.js';
 import { takeFlash, showAlert, flash } from './ui.js';
-import { metaFor } from '../seo.js';
 import { isStaff } from './session.js';
+import { applyMeta } from './page-meta.js';
+import { decorateHeading } from './heading-icon.js';
 
 const routes = [];
 let session = null;
@@ -27,46 +28,6 @@ export function register(list) {
     });
     routes.push({ ...r, regex: new RegExp(`^${pattern}/?$`), names });
   }
-}
-
-// Объёмный значок раздела рядом с заголовком страницы, чтобы все страницы начинались одинаково.
-// Если подходят несколько префиксов, побеждает самый длинный.
-const HEAD_ICONS = [
-  ['/workplace', 'laptop'],
-  ['/accounts', 'wallet'],
-  ['/statement', 'journal'],
-  ['/cards', 'card'],
-  ['/deposits/', 'deposit'],
-  ['/loans/', 'percent'],
-  ['/payments', 'wallet'],
-  ['/notifications', 'bell'],
-  ['/rates', 'coins'],
-  ['/security', 'shield'],
-  ['/staff/kyc', 'check'],
-  ['/staff/incoming', 'two-banks'],
-  ['/staff/accounts', 'lock'],
-  ['/staff/loans', 'percent'],
-  ['/staff/fraud', 'magnifier'],
-  ['/admin/users', 'key'],
-  ['/admin/rates', 'coins']
-];
-
-/** Ставит значок к заголовку страницы. Заголовки со своим оформлением (класс или картинка) не трогаем. */
-function decorateHeading(main, path) {
-  const h1 = main.querySelector('h1');
-  if (!h1 || h1.className || h1.querySelector('img')) return;
-  const parent = h1.parentElement;
-  if (parent !== main && !(parent.parentElement === main && parent.matches('.between, .q-head'))) return;
-  const key = path.endsWith('/statement') ? '/statement' : path;
-  const hit = HEAD_ICONS.filter(([prefix]) => key.startsWith(prefix)).sort((x, y) => y[0].length - x[0].length)[0];
-  if (!hit) return;
-  const img = document.createElement('img');
-  img.src = `/img/3d/${hit[1]}.webp`;
-  img.alt = '';
-  img.width = 64;
-  img.height = 64;
-  h1.classList.add('h-ico');
-  h1.prepend(img);
 }
 
 /** Загружает с сервера состояние сессии: кто вошёл, его меню, токен CSRF. */
@@ -91,8 +52,8 @@ function allowed(access = 'public') {
   if (access === 'public') return true;
   if (!u) return false;
   if (access === 'auth') return true;
-  if (access === 'client') return u.roleCode === 'client';
-  if (access === 'staff') return u.roleCode !== 'client';
+  if (access === 'client') return !isStaff(session);
+  if (access === 'staff') return isStaff(session);
   if (access.permission) return u.permissions.includes(access.permission);
   return true;
 }
@@ -144,24 +105,6 @@ export function takeReturn() {
   } catch {
     return null;
   }
-}
-
-/** Заголовок вкладки и метаданные страницы (описание, ключевые слова, ссылка, индексация) после перехода. */
-function applyMeta(pathname, page) {
-  const meta = metaFor(pathname, page.title);
-  const indexable = meta.indexable && !page.error;
-  document.title = meta.fullTitle;
-  const set = (selector, attr, value) => document.head.querySelector(selector)?.setAttribute(attr, value);
-  const url = location.origin + pathname;
-  set('meta[name="description"]', 'content', meta.description);
-  set('meta[name="keywords"]', 'content', meta.keywords);
-  set('meta[name="robots"]', 'content', indexable ? 'index, follow' : 'noindex, nofollow');
-  set('link[rel="canonical"]', 'href', url);
-  set('meta[property="og:title"]', 'content', meta.fullTitle);
-  set('meta[property="og:description"]', 'content', meta.description);
-  set('meta[property="og:url"]', 'content', url);
-  set('meta[name="twitter:title"]', 'content', meta.fullTitle);
-  set('meta[name="twitter:description"]', 'content', meta.description);
 }
 
 // При самом первом показе фокус не трогаем, он остаётся у браузера.

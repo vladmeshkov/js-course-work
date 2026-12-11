@@ -16,12 +16,13 @@ export async function index(req, res) {
   res.json({ products, ...mine });
 }
 
-/** Данные страницы заявки: выбранный кредит и счета в BYN для зачисления. */
+/** Данные страницы заявки: выбранный кредит, счета в BYN для зачисления и предел долговой нагрузки. */
 export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
   const product = await loanService.productForForm(Number(req.query.product) || null);
   const accounts = await accountService.formAccounts(req.user.id, { currency: 'BYN' });
-  res.json({ product, accounts });
+  const { maxDti } = await loanService.riskLimits();
+  res.json({ product, accounts, maxDti });
 }
 
 /** Расчёт графика по введённым условиям для калькулятора. Открыт без входа. */

@@ -4,7 +4,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
 import { iconRef } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent, waiting, dateTime, decimalComma } from '../../../lib/format.js';
-import { riskOf, ageText } from '../staff-ui.js';
+import { riskOf, ageText, dtiHigh } from '../staff-ui.js';
 
 const SCHEDULE = { annuity: 'аннуитетный', differentiated: 'дифференцированный' };
 const STATUS = {
@@ -94,7 +94,7 @@ function dtiData(dti, maxDti) {
   return {
     over: dti > maxDti,
     text: `${percent(dti)}%`,
-    high: dti > maxDti * 0.85,
+    high: dtiHigh(dti, maxDti),
     bar: Math.min(100, Math.round((dti / (maxDti * 1.25)) * 100)),
     limitAt: (100 / 1.25).toFixed(1),
     limit: `предел ${maxDti}%`

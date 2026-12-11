@@ -2,11 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { avatarOf } from '../../../lib/avatar.js';
 import { formatAmount, percent, waiting, dateTime } from '../../../lib/format.js';
-import { riskOf, ageText } from '../staff-ui.js';
-
-// Нагрузка в очереди: красная выше 35 %, полоса заполнена при пределе банка 40 %.
-const DTI_HIGH = 35;
-const DTI_BAR_FULL = 40;
+import { riskOf, ageText, dtiHigh } from '../staff-ui.js';
 
 const DECIDED = {
   approved: ['одобрена', 'tag--good'],
@@ -15,7 +11,7 @@ const DECIDED = {
 };
 
 /** Данные строки заявки для шаблона row. */
-function rowData(a, decided) {
+function rowData(a, decided, limits) {
   const [stText, stTone] = DECIDED[a.status] ?? ['', ''];
   return {
     href: `/staff/loans/${a.id}`,
@@ -24,9 +20,10 @@ function rowData(a, decided) {
     meta: `№ ${a.id} · ${a.product_name} · ${ageText(a.birth_date)}`,
     amount: formatAmount(a.amount),
     terms: `${a.term_months} мес., ${percent(a.rate_percent)}%`,
-    risk: riskOf(a),
-    dtiHigh: a.dti_percent > DTI_HIGH,
-    dtiBar: Math.min(100, Math.round((a.dti_percent / DTI_BAR_FULL) * 100)),
+    risk: riskOf(a, limits),
+    dtiHigh: dtiHigh(a.dti_percent, limits.maxDti),
+    // полоса заполнена, когда нагрузка дошла до предела банка
+    dtiBar: Math.min(100, Math.round((a.dti_percent / limits.maxDti) * 100)),
     dtiText: `нагрузка ${percent(a.dti_percent)}%`,
     decided,
     tagCls: `tag ${stTone}`,
@@ -38,7 +35,7 @@ function rowData(a, decided) {
 
 /** Очередь кредитного специалиста: заявки на рассмотрении и последние решения. */
 export default async function page() {
-  const [{ applications, decided }, v] = await Promise.all([
+  const [{ applications, decided, limits }, v] = await Promise.all([
     api.get('/staff/loans'),
     view(import.meta.url, 'staff-loans.html')
   ]);
@@ -56,8 +53,8 @@ export default async function page() {
       avgPd: avgPd === null ? '–' : `${percent(Math.round(avgPd * 100) / 100)}%`,
       decidedCount: decided.length,
       decidedNote: `Последние ${decided.length}, одобрено ${approved}`,
-      queue: applications.map((a) => ({ row: v.part('row', rowData(a, false)) })),
-      done: decided.map((a) => ({ row: v.part('row', rowData(a, true)) }))
+      queue: applications.map((a) => ({ row: v.part('row', rowData(a, false, limits)) })),
+      done: decided.map((a) => ({ row: v.part('row', rowData(a, true, limits)) }))
     }),
     mount(root) {
       const tabs = root.querySelectorAll('[data-lq-tab]');

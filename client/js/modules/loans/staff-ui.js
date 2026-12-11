@@ -1,21 +1,19 @@
-// Общие элементы экранов кредитного специалиста: оценка риска и возраст заёмщика.
+// Общие элементы экранов кредитного специалиста: оценка риска, нагрузка и возраст заёмщика.
+// Пороги (limits) приходят с сервера из настроек банка, своих чисел здесь нет.
 import { percent } from '../../lib/format.js';
-
-/** Пороги по умолчанию, как в настройках loan.pd_approve и loan.pd_manual. */
-const DEFAULT_LIMITS = { pdApprove: 8, pdManual: 30 };
 
 /**
  * Уровень риска заявки: по вероятности дефолта (регрессионная модель) или по баллу (балльная карта).
  * В разметке: <span data-attr="class:risk.cls"><i aria-hidden="true"></i><b data-text="risk.value"></b> ...</span>
  * @returns {{level:'low'|'mid'|'high', cls:string, label:string, value:string}}
  */
-export function riskOf(a, limits = DEFAULT_LIMITS) {
+export function riskOf(a, limits) {
   const risk = (level, value) => ({ level, cls: `risk risk--${level}`, label: LABELS[level], value });
   if (a.pd_percent !== null && a.pd_percent !== undefined) {
     const pd = Number(a.pd_percent);
     return risk(levelByPd(pd, limits), `${percent(pd)}%`);
   }
-  return risk(levelByScore(a.score), `${a.score} б.`);
+  return risk(levelByScore(a.score, limits), `${a.score} б.`);
 }
 
 /** Чем меньше вероятность дефолта, тем ниже риск. Пороги те же, что у автоматического решения. */
@@ -26,13 +24,19 @@ function levelByPd(pd, limits) {
 }
 
 /** У балльной карты наоборот: чем больше баллов, тем надёжнее заёмщик. */
-function levelByScore(score) {
-  if (score >= 70) return 'low';
-  if (score >= 45) return 'mid';
+function levelByScore(score, limits) {
+  if (score >= limits.scoreApprove) return 'low';
+  if (score >= limits.scoreManual) return 'mid';
   return 'high';
 }
 
 const LABELS = { low: 'низкий риск', mid: 'средний риск', high: 'высокий риск' };
+
+/** С какой доли предела нагрузка уже подсвечивается как высокая. */
+const DTI_WARN_SHARE = 0.85;
+
+/** Нагрузка близко к пределу банка или выше: такую строку стоит рассмотреть внимательнее. */
+export const dtiHigh = (dti, maxDti) => dti > maxDti * DTI_WARN_SHARE;
 
 /** Полных лет на сегодня по дате рождения 'ГГГГ-ММ-ДД'. */
 export function ageOf(birthDate) {

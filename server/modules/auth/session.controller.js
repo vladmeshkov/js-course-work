@@ -17,6 +17,7 @@ export async function get(req, res) {
       permissions: u.permissions,
       totpEnabled: u.totp_enabled,
       notifyEmail: u.notify_email,
+      home: authService.homeOf(u),
       ...(await authService.personOf(u))
     },
     nav: navFor(u),

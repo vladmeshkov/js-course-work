@@ -272,8 +272,26 @@ export async function productForForm(id) {
 }
 
 /** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
+/**
+ * Пороги из настроек банка, по которым интерфейс показывает риск и долговую нагрузку.
+ * Те же, по которым решает скоринг: экраны не держат своих копий чисел.
+ */
+export async function riskLimits() {
+  return {
+    pdApprove: await settingsModel.getNumber('loan.pd_approve'),
+    pdManual: await settingsModel.getNumber('loan.pd_manual'),
+    scoreApprove: await settingsModel.getNumber('loan.score_approve'),
+    scoreManual: await settingsModel.getNumber('loan.score_manual'),
+    maxDti: await settingsModel.getNumber('loan.max_dti_percent')
+  };
+}
+
 export async function queue() {
-  return { applications: await loanModel.listByStatus('manual_review'), decided: await loanModel.listDecided(30) };
+  return {
+    applications: await loanModel.listByStatus('manual_review'),
+    decided: await loanModel.listDecided(30),
+    limits: await riskLimits()
+  };
 }
 
 /**
@@ -286,11 +304,7 @@ export async function reviewApplication(id) {
   return {
     application,
     history: await loanModel.clientCreditHistory(application.client_id, application.id),
-    limits: {
-      pdApprove: await settingsModel.getNumber('loan.pd_approve'),
-      pdManual: await settingsModel.getNumber('loan.pd_manual'),
-      maxDti: await settingsModel.getNumber('loan.max_dti_percent')
-    }
+    limits: await riskLimits()
   };
 }
 

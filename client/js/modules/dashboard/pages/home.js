@@ -7,7 +7,7 @@ import { loadNewsCard } from '../../news/news-ui.js';
 
 /** Главная для гостя. Вошедший пользователь сразу попадает в свой кабинет. */
 export default async function page({ session }) {
-  if (session.user) return { redirect: session.user.roleCode === 'client' ? '/cabinet' : '/workplace' };
+  if (session.user) return { redirect: session.user.home };
   const [{ maxDepositRate, minLoanRate, rates }, v, ratesBlock, card] = await Promise.all([
     api.get('/home'),
     view(import.meta.url, 'home.html'),

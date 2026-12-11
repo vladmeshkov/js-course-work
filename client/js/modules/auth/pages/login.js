@@ -9,7 +9,7 @@ import { takeReturn } from '../../../lib/router.js';
  * На узком экране те же блоки идут друг за другом.
  */
 export default async function page({ navigate, refreshSession, session }) {
-  if (session.user) return { redirect: session.user.roleCode === 'client' ? '/cabinet' : '/workplace' };
+  if (session.user) return { redirect: session.user.home };
   return {
     title: 'Вход',
     body: (await view(import.meta.url, 'login.html')).render(),

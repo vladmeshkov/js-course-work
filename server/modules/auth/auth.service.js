@@ -173,8 +173,11 @@ export async function completeLogin(user, ip) {
     body: `Адрес ${ip}. Если это были не вы, смените пароль.`,
     link: '/security'
   });
-  return { home: isClient(user) ? '/cabinet' : '/workplace' };
+  return { home: homeOf(user) };
 }
+
+/** Стартовая страница пользователя: кабинет клиента или рабочее место сотрудника. */
+export const homeOf = (user) => (isClient(user) ? '/cabinet' : '/workplace');
 
 /** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
 export const recordFailedLogin = (userId) =>

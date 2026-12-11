@@ -8,7 +8,7 @@ const PREVIEW_ROWS = 6;
 
 /** Заявка на кредит: ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
 export default async function page({ query, navigate }) {
-  const [{ product, accounts }, v] = await Promise.all([
+  const [{ product, accounts, maxDti }, v] = await Promise.all([
     api.get('/loans/new', { product: query.product }),
     view(import.meta.url, 'loan-new.html')
   ]);
@@ -92,7 +92,7 @@ export default async function page({ query, navigate }) {
           : `первые ${Math.min(PREVIEW_ROWS, rows.length)} из ${rows.length}`;
       }
 
-      // Какую долю дохода съест платёж. Банк одобряет, если не больше 40 % (норма Нацбанка).
+      // Какую долю дохода съест платёж. Предел maxDti приходит из настроек банка (норма Нацбанка - 40 %).
       function showLoad(payment) {
         const income = num(f.income.value);
         const ratio = byId('loan-ratio');
@@ -102,8 +102,8 @@ export default async function page({ query, navigate }) {
           return;
         }
         const share = Math.round((payment / 100 / income) * 100);
-        const fine = share <= 40;
-        ratio.textContent = `${share}% дохода уйдёт на платёж. ${fine ? 'Это в пределах нормы банка.' : 'Банк одобряет, если не больше 40%.'}`;
+        const fine = share <= maxDti;
+        ratio.textContent = `${share}% дохода уйдёт на платёж. ${fine ? 'Это в пределах нормы банка.' : `Банк одобряет, если не больше ${maxDti}%.`}`;
         ratio.className = `talon__ratio ${fine ? 'is-ok' : 'is-bad'}`;
       }
 

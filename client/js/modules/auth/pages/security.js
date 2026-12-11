@@ -2,6 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { takeCodes } from '../recovery-codes.js';
+import { isStaff } from '../../../lib/session.js';
 
 export default async function page({ session, navigate, refreshSession }) {
   const [{ locked, left, mail }, v] = await Promise.all([api.get('/security'), view(import.meta.url, 'security.html')]);
@@ -14,7 +15,7 @@ export default async function page({ session, navigate, refreshSession }) {
       totpText: user.totpEnabled ? 'Включена' : 'Выключена',
       leftText: `Неиспользованных резервных кодов: ${left}`,
       locked,
-      client: user.roleCode === 'client',
+      client: !isStaff(session),
       mail,
       noEmail: Boolean(mail?.enabled && !mail.email),
       mailOn: Boolean(mail?.enabled && mail.email),

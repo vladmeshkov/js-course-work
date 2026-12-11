@@ -16,21 +16,13 @@ function format(n) {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
-/** Создаёт полосу загрузки и экран загрузки (один раз). */
+/** Находит полосу и экран загрузки из index.html (один раз). */
 export function setup() {
   if (bar) return;
-  bar = document.createElement('div');
-  bar.className = 'navbar-progress';
-  bar.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(bar);
-  // Экран загрузки показываем, только если ответ задержался дольше 350 мс, иначе быстрые переходы мигали бы.
-  loader = document.createElement('div');
-  loader.className = 'loader';
-  loader.setAttribute('role', 'status');
-  loader.setAttribute('aria-live', 'polite');
-  loader.innerHTML =
-    '<div class="loader__ring"><img src="/img/emblem.png" alt="" width="64" height="64"></div><span class="loader__text">Загрузка</span>';
-  document.body.appendChild(loader);
+  // Полоса и экран загрузки размечены в index.html. Экран показываем, только если ответ задержался
+  // дольше 350 мс, иначе быстрые переходы мигали бы.
+  bar = document.getElementById('page-progress');
+  loader = document.getElementById('page-loader');
 }
 
 /** Запрос начался: показываем полосу, а при долгом ожидании и экран загрузки. */
