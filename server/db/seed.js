@@ -103,13 +103,8 @@ for (const d of demo) {
     );
   });
 }
-const trained = await ensureModel();
-if (trained) console.log(`Скоринг: обучена модель версии ${trained.version}, AUC ${trained.metrics.auc.toFixed(3)}`);
-const source = await refreshRates();
-console.log(`Курсы валют: ${source}`);
-const funded = await ensureFunded();
-if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
-console.log(
-  'Готово. Пользователи (пароль Taler2026, только для разработки): admin, operator, credit, monitor, клиенты anna и igor'
-);
+await ensureModel();
+await refreshRates();
+await ensureFunded();
+console.log('Готово. Пароль Taler2026: admin, operator, credit, monitor, anna, igor');
 await pool.end();

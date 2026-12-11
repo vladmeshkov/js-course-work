@@ -56,6 +56,6 @@ export async function migrate() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const applied = await migrate();
-  console.log(applied.length ? `Применено: ${applied.join(', ')}` : 'Схема актуальна');
+  console.log(applied.length ? `Применено миграций: ${applied.length}` : 'База в актуальном состоянии');
   await pool.end();
 }

@@ -33,11 +33,7 @@ async function checkDatabase() {
 
 await checkDatabase();
 // стартовые средства банка (уставный фонд, валюта, наличные) зачисляются один раз
-const funded = await ensureFunded().catch((error) => {
-  console.error(`Не удалось зачислить стартовые средства банка: ${error.message}`);
-  return [];
-});
-if (funded.length) console.log(`Средства банка: ${funded.join(', ')}`);
+await ensureFunded().catch((error) => console.error(`Не удалось зачислить стартовые средства банка: ${error.message}`));
 
 /** Сервер приложения: HTTPS, если в .env заданы TLS_CERT и TLS_KEY, иначе HTTP. */
 function createServer(app) {
@@ -55,15 +51,12 @@ function createServer(app) {
 const scheme = config.https ? 'https' : 'http';
 const server = createServer(createApp());
 server.listen(config.port, () => {
-  console.log(`ТалерБанк запущен: ${scheme}://localhost:${config.port}`);
-  if (!config.https) console.log('HTTPS выключен: для шифрования соединения выполните npm run cert');
+  console.log(`ТалерБанк: ${scheme}://localhost:${config.port}`);
+  // о почте пишем, только если она настроена, но не работает
   if (scheduleOutbox()) {
-    const where = `${config.mail.host}:${config.mail.port}`;
-    verifyMail()
-      .then(() => console.log(`Почта: ${where}, вход выполнен, коды и уведомления уходят на email клиентов`))
-      .catch((e) => console.error(`Почта: ${where} недоступен (${e.message}). Проверьте SMTP_* в .env`));
-  } else console.log('Почта не настроена (SMTP_HOST): коды подтверждения показываются на странице');
-  if (scheduleBackups()) console.log(`Резервное копирование каждые ${config.backup.intervalHours} ч`);
+    verifyMail().catch((e) => console.error(`Почта недоступна: ${e.message}. Проверьте SMTP_* в .env`));
+  }
+  scheduleBackups();
 });
 
 // запросы по HTTP на отдельный порт перенаправляются по HTTPS: на PUBLIC_URL, если он задан, иначе на тот же
@@ -80,19 +73,16 @@ if (config.https && config.tls.redirectPort) {
       const path = req.url?.startsWith('/') ? req.url : '/';
       res.writeHead(301, { Location: redirectTarget(req) + path }).end();
     })
-    .listen(config.tls.redirectPort, () =>
-      console.log(`Перенаправление http://localhost:${config.tls.redirectPort} -> HTTPS`)
-    );
+    .listen(config.tls.redirectPort);
 }
 
 // остановка (Ctrl+C, служба Windows, SIGTERM): новые соединения не принимаются, текущие запросы
 // завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит принудительно
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 let stopping = false;
-function shutdown(signal) {
+function shutdown() {
   if (stopping) return;
   stopping = true;
-  console.log(`Остановка сервера (${signal})`);
   setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
   server.close(() =>
     pool

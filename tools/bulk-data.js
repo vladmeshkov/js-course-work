@@ -107,16 +107,11 @@ const fraudKeys = ['fraud.velocity_count', 'fraud.new_client_amount'];
 const savedSettings = await rows('SELECT `key`, value FROM settings WHERE `key` IN (?, ?)', fraudKeys);
 await pool.query("UPDATE settings SET value = '1000000000' WHERE `key` IN (?, ?)", fraudKeys);
 
-const stats = {};
-const failures = {};
-async function op(name, fn) {
+// Отказ бизнес-правила (нет денег, лимит, проверка) для живой истории нормален: операцию просто пропускаем.
+async function op(fn) {
   try {
-    const result = await fn();
-    stats[name] = (stats[name] ?? 0) + 1;
-    return result;
-  } catch (e) {
-    const key = `${name}: ${e.message}${e.fields ? ' ' + JSON.stringify(e.fields) : ''}`;
-    failures[key] = (failures[key] ?? 0) + 1;
+    return await fn();
+  } catch {
     return null;
   }
 }
@@ -393,7 +388,7 @@ const pendingKyc = new Map(); // clientId -> профиль
 const applicationsToSign = []; // { actor, id }
 
 async function joinBank(profile, day, decide = true) {
-  const res = await op('регистрация', () =>
+  const res = await op(() =>
     register({
       login: profile.login,
       password: 'Taler2026',
@@ -416,15 +411,13 @@ async function staffWork() {
   for (const [clientId, { profile }] of pendingKyc) {
     pendingKyc.delete(clientId);
     if (chance(0.04)) {
-      await op('анкета отклонена', () =>
-        rejectClient(clientId, staff.operator, 'Данные паспорта не совпадают с копией документа')
-      );
+      await op(() => rejectClient(clientId, staff.operator, 'Данные паспорта не совпадают с копией документа'));
       continue;
     }
-    const account = await op('анкета проверена', () => verifyClient(clientId, staff.operator));
+    const account = await op(() => verifyClient(clientId, staff.operator));
     if (account) {
       const actor = await attach(profile.login, profile);
-      await op('взнос наличных', () =>
+      await op(() =>
         cashOperation(staff.operator, { iban: actor.byn.iban, amount: money(100, 1500), direction: 'in' })
       );
     }
@@ -454,11 +447,8 @@ async function staffWork() {
 }
 
 async function transfer(actor, input) {
-  const res = await op('перевод клиенту', () => transferService.createTransfer(actor.user.id, input));
-  if (res?.otpCode)
-    await op('перевод подтверждён кодом', () =>
-      transferService.confirmTransfer(actor.user.id, res.intent.id, res.otpCode)
-    );
+  const res = await op(() => transferService.createTransfer(actor.user.id, input));
+  if (res?.otpCode) await op(() => transferService.confirmTransfer(actor.user.id, res.intent.id, res.otpCode));
   return res;
 }
 
@@ -481,7 +471,7 @@ async function clientDay(actor, day, date) {
     'декабрь'
   ];
   const salary = (part, label) =>
-    op('зарплата', () =>
+    op(() =>
       interbankService.registerIncoming(staff.operator, {
         iban: actor.byn.iban,
         bankCode: actor.employerBank,
@@ -494,7 +484,7 @@ async function clientDay(actor, day, date) {
   if (dom === actor.advanceDay + 15) await salary(0.6, 'Заработная плата');
 
   if (actor.wantsCard && !actor.card && chance(0.3)) {
-    const card = await op('выпуск карты', () =>
+    const card = await op(() =>
       issueCard(actor.user.id, {
         accountId: actor.byn.id,
         system: pick(['belkart', 'visa', 'mastercard']),
@@ -509,7 +499,7 @@ async function clientDay(actor, day, date) {
     const n = chance(0.55 * actor.activity) ? int(1, 2) : 0;
     for (let k = 0; k < n; k++) {
       const [place, online, min, max] = pick(SHOPS);
-      await op('покупка картой', () => purchase(actor.user.id, actor.card, { amount: int(min, max), online, place }));
+      await op(() => purchase(actor.user.id, actor.card, { amount: int(min, max), online, place }));
     }
   }
 
@@ -519,7 +509,7 @@ async function clientDay(actor, day, date) {
     const provider = providerByName(bill.name);
     const amount = Math.max(provider.min_amount, money(8, bill.name === 'Энергосбыт' ? 70 : 40));
     const first = !actor.templates[bill.name];
-    const paid = await op('оплата услуги', () =>
+    const paid = await op(() =>
       pay(actor.user.id, {
         providerId: provider.id,
         fromAccountId: actor.byn.id,
@@ -536,7 +526,7 @@ async function clientDay(actor, day, date) {
       actor.templates[bill.name] = t?.id ?? true;
     } else if (paid && typeof actor.templates[bill.name] === 'number' && chance(0.25)) {
       // после второй оплаты часть клиентов переводит счёт на автоплатёж
-      const ok = await op('автоплатёж', () =>
+      const ok = await op(() =>
         createAutopayment(actor.user.id, { templateId: actor.templates[bill.name], amount, day: bill.day })
       );
       if (ok) actor.templates[bill.name] = 'auto';
@@ -568,9 +558,7 @@ async function clientDay(actor, day, date) {
 
   // валютный счёт и покупка валюты
   if (actor.wantsUsd && !actor.usd && chance(0.02)) {
-    const acc = await op('открытие валютного счёта', () =>
-      openForUser(actor.user.id, { kind: 'current', currency: pick(['USD', 'USD', 'EUR']) })
-    );
+    const acc = await op(() => openForUser(actor.user.id, { kind: 'current', currency: pick(['USD', 'USD', 'EUR']) }));
     if (acc) actor.usd = acc;
   }
   if (actor.usd && chance(0.02)) {
@@ -586,7 +574,7 @@ async function clientDay(actor, day, date) {
   // переводы в другие банки
   if (chance(0.008 * actor.activity)) {
     const bank = pick(['DRZH', 'MRKT']);
-    const res = await op('перевод в другой банк', () =>
+    const res = await op(() =>
       interbankService.createTransfer(actor.user.id, {
         fromAccountId: actor.byn.id,
         iban: buildIban(bank, String(int(3000, 3999)), int(1000, 99999)),
@@ -595,15 +583,12 @@ async function clientDay(actor, day, date) {
         purpose: pick(['Возврат долга', 'Оплата аренды', 'Перевод родственнику'])
       })
     );
-    if (res?.otpCode)
-      await op('перевод в другой банк подтверждён', () =>
-        interbankService.confirm(actor.user.id, res.transfer.id, res.otpCode)
-      );
+    if (res?.otpCode) await op(() => interbankService.confirm(actor.user.id, res.transfer.id, res.otpCode));
   }
 
   // наличные в кассе
   if (chance(0.015)) {
-    await op('касса', () =>
+    await op(() =>
       cashOperation(staff.operator, {
         iban: actor.byn.iban,
         amount: money(50, 400),
@@ -618,15 +603,14 @@ async function clientDay(actor, day, date) {
     const product = pick(depositProducts.filter((p) => p.currency === 'BYN'));
     const amount = Math.floor((balance * int(30, 60)) / 100 / 100) * 100;
     if (amount >= product.min_amount) {
-      const d = await op('открытие вклада', () =>
+      const d = await op(() =>
         openDeposit(actor.user.id, { productId: product.id, sourceAccountId: actor.byn.id, amount })
       );
       if (d) actor.deposit = { id: d.id ?? d.depositId, revocable: product.revocable };
     }
   }
   if (actor.deposit?.revocable && !actor.depositClosed && chance(0.002)) {
-    if (await op('досрочное закрытие вклада', () => closeEarly(actor.user.id, actor.deposit.id)))
-      actor.depositClosed = true;
+    if (await op(() => closeEarly(actor.user.id, actor.deposit.id))) actor.depositClosed = true;
   }
 
   // кредит
@@ -638,7 +622,7 @@ async function clientDay(actor, day, date) {
       Math.max(product.min_amount, Math.round(money(800, 9000) / 10000) * 10000)
     );
     const term = Math.min(product.max_term, Math.max(product.min_term, pick([6, 12, 18, 24, 36])));
-    const application = await op('заявка на кредит', () =>
+    const application = await op(() =>
       loanService.apply(actor.user.id, {
         productId: product.id,
         amount,
@@ -654,7 +638,7 @@ async function clientDay(actor, day, date) {
     if (application?.status === 'approved') applicationsToSign.push({ actor, id: application.id });
   }
   if (actor.loanId && chance(0.004)) {
-    await op('частичное досрочное погашение', () =>
+    await op(() =>
       repaymentService.repayPartial(actor.user.id, actor.loanId, {
         amount: money(100, 600),
         mode: chance(0.5) ? 'term' : 'payment'
@@ -666,9 +650,9 @@ async function clientDay(actor, day, date) {
 async function signApproved() {
   while (applicationsToSign.length) {
     const { actor, id } = applicationsToSign.shift();
-    const code = await op('код подписи договора', () => loanService.requestSignCode(actor.user.id, id));
+    const code = await op(() => loanService.requestSignCode(actor.user.id, id));
     if (!code) continue;
-    if (await op('выдача кредита', () => loanService.sign(actor.user.id, id, code))) {
+    if (await op(() => loanService.sign(actor.user.id, id, code))) {
       actor.loanId = (await one('SELECT id FROM loans WHERE application_id = ?', [id]))?.id ?? null;
     }
   }
@@ -682,8 +666,7 @@ try {
     await staffWork();
     await signApproved();
     for (const actor of actors) await clientDay(actor, day, date);
-    await op('закрытие дня', () => advanceDays(staff.admin, 1));
-    if (day % 10 === 9) console.log(`${date}: прожито дней ${day + 1} из ${DAYS}, клиентов ${actors.length}`);
+    await op(() => advanceDays(staff.admin, 1));
   }
   // сегодня: свежие анкеты и заявки ждут сотрудников
   for (let k = 0; k < 3; k++) {
@@ -697,7 +680,7 @@ try {
     await joinBank(p, DAYS, false);
   }
   for (const actor of actors.filter((a) => !a.applied && a.wantsLoan).slice(0, 2)) {
-    await op('заявка на кредит', () =>
+    await op(() =>
       loanService.apply(actor.user.id, {
         productId: loanProducts[0].id,
         amount: 900000,
@@ -717,25 +700,6 @@ try {
 // для показа сотрудники входят по паролю, включить обратно: npm run staff2fa:on
 await pool.query("UPDATE settings SET value = '0' WHERE `key` = 'security.require_2fa_staff'");
 
-const counts = await one(`SELECT
-  (SELECT count(*) FROM clients) AS clients,
-  (SELECT count(*) FROM accounts WHERE owner_client_id IS NOT NULL) AS accounts,
-  (SELECT count(*) FROM documents) AS documents,
-  (SELECT count(*) FROM postings) AS postings,
-  (SELECT count(*) FROM card_operations) AS card_ops,
-  (SELECT count(*) FROM payments) AS payments,
-  (SELECT count(*) FROM deposits) AS deposits,
-  (SELECT count(*) FROM loans) AS loans,
-  (SELECT count(*) FROM audit_log) AS audit`);
-console.log('\nОпераций по видам:');
-for (const [k, v] of Object.entries(stats).sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${v}`);
-const failed = Object.entries(failures).sort((a, b) => b[1] - a[1]);
-if (failed.length) {
-  console.log('\nНе выполнено (обычные отказы бизнес-правил: нет денег, лимиты, проверки):');
-  for (const [k, v] of failed.slice(0, 15)) console.log(`  ${v} × ${k}`);
-}
-console.log('\nВ базе:', counts);
-console.log(
-  'Готово. Вход: anna, igor, сотрудники admin, operator, credit, monitor; у новых клиентов логины вида kovalev.a0, пароль Taler2026.'
-);
+const { clients } = await one('SELECT count(*) AS clients FROM clients');
+console.log(`Готово: клиентов ${clients}. Пароль Taler2026, логины anna, igor, admin, operator, credit, monitor.`);
 await pool.end();

@@ -8,8 +8,5 @@ client/fonts/
 assets/
 *.md
 package-lock.json
-skills-lock.json
-.agents/
-.claude/
 # разметка страниц: пробелы между строчными элементами значимы, файлы оформляются вручную
 client/js/**/*.html
