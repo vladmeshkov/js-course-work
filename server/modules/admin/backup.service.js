@@ -38,10 +38,21 @@ const missingTool = (name) =>
     `Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`
   );
 
+// Установщик MySQL для Windows не добавляет свой каталог bin в PATH. Поэтому, если MYSQL_BIN_DIR не задан,
+// ищем самую новую версию в стандартном месте установки: C:\Program Files\MySQL\MySQL Server 8.4\bin.
+function windowsBinDir() {
+  const root = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'MySQL');
+  if (!fs.existsSync(root)) return '';
+  const servers = fs.readdirSync(root).filter((d) => d.startsWith('MySQL Server'));
+  const newest = servers.sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).at(-1);
+  return newest ? path.join(root, newest, 'bin') : '';
+}
+
+let binDir;
 function tool(name) {
-  const bin = config.backup.mysqlBinDir;
+  binDir ??= config.backup.mysqlBinDir || (process.platform === 'win32' ? windowsBinDir() : '');
   const exe = process.platform === 'win32' ? `${name}.exe` : name;
-  return bin ? path.join(bin, exe) : exe;
+  return binDir ? path.join(binDir, exe) : exe;
 }
 
 /** Параметры подключения для утилит MySQL: пароль передаётся через окружение, а не в командной строке. */
