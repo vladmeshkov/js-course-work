@@ -64,9 +64,9 @@ describe('ledgerService', () => {
         a.accountId
       ])
     ).rejects.toThrow(/только добавление/);
-    await expect(
-      pool.query('DELETE FROM postings WHERE credit_account_id = ?', [a.accountId, a.accountId])
-    ).rejects.toThrow(/только добавление/);
+    await expect(pool.query('DELETE FROM postings WHERE credit_account_id = ?', [a.accountId])).rejects.toThrow(
+      /только добавление/
+    );
   });
 
   it('параллельные переводы не уводят счёт в минус', async () => {
