@@ -12,7 +12,7 @@ export async function findProduct(id, db = { query }) {
   return rows[0];
 }
 
-// paid_until = дата открытия: проценты ещё не начислялись ни за один день.
+// paid_until = дата открытия - проценты ещё не начислялись ни за один день.
 export async function insert(db, d) {
   const { insertId } = await db.query(
     `INSERT INTO deposits (client_id, product_id, account_id, payout_account_id, currency, amount, rate_percent,

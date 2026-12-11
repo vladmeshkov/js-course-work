@@ -1,9 +1,9 @@
-// Маршрутизатор: переходы по сайту без перезагрузки страницы (History API).
+// Маршрутизатор - переходы по сайту без перезагрузки страницы (History API).
 //
 // Каждая страница - отдельный модуль, он загружается только когда нужен (динамический import).
 // Модуль экспортирует функцию async (ctx) => ({ title, body, mount?(root) }):
 //   body  - готовый DOM-узел страницы (обычно собран из её .html через lib/view.js);
-//   mount - вызывается, когда страница уже на экране: тут вешают обработчики.
+//   mount - вызывается, когда страница уже на экране, тут вешают обработчики.
 import { api, setCsrfToken, ApiError, takeChanged } from './api.js';
 import { view } from './view.js';
 import { headerNode, loadHeader, bindHeader, resetSearch } from './layout.js';
@@ -18,7 +18,7 @@ let session = null;
 let current = null;
 let renderId = 0;
 
-/** Подключает список маршрутов модуля: [{ path: '/accounts/:id', load: () => import(...), access: 'client' }]. */
+/** Подключает список маршрутов модуля вида [{ path: '/accounts/:id', load: () => import(...), access: 'client' }]. */
 export function register(list) {
   for (const r of list) {
     const names = [];
@@ -30,7 +30,7 @@ export function register(list) {
   }
 }
 
-/** Загружает с сервера состояние сессии: кто вошёл, его меню, токен CSRF. */
+/** Загружает с сервера состояние сессии - кто вошёл, его меню, токен CSRF. */
 export async function refreshSession() {
   session = await api.get('/session');
   setCsrfToken(session.csrfToken);
@@ -47,7 +47,7 @@ function match(pathname) {
   return null;
 }
 
-/** Доступ к маршруту по роли: public, auth, client, staff или { permission }. */
+/** Доступ к маршруту по роли - public, auth, client, staff или { permission }. */
 function allowed(access = 'public') {
   const u = session.user;
   if (access === 'public') return true;
@@ -77,7 +77,7 @@ async function errorPage(status, message) {
 
 function renderHeader(path) {
   document.getElementById('site-header').replaceChildren(headerNode(session, path));
-  // Класс staff прячет в подвале рекламные ссылки на продукты: сотруднику они не нужны.
+  // Класс staff прячет в подвале рекламные ссылки на продукты - сотруднику они не нужны.
   document.documentElement.classList.toggle('staff', isStaff(session));
   window.talerTheme?.sync();
 }
@@ -111,12 +111,12 @@ export function takeReturn() {
 // При самом первом показе фокус не трогаем, он остаётся у браузера.
 let first = true;
 
-// Специальный «результат» loadPage: вместо страницы нужно перейти по другому адресу.
+// Специальный «результат» loadPage - вместо страницы нужно перейти по другому адресу.
 const redirectTo = (url) => ({ redirect: url });
 
 /**
  * Загружает страницу для адреса. Возвращает страницу или { redirect } - куда перейти вместо неё.
- * Ошибки API превращаются в страницу ошибки, кроме двух особых: сессия истекла (на вход)
+ * Ошибки API превращаются в страницу ошибки, кроме двух особых - сессия истекла (на вход)
  * и сотруднику нужно включить двухфакторную защиту (на её настройку).
  */
 async function loadPage(url) {
@@ -153,10 +153,10 @@ async function loadPage(url) {
   }
 }
 
-/** Показывает загруженную страницу: шапка, метаданные, содержимое, обработчики, анимации, фокус. */
+/** Показывает загруженную страницу - шапка, метаданные, содержимое, обработчики, анимации, фокус. */
 function showPage(page, url) {
   const main = document.getElementById('content');
-  // Шапку рисуем после загрузки страницы: страница могла поменять сессию (вход, выход, уведомления).
+  // Шапку рисуем после загрузки страницы - страница могла поменять сессию (вход, выход, уведомления).
   renderHeader(url.pathname);
   applyMeta(url.pathname, page);
   main.replaceChildren(page.body);
@@ -168,7 +168,7 @@ function showPage(page, url) {
   decorateHeading(main, url.pathname);
   motion.init(main);
   window.scrollTo(0, 0);
-  // Фокус на новую страницу: экранный диктор её объявит, а клавиатура начнёт с начала содержимого.
+  // Фокус на новую страницу - экранный диктор её объявит, а клавиатура начнёт с начала содержимого.
   if (!first) main.focus({ preventScroll: true });
   first = false;
 }
@@ -181,7 +181,7 @@ async function render() {
   motion.busy();
   let page;
   try {
-    // После действия (перевод, вклад) сервер мог создать уведомления: берём свежую сессию для колокольчика.
+    // После действия (перевод, вклад) сервер мог создать уведомления - берём свежую сессию для колокольчика.
     if (takeChanged()) await refreshSession().catch(() => {});
     page = await loadPage(url);
   } finally {
@@ -200,7 +200,7 @@ async function render() {
 
 /**
  * Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно,
- * а клик с Ctrl, Shift и т. п. оставляем браузеру: человек хочет открыть ссылку в новой вкладке.
+ * а клик с Ctrl, Shift и т. п. оставляем браузеру - человек хочет открыть ссылку в новой вкладке.
  */
 function onClick(event) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -213,7 +213,7 @@ function onClick(event) {
   if (href !== location.pathname + location.search) navigate(href);
 }
 
-/** Запуск приложения: сессия, шапка, первый экран. */
+/** Запуск приложения - сессия, шапка, первый экран. */
 export async function start() {
   motion.setup();
   await Promise.all([refreshSession(), loadHeader()]);
@@ -229,7 +229,7 @@ export async function start() {
       navigate('/');
     }
   });
-  // Запрос получил отказ csrf или unauthorized: сессия истекла или из неё вышли в другой вкладке.
+  // Запрос получил отказ csrf или unauthorized - сессия истекла или из неё вышли в другой вкладке.
   window.addEventListener('session-lost', async (event) => {
     await refreshSession();
     if (event.detail?.code === 'unauthorized') {

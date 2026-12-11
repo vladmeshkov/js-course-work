@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, percent } from '../../../lib/format.js';
 
-/** Досрочное закрытие вклада: расчёт пересчёта процентов и подтверждение. */
+/** Досрочное закрытие вклада - расчёт пересчёта процентов и подтверждение. */
 export default async function page({ params, navigate }) {
   const [{ quote }, v] = await Promise.all([
     api.get(`/deposits/${params.id}/close`),

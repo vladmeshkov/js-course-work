@@ -8,7 +8,7 @@ import { ensureInternalAccount } from '../accounts/account.service.js';
 import { notify } from '../notifications/notification.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
-// Что происходит с кредитами при закрытии операционного дня: списываем платежи по графику,
+// Что происходит с кредитами при закрытии операционного дня - списываем платежи по графику,
 // переводим неоплаченные в просрочку и начисляем пеню, закрываем погашенные кредиты и напоминаем о платежах.
 
 const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
@@ -16,7 +16,7 @@ const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
 const loanNotice = (loan, title, body, db) =>
   notify(loan.user_id, { type: 'loan', title, body, link: `/loans/${loan.id}` }, db);
 
-/** Списывает один платёж графика: долг - на ссудный счёт, проценты и пеня - в доходы банка. */
+/** Списывает один платёж графика. Долг - на ссудный счёт, проценты и пеня - в доходы банка. */
 async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
   const income = await ensureInternalAccount(db, 'income', 'BYN');
   const entries = [];
@@ -60,7 +60,7 @@ export async function processLoans(db, date) {
   const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
   const stats = { paid: 0, overdue: 0, closed: 0, failed: 0 };
   for (const loan of await loanModel.lockActiveLoans(db)) {
-    // Каждый кредит в своей точке сохранения: если с одним что-то не так (например, счёт заблокирован),
+    // Каждый кредит в своей точке сохранения - если с одним что-то не так (например, счёт заблокирован),
     // день всё равно закрывается, а этот кредит попробуем снова завтра.
     const result = await withSavepoint(db, () => serviceLoan(db, loan, date, penaltyPercent));
     if (!result.ok) {
@@ -125,7 +125,7 @@ async function serviceLoan(db, loan, date, penaltyPercent) {
 }
 
 /**
- * Напоминания о платежах: за 3 дня до даты, по одному на каждый платёж.
+ * Напоминания о платежах - за 3 дня до даты, по одному на каждый платёж.
  * @returns {Promise<number>} сколько напоминаний отправлено
  */
 export async function sendReminders(db, date) {

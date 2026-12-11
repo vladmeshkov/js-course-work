@@ -48,7 +48,7 @@ export function createApp() {
 
   const api = express.Router();
   api.use(express.json({ limit: '100kb' }));
-  // в Express 5 тела без JSON нет вовсе (undefined): контроллеры всегда получают объект
+  // в Express 5 тела без JSON нет вовсе (undefined) - контроллеры всегда получают объект
   api.use((req, res, next) => {
     req.body ??= {};
     next();
@@ -65,7 +65,7 @@ export function createApp() {
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt()));
   app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(sitemapXml()));
 
-  // страницы приложения: клиентский маршрутизатор разбирает адрес сам, сервер подставляет метаданные страницы
+  // страницы приложения - клиентский маршрутизатор разбирает адрес сам, сервер подставляет метаданные страницы
   const shell = path.join(publicDir, 'index.html');
   app.get(/^\/(?!api(\/|$)).*/, (req, res, next) => {
     if (path.extname(req.path)) return next();
@@ -74,7 +74,7 @@ export function createApp() {
     res.type('html').send(html);
   });
 
-  // Нет такого файла (картинки, стиля, скрипта): короткий ответ по-русски вместо английской страницы Express.
+  // Нет такого файла (картинки, стиля, скрипта) - короткий ответ по-русски вместо английской страницы Express.
   app.use((req, res) => res.status(404).type('text/plain; charset=utf-8').send('Файл не найден'));
 
   app.use(errorHandler);

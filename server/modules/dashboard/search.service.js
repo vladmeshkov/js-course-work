@@ -11,7 +11,7 @@ import { isClient } from '../../shared/roles.js';
 const payIcon = (name) => categoryIcons(name).line;
 
 /**
- * Индекс быстрого поиска из шапки: разделы, действия, каталог платежей, счета и карты клиента.
+ * Индекс быстрого поиска из шапки - разделы, действия, каталог платежей, счета и карты клиента.
  * Индекс отдаётся целиком, отбор по введённому тексту делает браузер.
  * @returns {Promise<{group: string, cat: string, icon: string, currency?: string, title: string, sub: string, hint: string, href: string}[]>}
  */

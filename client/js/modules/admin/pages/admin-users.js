@@ -12,7 +12,7 @@ function stateText(u) {
   return 'Активен';
 }
 
-/** Строка списка пользователей: состояние, меню роли и подтверждение блокировки. */
+/** Строка списка пользователей - состояние, меню роли и подтверждение блокировки. */
 function userRow(u, me, staffRoles) {
   const active = u.status === 'active' && !u.locked_until;
   return {
@@ -43,7 +43,7 @@ function userRow(u, me, staffRoles) {
   };
 }
 
-/** Пользователи: поиск, фильтр по роли, смена роли сотрудника, блокировка и создание учётной записи. */
+/** Пользователи - поиск, фильтр по роли, смена роли сотрудника, блокировка и создание учётной записи. */
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
   const role = params.role ?? '';
@@ -79,7 +79,7 @@ export default async function page({ session, query: params, navigate }) {
       const refresh = () => navigate(address, { replace: true });
       const list = root.querySelector('.user-list');
 
-      // Меню роли: открыто одно за раз, закрывается по Escape и когда фокус уходит за его пределы.
+      // Меню роли - открыто одно за раз, закрывается по Escape и когда фокус уходит за его пределы.
       const closeMenus = (except) =>
         list.querySelectorAll('.role-menu__btn[aria-expanded="true"]').forEach((btn) => {
           if (btn === except) return;
@@ -104,7 +104,7 @@ export default async function page({ session, query: params, navigate }) {
         }
         await refresh();
       };
-      // Строка подтверждения блокировки под кнопкой: её показывает и прячет обработчик клика ниже.
+      // Строка подтверждения блокировки под кнопкой - её показывает и прячет обработчик клика ниже.
       const confirmRow = (id) => root.querySelector(`#${id}`);
 
       list.addEventListener('focusout', (event) => {
@@ -114,7 +114,7 @@ export default async function page({ session, query: params, navigate }) {
       list.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeMenus();
       });
-      // Один обработчик на весь список (делегирование): список перерисовывается целиком при каждом показе.
+      // Один обработчик на весь список (делегирование) - список перерисовывается целиком при каждом показе.
       list.addEventListener('click', (event) => {
         const t = event.target;
         const toggle = t.closest('[data-role-menu]');

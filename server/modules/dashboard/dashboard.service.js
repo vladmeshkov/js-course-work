@@ -6,7 +6,7 @@ import * as depositService from '../deposits/deposit.service.js';
 import * as loanService from '../loans/loan.service.js';
 import { CURRENCIES } from '../../shared/currencies.js';
 
-/** Главная гостя: лучшая ставка по вкладам, самая низкая по кредитам и курсы банка. */
+/** Главная гостя - лучшая ставка по вкладам, самая низкая по кредитам и курсы банка. */
 export async function forGuest() {
   const deposits = await depositService.listProducts();
   const loans = await loanService.listProducts();
@@ -18,7 +18,7 @@ export async function forGuest() {
 }
 
 /**
- * Данные главной страницы клиента: остатки, последние операции, сводки по продуктам, курсы.
+ * Данные главной страницы клиента - остатки, последние операции, сводки по продуктам, курсы.
  * Всё считается по базе в момент открытия страницы.
  */
 export async function forClient(userId) {
@@ -26,7 +26,7 @@ export async function forClient(userId) {
   if (!client) return { client: null };
   const accounts = (await accountModel.listByClient(client.id)).filter((a) => a.kind !== 'loan');
 
-  // «Всего на счетах»: все показанные рядом счета, включая вклады, валюты по официальному курсу в BYN
+  // «Всего на счетах» - все показанные рядом счета, включая вклады, валюты по официальному курсу в BYN
   const toByn = await ratesService.officialConverter();
   const totalByn = accounts.reduce((t, a) => t + toByn(a.currency, a.balance), 0);
 

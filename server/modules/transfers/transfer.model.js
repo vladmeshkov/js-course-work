@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { query } from '../../db/pool.js';
 
 // Заявки на перевод (transfer_intents). Перевод живёт заявкой, пока клиент не подтвердит его кодом.
-// id заявки - UUID: он стоит в адресе страницы подтверждения, и подобрать чужой номер перебором нельзя.
+// id заявки - UUID, он стоит в адресе страницы подтверждения, и подобрать чужой номер перебором нельзя.
 
 /** Сколько минут перевод ждёт подтверждения кодом. */
 export const INTENT_TTL_MINUTES = 10;
@@ -59,7 +59,7 @@ export async function lockUser(db, userId) {
 }
 
 /**
- * Переводы клиента другим лицам за банковскую дату, в BYN: проведённые переводы клиентам банка,
+ * Переводы клиента другим лицам за банковскую дату, в BYN - проведённые переводы клиентам банка,
  * задержанные на проверку, а также переводы в другие банки, которые ждут клиринга или уже отправлены сегодня.
  */
 export async function sentTodayByn(userId, db = { query }) {
@@ -76,7 +76,7 @@ export async function sentTodayByn(userId, db = { query }) {
   return Number(rows[0].total);
 }
 
-/** Подтверждён ли уже хотя бы один перевод этому получателю (антифрод: «новый получатель»). */
+/** Подтверждён ли уже хотя бы один перевод этому получателю (правило антифрода «новый получатель»). */
 export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
   const { rowCount } = await db.query(
     "SELECT 1 FROM transfer_intents WHERE user_id = ? AND to_account_id = ? AND status = 'confirmed' LIMIT 1",
@@ -85,7 +85,7 @@ export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
   return rowCount > 0;
 }
 
-/** Число переводов клиентам банка за последние minutes минут (антифрод: «частые переводы»). */
+/** Число переводов клиентам банка за последние minutes минут (правило антифрода «частые переводы»). */
 export async function countRecent(userId, minutes, db = { query }) {
   const {
     rows: [r]

@@ -10,7 +10,7 @@ export async function kycQueue(req, res) {
   res.json({ clients: await kycService.queue() });
 }
 
-/** Анкета для проверки: паспорт и идентификационный номер расшифрованы, факт просмотра записан в журнал. */
+/** Анкета для проверки - паспорт и идентификационный номер расшифрованы, факт просмотра записан в журнал. */
 export async function kycShow(req, res) {
   const c = await kycService.getForReview(Number(req.params.id), req.user.id);
   res.json({
@@ -30,7 +30,7 @@ export async function kycShow(req, res) {
   });
 }
 
-/** Решение по анкете: decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий). */
+/** Решение по анкете - decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий). */
 export async function kycDecide(req, res) {
   const id = Number(req.params.id);
   const decision = oneOf(
@@ -47,7 +47,7 @@ export async function kycDecide(req, res) {
   res.json({ status: 'ok', decision: 'reject', message: 'Заявка отклонена' });
 }
 
-/** Кассовая операция: direction = in (взнос) или out (выдача), amount текстом («150,00»). */
+/** Кассовая операция - direction = in (взнос) или out (выдача), amount текстом («150,00»). */
 export async function cash(req, res) {
   const amount = parseAmount(req.body.amount);
   const { documentId, account } = await cashService.cashOperation(req.user.id, {

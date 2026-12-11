@@ -44,7 +44,7 @@ export async function markReversed(db, id) {
 }
 
 /**
- * Остаток счёта по проводкам: обороты по кредиту минус обороты по дебету.
+ * Остаток счёта по проводкам - обороты по кредиту минус обороты по дебету.
  * @param {string} [before] только проводки раньше этой банковской даты (входящий остаток выписки)
  */
 export async function balanceFromPostings(db, accountId, before = null) {
@@ -56,7 +56,7 @@ export async function balanceFromPostings(db, accountId, before = null) {
   return Number(rows[0].balance);
 }
 
-/** Проводки по счёту за период (даты включительно) со знаком: зачисление положительное, списание отрицательное. */
+/** Проводки по счёту за период (даты включительно) со знаком - зачисление положительное, списание отрицательное. */
 export async function postingsForPeriod(db, accountId, from, to) {
   const { rows } = await db.query(
     `SELECT p.id, p.bank_date, d.type, d.description, CASE WHEN p.credit_account_id = ? THEN p.amount ELSE -p.amount END AS signed

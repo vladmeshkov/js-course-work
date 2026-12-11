@@ -1,4 +1,4 @@
--- Вклады: продукты и договоры. Суммы в копейках валюты вклада.
+-- Вклады - продукты и договоры. Суммы в копейках валюты вклада.
 
 CREATE TABLE deposit_products (
   id                   SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

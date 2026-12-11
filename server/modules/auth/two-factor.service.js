@@ -13,15 +13,15 @@ import * as notificationService from '../notifications/notification.service.js';
 import { isClient } from '../../shared/roles.js';
 
 // Двухфакторная защита (TOTP, коды из приложения вроде Google Authenticator).
-// Включение: сервер выдаёт секрет и QR, пользователь вводит код из приложения - защита включается,
+// При включении сервер выдаёт секрет и QR, пользователь вводит код из приложения - защита включается,
 // и он получает 10 резервных кодов. Мы храним только их хэши, поэтому показать коды можно лишь один раз.
-// Вход: после пароля нужен код из приложения или резервный код. Секрет в базе зашифрован (AES-256-GCM).
+// Вход - после пароля нужен код из приложения или резервный код. Секрет в базе зашифрован (AES-256-GCM).
 
 const RECOVERY_COUNT = 10;
 
 /**
- * Параметры настройки: секрет, ссылка для приложения и QR в виде SVG.
- * До подтверждения секрет хранится в сессии только зашифрованным (pending): хранилище сессий - таблица в базе.
+ * Параметры настройки - секрет, ссылка для приложения и QR в виде SVG.
+ * До подтверждения секрет хранится в сессии только зашифрованным (pending), ведь сессии лежат в таблице базы.
  * @param {string} [pending] секрет начатой настройки (зашифрованный), чтобы показать тот же QR повторно
  */
 export async function setupFor(user, pending) {
@@ -57,7 +57,7 @@ const normalizeCode = (code) =>
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 
-/** Пароль перед изменением защиты: неверный пароль попадает в журнал аудита. */
+/** Пароль перед изменением защиты - неверный пароль попадает в журнал аудита. */
 async function requirePassword(user, password, action) {
   if (await verifyPassword(user.id, password)) return;
   await auditService.log({ userId: user.id, action, result: 'failure', entity: 'user', entityId: user.id });
@@ -106,11 +106,11 @@ async function appCodeOk(userId, secrets, code) {
   const lastStep = secrets.totp_last_step === null ? null : Number(secrets.totp_last_step);
   const step = verify(decrypt(secrets.totp_secret_enc), code, { lastStep });
   if (step === null) return null;
-  // Запись в базе с условием «шаг больше прошлого»: из двух одновременных входов с одним кодом пройдёт один.
+  // Запись в базе с условием «шаг больше прошлого», поэтому из двух одновременных входов с одним кодом пройдёт один.
   return twoFactorModel.acceptStep(userId, step);
 }
 
-/** Резервный код: годится один раз, о его использовании пользователь получает уведомление. */
+/** Резервный код - годится один раз, о его использовании пользователь получает уведомление. */
 async function recoveryCodeOk(userId, code) {
   const clean = normalizeCode(code);
   if (clean.length < 8) return false;
@@ -126,7 +126,7 @@ async function recoveryCodeOk(userId, code) {
 }
 
 /**
- * Проверка второго фактора при входе: код из приложения или резервный код.
+ * Проверка второго фактора при входе - код из приложения или резервный код.
  * @returns {Promise<boolean>}
  */
 export async function verifyLogin(userId, code) {
@@ -139,7 +139,7 @@ export async function verifyLogin(userId, code) {
 
 export const recoveryLeft = (userId) => twoFactorModel.recoveryLeft(userId);
 
-/** Отключение: нужен пароль и действующий код. */
+/** Отключение - нужен пароль и действующий код. */
 export async function disable(user, password, code) {
   const fresh = await userModel.findById(user.id);
   if (!fresh.totp_enabled) throw new BusinessError('Двухфакторная защита не включена');
@@ -165,7 +165,7 @@ export async function disable(user, password, code) {
   });
 }
 
-/** Обязательна ли двухфакторная защита пользователю: для сотрудников, если это включено в настройках. */
+/** Обязательна ли двухфакторная защита пользователю - для сотрудников, если это включено в настройках. */
 export async function isMandatoryFor(user) {
   return !isClient(user) && (await settingsModel.getNumber('security.require_2fa_staff')) === 1;
 }

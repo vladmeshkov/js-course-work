@@ -66,7 +66,7 @@ export async function nextLoanPayment(clientId) {
   return r ? { dueDate: r.due_date, total: Number(r.total), overdue: r.status === 'overdue' } : null;
 }
 
-/** Лучшие ставки действующих продуктов: максимальная по вкладам и минимальная по кредитам. */
+/** Лучшие ставки действующих продуктов - максимальная по вкладам и минимальная по кредитам. */
 export async function bestRates() {
   const {
     rows: [d]

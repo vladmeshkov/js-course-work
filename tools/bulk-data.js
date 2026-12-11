@@ -1,8 +1,8 @@
-// Массовые демонстрационные данные: база пересоздаётся, банковская дата отводится на DAYS дней назад, затем
+// Массовые демонстрационные данные - база пересоздаётся, банковская дата отводится на DAYS дней назад, затем
 // день за днём клиенты получают зарплату, платят картой и за услуги, переводят деньги, открывают вклады и берут
 // кредиты, сотрудники разбирают очереди, а закрытие дня начисляет проценты и списывает платежи по кредитам.
 // Все операции идут через сервисы приложения, поэтому двойная запись, холды, журнал аудита и уведомления согласованы.
-// Использование: npm run db:bulk -- --yes   (все данные текущей базы будут удалены)
+// Использование - npm run db:bulk -- --yes   (все данные текущей базы будут удалены)
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,7 +109,7 @@ const fraudKeys = ['fraud.velocity_count', 'fraud.new_client_amount'];
 const savedSettings = await rows('SELECT `key`, value FROM settings WHERE `key` IN (?, ?)', fraudKeys);
 await pool.query("UPDATE settings SET value = '1000000000' WHERE `key` IN (?, ?)", fraudKeys);
 
-// Отказ бизнес-правила (нет денег, лимит, проверка) для живой истории нормален: операцию просто пропускаем.
+// Отказ бизнес-правила (нет денег, лимит, проверка) для живой истории нормален - операцию просто пропускаем.
 async function op(fn) {
   try {
     return await fn();
@@ -124,7 +124,7 @@ const loanProducts = await rows('SELECT id, name, min_amount, max_amount, min_te
 const providers = await rows('SELECT id, name, requisite_regex, min_amount, max_amount FROM payment_providers');
 const providerByName = (name) => providers.find((p) => p.name === name);
 
-/** Реквизит по маске поставщика: \d, классы [A-Z0-9-], литералы и квантификаторы {n} и {n,m}. */
+/** Реквизит по маске поставщика - \d, классы [A-Z0-9-], литералы и квантификаторы {n} и {n,m}. */
 function requisiteFor(regex) {
   const src = regex.replace(/^\^|\$$/g, '');
   let out = '';
@@ -298,7 +298,7 @@ const BILLS = [
   ...providers.map((p) => p.name).filter((n) => /МТС|A1|life|Интернет|Белтелеком|ЖКУ|Газ|газ/i.test(n))
 ].filter((name, i, all) => providerByName(name) && all.indexOf(name) === i);
 
-// 3. клиенты: профиль поведения и график появления в банке
+// 3. клиенты - профиль поведения и график появления в банке
 const profiles = [];
 const usedIds = new Set();
 for (let i = 0; i < CLIENTS; i++) {
@@ -340,7 +340,7 @@ for (let i = 0; i < CLIENTS; i++) {
   });
 }
 
-/** Состояние клиента в симуляции: user, client, счета, карта, шаблоны. */
+/** Состояние клиента в симуляции - user, client, счета, карта, шаблоны. */
 const actors = [];
 async function attach(login, profile) {
   const user = await userModel.findByLogin(login);
@@ -408,7 +408,7 @@ async function joinBank(profile, day, decide = true) {
   if (res && decide) pendingKyc.set(res.clientId, { profile, day });
 }
 
-/** Сотрудники разбирают очереди: анкеты, ручные заявки на кредит, задержанные переводы. */
+/** Сотрудники разбирают очереди - анкеты, ручные заявки на кредит, задержанные переводы. */
 async function staffWork() {
   for (const [clientId, { profile }] of pendingKyc) {
     pendingKyc.delete(clientId);
@@ -670,7 +670,7 @@ try {
     for (const actor of actors) await clientDay(actor, day, date);
     await op(() => advanceDays(staff.admin, 1));
   }
-  // сегодня: свежие анкеты и заявки ждут сотрудников
+  // сегодня - свежие анкеты и заявки ждут сотрудников
   for (let k = 0; k < 3; k++) {
     const p = {
       ...profiles[k],
@@ -699,7 +699,7 @@ try {
 } finally {
   for (const s of savedSettings) await pool.query('UPDATE settings SET value = ? WHERE `key` = ?', [s.value, s.key]);
 }
-// для показа сотрудники входят по паролю, включить обратно: npm run staff2fa:on
+// для показа сотрудники входят по паролю, включить обратно - npm run staff2fa:on
 await pool.query("UPDATE settings SET value = '0' WHERE `key` = 'security.require_2fa_staff'");
 
 const { clients } = await one('SELECT count(*) AS clients FROM clients');

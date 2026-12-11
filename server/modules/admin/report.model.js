@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Запросы отчётов администратора: оборотно-сальдовая ведомость и показатели портфеля. Только чтение. */
+/* Запросы отчётов администратора - оборотно-сальдовая ведомость и показатели портфеля. Только чтение. */
 
 /** Остаток на начало и обороты по Дт и Кт за период по балансовым счетам в одной валюте. */
 export async function turnoversByBalanceCode({ from, to, currency }) {
@@ -36,7 +36,7 @@ export async function activeLoansTotal() {
   return { count: r.cnt, principal: Number(r.principal) };
 }
 
-/** Кредиты с просрочкой: остаток долга и дата самого раннего просроченного платежа. */
+/** Кредиты с просрочкой - остаток долга и дата самого раннего просроченного платежа. */
 export async function overdueLoans() {
   const { rows } = await query(
     `SELECT l.id, l.principal_balance, min(s.due_date) AS first_due
@@ -69,7 +69,7 @@ export async function clientOperationsSince(since) {
   return r.cnt;
 }
 
-/** Документы по видам с даты since: количество и оборот в BYN. */
+/** Документы по видам с даты since - количество и оборот в BYN. */
 export async function documentsByType(since) {
   const { rows } = await query(
     `SELECT d.type, count(*) AS cnt, COALESCE(sum(CASE WHEN p.currency = 'BYN' THEN p.amount END), 0) AS byn

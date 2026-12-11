@@ -4,7 +4,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { flagOf } from '../../../lib/flags.js';
 import { decimalComma } from '../../../lib/format.js';
 
-/** Курсы и тарифы: спреды покупки и продажи по валютам, обновление курсов НБ РБ и настройки банка. */
+/** Курсы и тарифы - спреды покупки и продажи по валютам, обновление курсов НБ РБ и настройки банка. */
 export default async function page({ navigate }) {
   const [{ spreads, groups }, v] = await Promise.all([
     api.get('/admin/rates'),

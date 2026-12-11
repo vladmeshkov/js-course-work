@@ -12,7 +12,7 @@ const ibanOf = async (id) => (await getAccount(id)).iban;
 
 describe('курсы и конвертация', () => {
   it('клиент продаёт валюту по курсу покупки со спредом и покупает по курсу продажи', async () => {
-    // USD: 3,275 BYN, спред 1,5 %
+    // USD - 3,275 BYN, спред 1,5 %
     expect(await convert({ from: 'USD', to: 'BYN', amount: 10000 })).toBe(Math.round(10000 * 3.275 * 0.985));
     expect(await convert({ from: 'BYN', to: 'USD', amount: 100000 })).toBe(Math.round(100000 / (3.275 * 1.015)));
     expect(await convert({ from: 'BYN', to: 'BYN', amount: 123 })).toBe(123);

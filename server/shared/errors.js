@@ -17,7 +17,7 @@ export class AppError extends Error {
   }
 }
 
-/** Неверные данные формы. fields: { имяПоля: 'сообщение' } */
+/** Неверные данные формы. В fields лежат сообщения по именам полей */
 export class ValidationError extends AppError {
   constructor(fields, message = 'Проверьте введённые данные') {
     super(message, 422, 'validation');

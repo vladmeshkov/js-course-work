@@ -32,7 +32,7 @@ export function formatAmount(minor) {
 }
 
 /**
- * Единое правило округления для всей системы: до ближайшей копейки, половина вверх.
+ * Единое правило округления для всей системы - до ближайшей копейки, половина вверх.
  * @param {number} value дробное значение в копейках
  */
 export function roundMinor(value) {
@@ -45,7 +45,7 @@ export function roundMinor(value) {
  * @param {number} percent например 1.5
  */
 export function percentOf(minor, percent) {
-  // считается в целых: процент переводится в десятитысячные доли (0,35 % = 3500), иначе двоичная дробь
+  // считается в целых - процент переводится в десятитысячные доли (0,35 % = 3500), иначе двоичная дробь
   // даёт 38,4999... вместо 38,5 и округление «половина вверх» срабатывает не туда
   const units = BigInt(Math.round(Number(percent) * 10000));
   const value = BigInt(Math.abs(minor)) * units;
@@ -54,22 +54,22 @@ export function percentOf(minor, percent) {
 }
 
 /**
- * Число с десятичной запятой без группировки разрядов: «12,5».
+ * Число с десятичной запятой без группировки разрядов, например «12,5».
  * @param {number | string} value
  */
 export const decimalComma = (value) => String(value).replace('.', ',');
 
 /**
- * Копейки в виде значения поля ввода: «1234,5» (без пробелов, чтобы parseAmount принял его обратно).
+ * Копейки в виде значения поля ввода, например «1234,5» (без пробелов, чтобы parseAmount принял его обратно).
  * @param {number} minor
  */
 export const amountForInput = (minor) => decimalComma(minor / 100);
 
 /**
- * Копейки с двумя знаками без группировки: «1234,50» (CSV для Excel).
+ * Копейки с двумя знаками без группировки, например «1234,50» (CSV для Excel).
  * @param {number} minor
  */
 export const amountPlain = (minor) => decimalComma((minor / 100).toFixed(2));
 
-/** Сумма с валютой для текстов уведомлений и сообщений: «1 234,56 BYN». */
+/** Сумма с валютой для текстов уведомлений и сообщений, например «1 234,56 BYN». */
 export const money = (minor, currency = 'BYN') => `${formatAmount(minor)} ${currency}`;

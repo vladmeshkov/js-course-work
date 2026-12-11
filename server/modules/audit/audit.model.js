@@ -1,4 +1,4 @@
-// SQL журнала аудита. Журнал только дописывается: UPDATE и DELETE запрещают триггеры в базе.
+// SQL журнала аудита. Журнал только дописывается - UPDATE и DELETE запрещают триггеры в базе.
 import { query } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 
@@ -19,7 +19,7 @@ export async function insert(db, e) {
 }
 
 /**
- * Журнал аудита с фильтрами: логин, начало кода действия, результат, последние days дней.
+ * Журнал аудита с фильтрами - логин, начало кода действия, результат, последние days дней.
  * Возвращает одну страницу (limit записей с offset) и общее число записей.
  */
 export async function search({ login = '', action = '', result = '', days = 0 } = {}, { limit = 50, offset = 0 } = {}) {

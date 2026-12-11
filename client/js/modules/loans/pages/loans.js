@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 import { isStaff } from '../../../lib/session.js';
 
-/** Значки продуктов по очереди: процент, кошелёк, дом, календарь, ноутбук. */
+/** Значки продуктов по очереди - процент, кошелёк, дом, календарь, ноутбук. */
 const ICONS = ['percent', 'wallet', 'house', 'calendar', 'laptop'];
 
 // статусы заявок в списке клиента; подписанные заявки уже видны как кредиты

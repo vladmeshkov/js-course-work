@@ -10,9 +10,9 @@ import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
 /**
- * Кассовая операция операциониста: взнос наличных (Дт касса, Кт счёт клиента) или выдача (Дт счёт клиента, Кт касса).
+ * Кассовая операция операциониста - взнос наличных (Дт касса, Кт счёт клиента) или выдача (Дт счёт клиента, Кт касса).
  * @param {number} operatorId
- * @param {{iban:string, amount:number, direction:'in'|'out', key?:string}} p key - ключ идемпотентности: повтор формы не проведёт операцию дважды
+ * @param {{iban:string, amount:number, direction:'in'|'out', key?:string}} p key - ключ идемпотентности, повтор формы не проведёт операцию дважды
  */
 export async function cashOperation(operatorId, { iban, amount, direction, key }) {
   const requestKey = idempotencyKey('cash', operatorId, key);
@@ -60,7 +60,7 @@ export async function cashOperation(operatorId, { iban, amount, direction, key }
   });
 }
 
-/** Проверка формы кассы: все ошибки полей одним списком. Возвращает счёт клиента. */
+/** Проверка формы кассы - все ошибки полей одним списком. Возвращает счёт клиента. */
 async function checkForm({ iban, amount, direction }) {
   const errors = {};
   const clean = cleanIban(iban);

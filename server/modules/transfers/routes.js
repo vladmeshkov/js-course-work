@@ -3,7 +3,7 @@ import { requireClient } from '../../shared/middleware/auth.js';
 import * as interbank from './interbank.controller.js';
 import * as transfers from './transfer.controller.js';
 
-/** Переводы: клиентам банка, между своими счетами, в другие банки. Статичные пути раньше «:id». Подключается под /api. */
+/** Переводы - клиентам банка, между своими счетами, в другие банки. Статичные пути раньше «:id». Подключается под /api. */
 const router = Router();
 
 router.get('/transfers/interbank', requireClient, interbank.showForm);

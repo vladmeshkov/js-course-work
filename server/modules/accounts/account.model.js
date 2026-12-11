@@ -68,7 +68,7 @@ export async function findById(id, db = { query }) {
   return rows[0];
 }
 
-/** Последние операции по счёту: сумма со знаком относительно этого счёта. */
+/** Последние операции по счёту - сумма со знаком относительно этого счёта. */
 export async function operations(accountId, limit = 50) {
   const { rows } = await query(
     `SELECT p.id, p.currency, d.type, d.description, d.created_at, d.bank_date,
@@ -107,7 +107,7 @@ export async function close(db, id) {
   await db.query("UPDATE accounts SET status = 'closed', closed_at = UTC_TIMESTAMP(3) WHERE id = ?", [id]);
 }
 
-// что мешает закрыть счёт: проверки идут по порядку, первая сработавшая даёт код причины
+// что мешает закрыть счёт - проверки идут по порядку, первая сработавшая даёт код причины
 const CLOSE_BLOCKERS = [
   ['holds', "SELECT 1 FROM holds WHERE account_id = ? AND status = 'active'"],
   ['card', "SELECT 1 FROM cards WHERE account_id = ? AND status <> 'closed'"],

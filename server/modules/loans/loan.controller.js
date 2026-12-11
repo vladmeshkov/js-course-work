@@ -7,7 +7,7 @@ import * as repaymentService from './loan-repayment.service.js';
 import { isClient } from '../../shared/roles.js';
 
 /**
- * Каталог кредитов: открыт гостю. У вошедшего клиента к каталогу добавляются его кредиты и заявки.
+ * Каталог кредитов - открыт гостю. У вошедшего клиента к каталогу добавляются его кредиты и заявки.
  * @returns {{products: object[], loans: object[], applications: object[]}}
  */
 export async function index(req, res) {
@@ -16,7 +16,7 @@ export async function index(req, res) {
   res.json({ products, ...mine });
 }
 
-/** Данные страницы заявки: выбранный кредит, счета в BYN для зачисления и предел долговой нагрузки. */
+/** Данные страницы заявки - выбранный кредит, счета в BYN для зачисления и предел долговой нагрузки. */
 export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
   const product = await loanService.productForForm(Number(req.query.product) || null);
@@ -65,14 +65,14 @@ export async function showApplication(req, res) {
   res.json({ application, demoCode: demoCodeFor(req, `loan-${application.id}`) });
 }
 
-/** Выдаёт код подписания договора: письмом на почту, а без почты (не в промышленном режиме) возвращает его в ответе. */
+/** Выдаёт код подписания договора - письмом на почту, а без почты (не в промышленном режиме) возвращает его в ответе. */
 export async function sendCode(req, res) {
   const id = Number(req.params.id);
   const code = await loanService.requestSignCode(req.user.id, id);
   res.json(await deliverCode(req, { intentId: `loan-${id}`, code, label: 'подписания кредитного договора' }));
 }
 
-/** Подписание договора кодом: деньги зачисляются на счёт. Возвращает номер кредита. */
+/** Подписание договора кодом - деньги зачисляются на счёт. Возвращает номер кредита. */
 export async function sign(req, res) {
   const loan = await loanService.sign(req.user.id, Number(req.params.id), req.body.code);
   clearDemoCode(req, `loan-${req.params.id}`);
@@ -84,17 +84,17 @@ export async function show(req, res) {
   res.json(await loanService.getLoan(req.user.id, Number(req.params.id)));
 }
 
-/** Очередной платёж: ближайший платёж графика оплачивается сегодня, возвращает сумму и дату следующего. */
+/** Очередной платёж - ближайший платёж графика оплачивается сегодня, возвращает сумму и дату следующего. */
 export async function payNext(req, res) {
   res.json(await repaymentService.payNext(req.user.id, Number(req.params.id)));
 }
 
-/** Полное досрочное погашение: возвращает расчёт (долг, проценты, пеня, итог). */
+/** Полное досрочное погашение - возвращает расчёт (долг, проценты, пеня, итог). */
 export async function repayFull(req, res) {
   res.json(await repaymentService.repayFull(req.user.id, Number(req.params.id)));
 }
 
-/** Частичное досрочное погашение: mode «term» сокращает срок, «payment» снижает платёж. */
+/** Частичное досрочное погашение - mode «term» сокращает срок, «payment» снижает платёж. */
 export async function repayPartial(req, res) {
   const amount = parseAmount(req.body.amount);
   if (amount === null) throw new ValidationError({ amount: 'Введите сумму, например 500,00' });

@@ -58,7 +58,7 @@ CREATE TABLE clients (
   CONSTRAINT clients_kyc_check CHECK (kyc_status IN ('submitted', 'in_review', 'verified', 'rejected'))
 );
 
--- Журнал аудита: только дописывается (запрет UPDATE и DELETE ниже).
+-- Журнал аудита - только дописывается (запрет UPDATE и DELETE ниже).
 CREATE TABLE audit_log (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

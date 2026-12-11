@@ -1,6 +1,6 @@
--- Справочники: курсы, тарифы и лимиты
+-- Справочники - курсы, тарифы и лимиты
 
--- Курс Нацбанка. rate: сколько BYN за scale единиц валюты.
+-- Курс Нацбанка. rate - сколько BYN за scale единиц валюты.
 CREATE TABLE exchange_rates (
   id         BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   currency   CHAR(3) NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE rate_spreads (
   CONSTRAINT rate_spreads_sell_check CHECK (sell_percent >= 0)
 );
 
--- Тарифы и лимиты: пары «код, значение», изменяются в админке
+-- Тарифы и лимиты - пары «код, значение», изменяются в админке
 CREATE TABLE settings (
   `key`        VARCHAR(60) NOT NULL PRIMARY KEY,
   value        VARCHAR(500) NOT NULL,

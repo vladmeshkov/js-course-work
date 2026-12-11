@@ -15,7 +15,7 @@ export async function show(req, res) {
   res.json({ fraudCase });
 }
 
-/** Решение по случаю: decision = approve (перевод проводится) или reject (нужен комментарий, деньги разблокируются). */
+/** Решение по случаю - decision = approve (перевод проводится) или reject (нужен комментарий, деньги разблокируются). */
 export async function decide(req, res) {
   const approve =
     oneOf(req.body.decision, ['approve', 'reject'], 'decision', 'Выберите решение: одобрить или отклонить') ===

@@ -9,7 +9,7 @@ import { currentBankDate } from '../../shared/bank-date.js';
 // Проводка - это «с какого счёта (Дт), на какой (Кт), сколько». Остаток счёта = обороты по Кт минус обороты
 // по Дт, в копейках. Поэтому у клиента зачисление (Кт) увеличивает остаток. А у активных счетов банка
 // (касса, корсчёт, ссуды) остаток отрицательный - это их дебетовое сальдо, то есть деньги банка.
-// Касса и корсчёт выше нуля подняться не могут: банк не отдаст денег больше, чем у него есть
+// Касса и корсчёт выше нуля подняться не могут - банк не отдаст денег больше, чем у него есть
 // (подробнее в liquidity.service.js).
 
 /** Что сказать, если денег не хватило у самого банка (по назначению внутреннего счёта). */
@@ -25,7 +25,7 @@ const BANK_MONEY = {
  */
 
 /**
- * Проводит документ: несколько проводок, которые проходят только все вместе.
+ * Проводит документ - несколько проводок, которые проходят только все вместе.
  * Если передан db, работаем в транзакции вызывающего кода, иначе открываем свою.
  * @param {PostRequest} request
  * @param {import('../../db/pool.js').Db} [db]
@@ -40,13 +40,13 @@ async function postInTransaction(db, request) {
   const { type, description = '', initiatedBy = null, idempotencyKey = null, entries, reversesId = null } = request;
   checkEntries(entries);
 
-  // Повтор с тем же ключом (двойной клик, повтор запроса): документ уже есть, второй раз не проводим.
+  // Повтор с тем же ключом (двойной клик, повтор запроса) - документ уже есть, второй раз не проводим.
   if (idempotencyKey) {
     const existing = await documentModel.findIdByKey(db, idempotencyKey);
     if (existing) return { documentId: existing, duplicate: true };
   }
 
-  // Счета блокируются по возрастанию id: два встречных перевода берут блокировки в одном порядке
+  // Счета блокируются по возрастанию id - два встречных перевода берут блокировки в одном порядке
   // и не ждут друг друга вечно (deadlock). Проверка остатков идёт уже под блокировкой.
   const accounts = await accountModel.lockAll(
     db,
@@ -78,7 +78,7 @@ async function postInTransaction(db, request) {
   return { documentId, duplicate: false };
 }
 
-/** Проводки сами по себе в порядке: суммы положительные, Дт и Кт разные. */
+/** Проводки сами по себе в порядке - суммы положительные, Дт и Кт разные. */
 function checkEntries(entries) {
   if (!entries?.length) throw new Error('Документ без проводок');
   for (const e of entries) {
@@ -99,7 +99,7 @@ function balanceChanges(entries, accounts) {
     const debit = accounts.get(e.debit);
     const credit = accounts.get(e.credit);
     if (!debit || !credit) throw new BusinessError('Счёт не найден');
-    // Это ошибка в коде, а не у клиента: проводка в чужой валюте разбалансировала бы учёт.
+    // Это ошибка в коде, а не у клиента - проводка в чужой валюте разбалансировала бы учёт.
     if (debit.currency !== e.currency || credit.currency !== e.currency)
       throw new Error(`Валюта проводки ${e.currency} не совпадает с валютой счёта`);
     if (debit.status === 'closed' || credit.status === 'closed') throw new BusinessError('Счёт закрыт');
@@ -132,7 +132,7 @@ async function checkFunds(db, changes, accounts) {
 }
 
 /**
- * Сторно: отменяем документ, повторив его проводки наоборот (Дт и Кт меняются местами).
+ * Сторно - отменяем документ, повторив его проводки наоборот (Дт и Кт меняются местами).
  * Сами проводки не удаляются и не меняются - их защищают триггеры в базе.
  * @param {number} documentId
  * @param {{userId?:number, reason?:string}} [options]
@@ -169,7 +169,7 @@ export function reverse(documentId, options = {}) {
 export const balanceFromPostings = (db, accountId) => documentModel.balanceFromPostings(db, accountId);
 
 /**
- * Проверка двойной записи: в каждой валюте сумма остатков всех счетов должна быть нулём,
+ * Проверка двойной записи - в каждой валюте сумма остатков всех счетов должна быть нулём,
  * ведь каждая проводка уменьшает один счёт ровно на столько, на сколько увеличивает другой.
  * @returns {Promise<Array<{currency:string, net:number, ok:boolean}>>}
  */

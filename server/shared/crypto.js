@@ -1,10 +1,10 @@
 // Шифрование персональных данных в базе (паспорт, идентификационный номер) ключом DATA_KEY из .env.
-// По копии базы без ключа эти поля не прочитать: в ней только шифртекст.
+// По копии базы без ключа эти поля не прочитать - в ней только шифртекст.
 import crypto from 'node:crypto';
 import { config } from '../config/index.js';
 
 /**
- * Шифрует строку AES-256-GCM. Результат: «iv:тег:шифртекст» в base64.
+ * Шифрует строку AES-256-GCM. Результат - «iv:тег:шифртекст» в base64.
  * @param {string} plain
  */
 export function encrypt(plain) {
@@ -20,15 +20,15 @@ export function encrypt(plain) {
  */
 export function decrypt(payload) {
   const [iv, tag, data] = payload.split(':').map((s) => Buffer.from(s, 'base64'));
-  // длина тега задана явно: укороченный тег (слабее проверка подлинности) не принимается
+  // длина тега задана явно - укороченный тег (слабее проверка подлинности) не принимается
   const decipher = crypto.createDecipheriv('aes-256-gcm', config.dataKey, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
 
 /**
- * Одинаковый для одинаковых значений хэш: по нему ищут запись и проверяют дубли, не расшифровывая поле.
- * Это HMAC с ключом, а не простой SHA-256: номера паспортов короткие, и простой хэш легко подобрать перебором.
+ * Одинаковый для одинаковых значений хэш - по нему ищут запись и проверяют дубли, не расшифровывая поле.
+ * Это HMAC с ключом, а не простой SHA-256 - номера паспортов короткие, и простой хэш легко подобрать перебором.
  */
 export function lookupHash(value) {
   return crypto.createHmac('sha256', config.dataKey).update(value).digest('hex');

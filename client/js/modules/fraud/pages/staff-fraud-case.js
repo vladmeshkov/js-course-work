@@ -4,7 +4,7 @@ import { formatAmount, formatIban } from '../../../lib/format.js';
 import { flash } from '../../../lib/ui.js';
 import { bindChoiceForm } from '../../staff/choice-form.js';
 
-/** Случай антифрода: признаки риска и решение специалиста - провести перевод или отклонить. */
+/** Случай антифрода - признаки риска и решение специалиста - провести перевод или отклонить. */
 export default async function page({ params, navigate }) {
   const [{ fraudCase: c }, v] = await Promise.all([
     api.get(`/staff/fraud/${params.id}`),

@@ -1,4 +1,4 @@
--- Антифрод: случаи подозрительных операций и холды для задержанных переводов
+-- Антифрод - случаи подозрительных операций и холды для задержанных переводов
 
 ALTER TABLE transfer_intents DROP CHECK transfer_intents_status_check;
 ALTER TABLE transfer_intents ADD CONSTRAINT transfer_intents_status_check

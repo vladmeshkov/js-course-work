@@ -5,14 +5,14 @@ import { createDocument, fact, table, footer } from '../../shared/pdf.js';
 import { buildXlsx } from '../../shared/xlsx.js';
 
 /*
- * Представления документов по счёту: выписка (PDF и Excel) и справка об остатке.
+ * Представления документов по счёту - выписка (PDF и Excel) и справка об остатке.
  * Получают готовые данные от сервисов и только оформляют их, запросов к базе не делают.
  */
 
 const fullName = (c) => [c.last_name, c.first_name, c.patronymic].filter(Boolean).join(' ');
 
 /**
- * Выписка в Excel: поступления и списания отдельными столбцами, остаток после каждой операции.
+ * Выписка в Excel - поступления и списания отдельными столбцами, остаток после каждой операции.
  * @param {Awaited<ReturnType<typeof import('./statement.service.js').getStatement>>} s
  * @returns {Buffer}
  */
@@ -40,7 +40,7 @@ export function statementXlsx(s) {
   });
 }
 
-/** Выписка в PDF: реквизиты счёта, итоги периода и таблица операций. */
+/** Выписка в PDF - реквизиты счёта, итоги периода и таблица операций. */
 export function statementPdf(s) {
   const cur = s.account.currency;
   const doc = createDocument('Выписка по счёту', `за период с ${formatDate(s.from)} по ${formatDate(s.to)}`);

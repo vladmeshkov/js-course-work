@@ -8,7 +8,7 @@ import { takeSecret } from '../card-secret.js';
 
 const STATUS_TEXT = { active: 'Активна', closed: 'Закрыта', blocked: 'Заблокирована' };
 
-/** Карточка карты: статус, лимиты, учебная покупка и операции. Номер и CVV показываются один раз после выпуска. */
+/** Карточка карты - статус, лимиты, учебная покупка и операции. Номер и CVV показываются один раз после выпуска. */
 export default async function page({ params, navigate }) {
   const [{ card, operations, systems, cards }, v, face] = await Promise.all([
     api.get(`/cards/${params.id}`),
@@ -17,7 +17,7 @@ export default async function page({ params, navigate }) {
   ]);
   const secret = takeSecret(card.id);
   const active = card.status === 'active';
-  // закрытая карта открывается по прямой ссылке (из истории): только сведения и операции, без действий
+  // закрытая карта открывается по прямой ссылке (из истории) - только сведения и операции, без действий
   const closed = card.status === 'closed';
   const money = (value) => `${formatAmount(value)} ${card.currency}`;
   return {

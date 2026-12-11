@@ -16,7 +16,7 @@ const STATUS = {
   signed: ['договор подписан, кредит выдан', 'tag--good'],
   rejected: ['отказ', 'tag--bad']
 };
-// Частые причины отказа: специалист добавляет их в комментарий одним нажатием на чип.
+// Частые причины отказа - специалист добавляет их в комментарий одним нажатием на чип.
 const REASONS = [
   'Высокая долговая нагрузка',
   'Недостаточный стаж на текущем месте работы',
@@ -44,7 +44,7 @@ function meterData(a, limits) {
   };
 }
 
-// Как признак влияет на риск: плюс повышает (красный), минус снижает (зелёный), ноль не влияет.
+// Как признак влияет на риск - плюс повышает (красный), минус снижает (зелёный), ноль не влияет.
 const SIDE = {
   up: 'text-bad',
   down: 'text-good',
@@ -59,7 +59,7 @@ function sideOf(points) {
 
 const signed = (points) => `${points > 0 ? '+' : ''}${decimalComma(points)}`;
 
-/** Вклад каждого признака в риск: полоска влево - снижает, вправо - повышает. Длина - относительно самого сильного. */
+/** Вклад каждого признака в риск. Полоска влево снижает его, вправо повышает, длина считается относительно самого сильного. */
 function factorRows(notes) {
   const strongest = Math.max(0.1, ...notes.map((n) => Math.abs(n.points)));
   return notes.map((n) => {
@@ -76,7 +76,7 @@ function factorRows(notes) {
   });
 }
 
-/** Кредитная история клиента в нашем банке: прежние заявки, кредиты, долг и просрочки. */
+/** Кредитная история клиента в нашем банке - прежние заявки, кредиты, долг и просрочки. */
 function historyData(h) {
   const apps = h.applications;
   const total = Object.values(apps).reduce((sum, n) => sum + n, 0);
@@ -96,7 +96,7 @@ function historyData(h) {
   return { cls: tag.cls, tag: tag.text, rows: rows.map(([name, value]) => ({ name, value })) };
 }
 
-/** Долговая нагрузка (DTI): какая доля дохода уйдёт на платежи. */
+/** Долговая нагрузка (DTI) - какая доля дохода уйдёт на платежи. */
 function dtiData(dti, maxDti) {
   return {
     over: dti > maxDti,
@@ -177,7 +177,7 @@ export default async function page({ params, navigate }) {
       done: decisionData(a)
     }),
     mount(root) {
-      // Ширину зон шкалы и место отметок берём из data-атрибутов: писать style= в разметке нельзя (CSP).
+      // Ширину зон шкалы и место отметок берём из data-атрибутов - писать style= в разметке нельзя (CSP).
       root.querySelectorAll('[data-w]').forEach((el) => el.style.setProperty('flex-basis', `${el.dataset.w}%`));
       root.querySelectorAll('[data-left]').forEach((el) => el.style.setProperty('left', `${el.dataset.left}%`));
       const form = root.querySelector('#decision-form');
@@ -197,7 +197,7 @@ export default async function page({ params, navigate }) {
           comment.focus();
         })
       );
-      // Запоминаем, какую кнопку нажали («Одобрить» или «Отказать»): click приходит раньше submit.
+      // Запоминаем, какую кнопку нажали («Одобрить» или «Отказать») - click приходит раньше submit.
       let decision = '';
       form.querySelectorAll('[data-decision]').forEach((b) =>
         b.addEventListener('click', () => {

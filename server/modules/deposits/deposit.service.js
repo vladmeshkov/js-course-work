@@ -13,7 +13,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 
-// Вклады: открытие, досрочное закрытие и расчёты для калькулятора.
+// Вклады - открытие, досрочное закрытие и расчёты для калькулятора.
 //
 // Деньги вклада лежат на отдельном счёте вклада (вид «deposit»). Проценты начисляются каждый месяц
 // в день открытия и в последний день срока (это делает deposit-servicing.service.js при закрытии дня):
@@ -27,7 +27,7 @@ import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 const verifiedClient = (userId) => requireVerified(userId, 'Вклады доступны после проверки анкеты сотрудником банка');
 
 /**
- * Открывает вклад: создаёт счёт вклада и переводит на него сумму с текущего счёта.
+ * Открывает вклад - создаёт счёт вклада и переводит на него сумму с текущего счёта.
  * @param {number} userId
  * @param {{productId:number, sourceAccountId:number, amount:number}} input
  */
@@ -130,7 +130,7 @@ export async function earlyCloseQuote(userId, depositId) {
   return { deposit, today, ...quoteEarlyClose(deposit, deposit.balance, today) };
 }
 
-/** Досрочно закрывает отзывный вклад: пересчёт процентов и возврат денег на текущий счёт. */
+/** Досрочно закрывает отзывный вклад - пересчёт процентов и возврат денег на текущий счёт. */
 export async function closeEarly(userId, depositId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
@@ -144,7 +144,7 @@ export async function closeEarly(userId, depositId) {
     const quote = quoteEarlyClose(deposit, account.balance, today);
     await settleInterest(db, deposit, quote.adjustment);
 
-    // Остаток берём заново: после пересчёта процентов он изменился.
+    // Остаток берём заново - после пересчёта процентов он изменился.
     const payout = (await accountModel.findById(deposit.account_id, db)).balance;
     if (payout > 0) {
       await ledgerService.post(
@@ -180,7 +180,7 @@ export async function closeEarly(userId, depositId) {
 }
 
 /**
- * Разница процентов при досрочном закрытии: доплата из расходов банка
+ * Разница процентов при досрочном закрытии - доплата из расходов банка
  * или удержание лишних процентов обратно в расходы.
  */
 async function settleInterest(db, deposit, adjustment) {
@@ -201,7 +201,7 @@ async function settleInterest(db, deposit, adjustment) {
       {
         type: 'deposit_clawback',
         description: `Удержание излишних процентов, вклад № ${deposit.id}`,
-        // Удержание может увести счёт вклада в ноль, это нормально: дальше он всё равно закрывается.
+        // Удержание может увести счёт вклада в ноль, это нормально - дальше он всё равно закрывается.
         skipFundsCheck: true,
         entries: [{ debit: deposit.account_id, credit: expense.id, amount: -adjustment, currency }]
       },
@@ -240,20 +240,20 @@ export function projectIncome({ amount, ratePercent, termMonths, capitalization,
 
 export const listProducts = () => depositModel.listProducts();
 
-/** Вклад для формы открытия: выбранный (id) или первый из каталога. */
+/** Вклад для формы открытия - выбранный (id) или первый из каталога. */
 export async function productForForm(id) {
   const product = id ? await depositModel.findProduct(id) : (await listProducts())[0];
   if (!product) throw new NotFoundError('Вклад не найден');
   return product;
 }
 
-/** Вклады той же валюты, что и выбранный: между ними можно переключаться в форме открытия. */
+/** Вклады той же валюты, что и выбранный - между ними можно переключаться в форме открытия. */
 export async function productsInCurrency(currency) {
   return (await listProducts()).filter((p) => p.currency === currency);
 }
 
 /**
- * Калькулятор на странице вклада: доход и сумма к концу срока, если открыть сегодня.
+ * Калькулятор на странице вклада - доход и сумма к концу срока, если открыть сегодня.
  * @returns {Promise<{income:number, total:number, currency:string} | null>} null, если продукта нет
  */
 export async function quoteProduct(productId, amount) {
@@ -269,7 +269,7 @@ export async function quoteProduct(productId, amount) {
   return { income: projection.total, total: projection.maturityAmount, currency: product.currency };
 }
 
-/** Вклад для страницы клиента: сколько срока прошло (0-100 %) и сколько дней осталось. */
+/** Вклад для страницы клиента - сколько срока прошло (0-100 %) и сколько дней осталось. */
 export async function getWithProgress(userId, id) {
   const deposit = await getForClient(userId, id);
   const opened = deposit.opened_date;

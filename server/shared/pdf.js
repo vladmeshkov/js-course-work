@@ -1,4 +1,4 @@
-// Общий вид PDF-документов банка (выписка, справка, квитанция): шапка с эмблемой, строки «подпись: значение»,
+// Общий вид PDF-документов банка (выписка, справка, квитанция) - шапка с эмблемой, строки «подпись: значение»,
 // таблица и нижняя строка. Шрифт DejaVu Sans встраивается в файл, потому что стандартные шрифты PDF без кириллицы.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,7 @@ export function createDocument(title, subtitle) {
   return doc;
 }
 
-/** Пара «подпись: значение» на одной строке. */
+/** Подпись и значение на одной строке. */
 export function fact(doc, label, value) {
   const y = doc.y;
   doc.font('regular').fontSize(10).fillColor(MUTED).text(label, 50, y, { width: 150, continued: false });
@@ -58,7 +58,7 @@ export function table(doc, columns, rows) {
       doc.heightOfString(String(text), { width: columns[i].width - 8, align: columns[i].align })
     );
     const h = Math.max(...heights) + 8;
-    // строка не помещается: новая страница, и на ней снова шапка таблицы
+    // строка не помещается - новая страница, и на ней снова шапка таблицы
     if (y + h > doc.page.height - 70) {
       doc.addPage();
       doc.y = 60;

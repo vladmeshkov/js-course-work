@@ -1,7 +1,7 @@
 // Общие помощники страниц платежей.
 import { percent } from '../../lib/format.js';
 
-/** «1 услуга», «2 услуги», «5 услуг»: слово после числа. */
+/** «1 услуга», «2 услуги», «5 услуг» - слово после числа. */
 export function servicesWord(count) {
   const n = Number(count);
   if (n % 10 === 1 && n % 100 !== 11) return 'услуга';
@@ -9,7 +9,7 @@ export function servicesWord(count) {
   return 'услуг';
 }
 
-/** Строка про комиссию поставщика: «, комиссия 1,5%». */
+/** Строка про комиссию поставщика, например «, комиссия 1,5%». */
 export function feeNote(feePercent) {
   return Number(feePercent) > 0 ? `, комиссия ${percent(feePercent)}%` : '';
 }

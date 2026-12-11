@@ -18,16 +18,16 @@ import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 import { quoteFull } from './loan-repayment.service.js';
 
-// Кредиты: заявка, скоринг, решение, подписание договора и выдача денег.
+// Кредиты - заявка, скоринг, решение, подписание договора и выдача денег.
 //
 // Как живёт кредит:
 //   заявка -> скоринг -> одобрена / на ручное рассмотрение / отказ -> клиент подписывает договор кодом ->
 //   деньги на счёт -> платежи по графику при закрытии дня -> погашение (по графику, частичное или полное).
 //
-// Учёт: долг виден на ссудном счёте клиента (вид «loan») отрицательным остатком.
+// Учёт - долг виден на ссудном счёте клиента (вид «loan») отрицательным остатком.
 //   Выдача:          Дт ссудный счёт, Кт текущий счёт клиента.
-//   Погашение долга: Дт текущий счёт, Кт ссудный счёт.
-//   Проценты и пеня: Дт текущий счёт, Кт доходы банка.
+//   Погашение долга - Дт текущий счёт, Кт ссудный счёт.
+//   Проценты и пеня - Дт текущий счёт, Кт доходы банка.
 
 const verifiedClient = (userId) => requireVerified(userId, 'Кредиты доступны после проверки анкеты сотрудником банка');
 
@@ -264,7 +264,7 @@ export function decide(officerId, applicationId, { approve, comment }) {
 
 export const listProducts = () => loanModel.listProducts();
 
-/** Кредит для формы заявки: выбранный (id) или первый из каталога. */
+/** Кредит для формы заявки - выбранный (id) или первый из каталога. */
 export async function productForForm(id) {
   const product = id ? await loanModel.findProduct(id) : (await listProducts())[0];
   if (!product) throw new NotFoundError('Кредит не найден');
@@ -273,7 +273,7 @@ export async function productForForm(id) {
 
 /**
  * Пороги из настроек банка, по которым интерфейс показывает риск и долговую нагрузку.
- * Те же, по которым решает скоринг: экраны не держат своих копий чисел.
+ * Те же, по которым решает скоринг - экраны не держат своих копий чисел.
  */
 export async function riskLimits() {
   return {
@@ -285,7 +285,7 @@ export async function riskLimits() {
   };
 }
 
-/** Очередь специалиста: заявки на ручном рассмотрении и последние принятые решения. */
+/** Очередь специалиста - заявки на ручном рассмотрении и последние принятые решения. */
 export async function queue() {
   return {
     applications: await loanModel.listByStatus('manual_review'),
@@ -295,7 +295,7 @@ export async function queue() {
 }
 
 /**
- * Заявка для рассмотрения: анкета, скоринг, кредитная история клиента в банке и пороги, по которым
+ * Заявка для рассмотрения - анкета, скоринг, кредитная история клиента в банке и пороги, по которым
  * интерфейс рисует шкалу риска и долговой нагрузки.
  */
 export async function reviewApplication(id) {
@@ -323,13 +323,13 @@ export async function requestSignCode(userId, applicationId) {
   return otpService.issue(userId, `loan:${applicationId}`);
 }
 
-/** Клиент подписал договор кодом: открываем ссудный счёт, строим график и выдаём деньги. */
+/** Клиент подписал договор кодом - открываем ссудный счёт, строим график и выдаём деньги. */
 export async function sign(userId, applicationId, code) {
   const application = await applicationForClient(userId, applicationId);
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
   await otpService.verify(userId, `loan:${applicationId}`, code);
   return withTransaction(async (db) => {
-    // Статус проверяем ещё раз под блокировкой: два одновременных подписания не должны выдать кредит дважды.
+    // Статус проверяем ещё раз под блокировкой - два одновременных подписания не должны выдать кредит дважды.
     const locked = await loanModel.lockApplication(db, applicationId);
     if (locked.status !== 'approved') throw new BusinessError('Заявка уже обработана');
     const today = await bankDate(db);
@@ -394,7 +394,7 @@ export async function listForClient(userId) {
   };
 }
 
-/** Кредит для страницы клиента: график, дни просрочки, ближайший платёж и сумма полного погашения. */
+/** Кредит для страницы клиента - график, дни просрочки, ближайший платёж и сумма полного погашения. */
 export async function getLoan(userId, id) {
   const client = await clientOf(userId);
   const loan = await loanModel.findLoanForClient(id, client.id);

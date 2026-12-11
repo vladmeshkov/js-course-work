@@ -4,7 +4,7 @@ import { AppError } from '../shared/errors.js';
 import { authOptions } from './security.js';
 
 /**
- * Соединение для запросов: пул или клиент транзакции (withTransaction). Модели и сервисы получают его параметром db.
+ * Соединение для запросов - пул или клиент транзакции (withTransaction). Модели и сервисы получают его параметром db.
  * @typedef {{query: (sql: string, params?: any[]) => Promise<{rows: any[], rowCount: number, insertId: number}>}} Db
  */
 
@@ -48,14 +48,14 @@ function adapt([result]) {
   return { rows: [], rowCount: result.affectedRows ?? 0, insertId: Number(result.insertId ?? 0) };
 }
 
-/** Обёртка над соединением или пулом: db.query(sql, params) с плейсхолдерами «?», массивы раскрываются в IN (?). */
+/** Обёртка над соединением или пулом - db.query(sql, params) с плейсхолдерами «?», массивы раскрываются в IN (?). */
 function wrap(target) {
   return { query: async (sql, params = []) => adapt(await target.query(sql, params.map(safeParam))) };
 }
 
 /**
  * NaN и Infinity mysql2 подставил бы в SQL как текст (WHERE id = NaN) и получил бы ошибку синтаксиса.
- * Такие значения передаются как NULL: запрос просто ничего не найдёт, а сервис ответит «не найдено».
+ * Такие значения передаются как NULL - запрос просто ничего не найдёт, а сервис ответит «не найдено».
  */
 function safeParam(value) {
   if (typeof value === 'number' && !Number.isFinite(value)) return null;
@@ -103,7 +103,7 @@ export async function withTransaction(work) {
 /**
  * Выполняет часть работы внутри точки сохранения. При ошибке откатывается только эта часть,
  * транзакция продолжается, ошибка бизнес-правила возвращается вызывающему коду (а не выбрасывается).
- * Нужна при закрытии дня: неудача одного платежа не должна отменять весь день.
+ * Нужна при закрытии дня - неудача одного платежа не должна отменять весь день.
  * @param {{query: Function}} db
  * @param {(db:{query:Function}) => Promise<any>} work
  * @returns {Promise<{ok:true, value:any} | {ok:false, error:Error}>}

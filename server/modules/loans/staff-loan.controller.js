@@ -11,7 +11,7 @@ export async function review(req, res) {
   res.json(await loanService.reviewApplication(Number(req.params.id)));
 }
 
-/** Решение по заявке: decision «approve» или «reject» (при отказе нужен комментарий). */
+/** Решение по заявке - decision «approve» или «reject» (при отказе нужен комментарий). */
 export async function decide(req, res) {
   const decision = oneOf(
     req.body.decision,

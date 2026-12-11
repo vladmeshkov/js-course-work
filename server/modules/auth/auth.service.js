@@ -14,7 +14,7 @@ import { isClient } from '../../shared/roles.js';
 // Пароли хранятся только как хэш bcrypt, паспорт и идентификационный номер - зашифрованными.
 
 const BCRYPT_ROUNDS = 12;
-// Если логина нет, всё равно сравниваем пароль с этим хэшем: тогда по времени ответа не понять, есть ли такой логин.
+// Если логина нет, всё равно сравниваем пароль с этим хэшем - тогда по времени ответа не понять, есть ли такой логин.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
 
 const FORM_FIELDS = [
@@ -34,7 +34,7 @@ const FORM_FIELDS = [
 const ID_TAKEN = { idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' };
 const LOGIN_TAKEN = { login: 'Этот логин уже занят' };
 
-/** Поля анкеты в едином виде: без лишних пробелов, логин строчными, документы прописными. */
+/** Поля анкеты в едином виде - без лишних пробелов, логин строчными, документы прописными. */
 function readForm(form) {
   const f = Object.fromEntries(FORM_FIELDS.map((k) => [k, text(form[k])]));
   return {
@@ -77,7 +77,7 @@ async function ensureUnique(values, idHash) {
 }
 
 /**
- * Заявка гостя на подключение: создаёт пользователя-клиента и анкету со статусом «подана».
+ * Заявка гостя на подключение - создаёт пользователя-клиента и анкету со статусом «подана».
  * Счёт откроется после проверки анкеты операционистом.
  * @param {Record<string, string>} form
  * @param {string} [ip]
@@ -90,7 +90,7 @@ export async function register(form, ip) {
 
   const passwordHash = await bcrypt.hash(values.password, BCRYPT_ROUNDS);
   // Две одинаковые анкеты могут прийти одновременно и обе пройти проверку выше.
-  // Окончательно решают уникальные индексы в базе: вторая анкета получит ту же понятную ошибку.
+  // Окончательно решают уникальные индексы в базе - вторая анкета получит ту же понятную ошибку.
   return withTransaction(async (db) => {
     const userId = await userModel.create(db, { login: values.login, passwordHash, roleCode: 'client' });
     const clientId = await clientModel.create(db, {
@@ -127,7 +127,7 @@ export async function login(loginName, password, ip) {
   const user = await userModel.findByLogin(name);
   if (!user) {
     await bcrypt.compare(text(password), DUMMY_HASH);
-    // В журнал пишем только короткий логин: вдруг человек ввёл пароль не в то поле.
+    // В журнал пишем только короткий логин - вдруг человек ввёл пароль не в то поле.
     await auditService.log({ action: 'auth.login', result: 'failure', ip, details: { login: name.slice(0, 32) } });
     throw generic;
   }
@@ -161,7 +161,7 @@ export async function verifyPassword(userId, password) {
 }
 
 /**
- * Полный вход завершён (пароль и, если включён, второй фактор): счётчик неудач сбрасывается,
+ * Полный вход завершён (пароль и, если включён, второй фактор) - счётчик неудач сбрасывается,
  * запоминается время входа, пользователь получает уведомление.
  * @returns {{ home: string }} куда направить пользователя
  */
@@ -176,10 +176,10 @@ export async function completeLogin(user, ip) {
   return { home: homeOf(user) };
 }
 
-/** Стартовая страница пользователя: кабинет клиента или рабочее место сотрудника. */
+/** Стартовая страница пользователя - кабинет клиента или рабочее место сотрудника. */
 export const homeOf = (user) => (isClient(user) ? '/cabinet' : '/workplace');
 
-/** Неверный второй фактор считается неудачным входом: после серии неудач учётная запись блокируется на время. */
+/** Неверный второй фактор считается неудачным входом - после серии неудач учётная запись блокируется на время. */
 export const recordFailedLogin = (userId) =>
   userModel.registerFailedLogin(userId, config.login.maxAttempts, config.login.lockMinutes);
 

@@ -1,6 +1,6 @@
-// Демонстрационные операции для показа и скриншотов: карта, вклад, кредит, платежи, переводы, анкета на проверке,
+// Демонстрационные операции для показа и скриншотов - карта, вклад, кредит, платежи, переводы, анкета на проверке,
 // заявка на ручном рассмотрении и задержанный перевод. Запускается после npm run db:seed на пустой базе.
-// Использование: npm run db:demo
+// Использование - npm run db:demo
 import { pool } from '../server/db/pool.js';
 import { config } from '../server/config/index.js';
 import * as userModel from '../server/modules/auth/user.model.js';
@@ -65,7 +65,7 @@ if ((await one('SELECT count(*) AS n FROM cards')).n > 0) {
     comment: 'За обед'
   });
 
-  // кредит Анны: заявка, подпись кодом, выдача
+  // кредит Анны - заявка, подпись кодом, выдача
   const loanProduct = await one("SELECT id FROM loan_products WHERE name LIKE 'Потребительский «Талер»'");
   const application = await apply(anna.user.id, {
     productId: loanProduct.id,
@@ -93,7 +93,7 @@ if ((await one('SELECT count(*) AS n FROM cards')).n > 0) {
   });
   await interbankService.confirm(anna.user.id, ib.transfer.id, ib.otpCode);
 
-  // заявка Игоря на ручное рассмотрение: сумма выше лимита автоодобрения
+  // заявка Игоря на ручное рассмотрение - сумма выше лимита автоодобрения
   await apply(igor.user.id, {
     productId: loanProduct.id,
     amount: 900000,

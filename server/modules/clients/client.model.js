@@ -64,7 +64,7 @@ export async function findFull(id) {
   return rows[0];
 }
 
-/** Зарегистрирован ли клиент не раньше чем days дней назад (антифрод: «новый клиент»). */
+/** Зарегистрирован ли клиент не раньше чем days дней назад (правило антифрода «новый клиент»). */
 export async function isRegisteredWithin(clientId, days, db = { query }) {
   const { rowCount } = await db.query(
     'SELECT 1 FROM clients WHERE id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? DAY',
@@ -83,7 +83,7 @@ export async function lock(db, clientId) {
   return (await db.query('SELECT id, user_id, kyc_status FROM clients WHERE id = ? FOR UPDATE', [clientId])).rows[0];
 }
 
-/** Контакты клиента: телефон и почта. */
+/** Контакты клиента - телефон и почта. */
 export async function setContacts(db, clientId, { phone, email }) {
   await db.query('UPDATE clients SET phone = ?, email = ? WHERE id = ?', [phone, email, clientId]);
 }

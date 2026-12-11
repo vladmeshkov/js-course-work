@@ -13,20 +13,20 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import * as settingsService from '../settings/settings.service.js';
 import * as ratesService from '../rates/rates.service.js';
 
-/** Параметры ведомости из адреса: период и валюта (неизвестная валюта заменяется на BYN). */
+/** Параметры ведомости из адреса - период и валюта (неизвестная валюта заменяется на BYN). */
 const trialQuery = (req) => ({
   from: req.query.from,
   to: req.query.to,
   currency: isCurrency(req.query.currency) ? req.query.currency : 'BYN'
 });
 
-/** Операционный день: текущая банковская дата и контроль двойной записи по валютам. */
+/** Операционный день - текущая банковская дата и контроль двойной записи по валютам. */
 export async function eod(req, res) {
   res.json({ bankDate: await eodService.currentBankDate(), balance: await ledgerService.trialBalance() });
 }
 
 /**
- * Закрывает один или несколько дней подряд: несколько дней нужны для показа начислений.
+ * Закрывает один или несколько дней подряд - несколько дней нужны для показа начислений.
  * Возвращает итог последнего дня и обновлённые данные страницы.
  */
 export async function runEod(req, res) {
@@ -40,7 +40,7 @@ export async function runEod(req, res) {
   });
 }
 
-/** Курсы и тарифы: спреды по валютам и настройки лимитов, комиссий и порогов по группам. */
+/** Курсы и тарифы - спреды по валютам и настройки лимитов, комиссий и порогов по группам. */
 export async function rates(req, res) {
   res.json({ spreads: await ratesService.spreads(), groups: await settingsService.list() });
 }
@@ -86,7 +86,7 @@ export async function users(req, res) {
   res.json({ users: await adminService.listUsers({ q, role }), roles: await adminService.listRoles(), q, role });
 }
 
-/** Блокировка и разблокировка: в теле action равно «block» или «unblock». */
+/** Блокировка и разблокировка - в теле action равно «block» или «unblock». */
 export async function blockUser(req, res) {
   const unblock = oneOf(req.body.action, ['block', 'unblock'], 'action', 'Неизвестное действие') === 'unblock';
   await adminService.setBlocked(req.user.id, Number(req.params.id), !unblock);
@@ -97,7 +97,7 @@ export async function blockUser(req, res) {
   });
 }
 
-/** Создание сотрудника: логин, пароль и роль. */
+/** Создание сотрудника - логин, пароль и роль. */
 export async function createUser(req, res) {
   const id = await adminService.createStaff(req.user.id, req.body);
   res.status(201).json({ status: 'ok', id, message: 'Сотрудник добавлен' });
@@ -134,7 +134,7 @@ export async function restoreBackup(req, res) {
   res.json({ status: 'ok', message: 'База данных восстановлена из копии. Все сеансы завершены, войдите заново' });
 }
 
-/** Отчёты: оборотно-сальдовая ведомость за период (ошибка периода даёт 422 с полем from) и показатели портфеля. */
+/** Отчёты - оборотно-сальдовая ведомость за период (ошибка периода даёт 422 с полем from) и показатели портфеля. */
 export async function reports(req, res) {
   const query = trialQuery(req);
   const trial = await reportService.trialBalance(query);
@@ -151,7 +151,7 @@ export async function trialXlsx(req, res) {
   sendDownload(res, XLSX_TYPE, `osv-${report.currency}-${report.to}.xlsx`, reportView.trialXlsx(report));
 }
 
-/** Клиринг: очередь на отправку, пакеты и банки-контрагенты. */
+/** Клиринг - очередь на отправку, пакеты и банки-контрагенты. */
 export async function clearing(req, res) {
   res.json(await interbankService.clearingOverview());
 }

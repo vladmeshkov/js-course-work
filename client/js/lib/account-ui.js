@@ -1,5 +1,5 @@
-// Выбор счёта в формах: общий для переводов, платежей, вкладов, кредитов и карт.
-// В разметке: <select><template data-each="accounts"><option data-attr="value:id; data-currency:currency;
+// Выбор счёта в формах - общий для переводов, платежей, вкладов, кредитов и карт.
+// В разметке - <select><template data-each="accounts"><option data-attr="value:id; data-currency:currency;
 // disabled:disabled; selected:selected" data-text="label"></option></template></select>
 import { formatAmount } from './format.js';
 

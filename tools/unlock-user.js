@@ -1,4 +1,4 @@
-// Снимает блокировку учётной записи (в том числе после неудачных попыток входа): npm run user:unlock -- логин
+// Снимает блокировку учётной записи (в том числе после неудачных попыток входа) - npm run user:unlock -- логин
 import { pool } from '../server/db/pool.js';
 import * as userModel from '../server/modules/auth/user.model.js';
 

@@ -4,10 +4,10 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, parseAmount, dmy, percent } from '../../../lib/format.js';
 
 const STATUS_NAMES = { planned: 'ожидается', paid: 'оплачен', overdue: 'просрочен' };
-// полная сумма строки графика: долг, проценты и пеня
+// полная сумма строки графика - долг, проценты и пеня
 const payment = (r) => r.principal + r.interest + r.penalty;
 
-/** Договор кредита: остаток, досрочное погашение (частичное и полное), ближайшие платежи и график. */
+/** Договор кредита - остаток, досрочное погашение (частичное и полное), ближайшие платежи и график. */
 export default async function page({ params, navigate }) {
   const [{ loan, schedule, dpd, next, quote }, v] = await Promise.all([
     api.get(`/loans/${params.id}`),
@@ -84,7 +84,7 @@ export default async function page({ params, navigate }) {
       const msg = root.querySelector('#repay-msg');
       const effect = root.querySelector('#repay-effect');
       const balance = loan.principal_balance;
-      // Подсказка под суммой досрочного платежа: что останется должен клиент или что не так с суммой.
+      // Подсказка под суммой досрочного платежа - что останется должен клиент или что не так с суммой.
       const hint = (text) => {
         const minor = parseAmount(text);
         if (!text) return 'Введите сумму досрочного платежа.';

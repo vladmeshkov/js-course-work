@@ -1,4 +1,4 @@
-// Блок «Конвертер и курсы»: общий для главной гостя и страницы курсов.
+// Блок «Конвертер и курсы», общий для главной гостя и страницы курсов.
 import { api } from './api.js';
 import { flagOf } from './flags.js';
 import { formatAmount, dmy } from './format.js';
@@ -6,17 +6,17 @@ import { view } from './view.js';
 
 let blockView = null;
 
-/** Валюты конвертера: рубль и валюты из курсов. */
+/** Валюты конвертера - рубль и валюты из курсов. */
 function currencies(rates) {
   return [{ currency: 'BYN', code: 'byn', name: 'Белорусский рубль' }, ...rates];
 }
 
-/** Варианты выбора валюты: из списка, выбранная отмечена. */
+/** Варианты выбора валюты - из списка, выбранная отмечена. */
 const choices = (list, selected) => list.map((c) => ({ ...c, selected: c.currency === selected }));
 
 /**
  * Загружает разметку блока (rates-block.html) и возвращает функцию, которая собирает блок по курсам.
- * rates: список из GET /api/home или /api/rates; exchange: показывать ссылку на обмен (не для сотрудника).
+ * rates - список из GET /api/home или /api/rates, exchange - показывать ссылку на обмен (не для сотрудника).
  */
 export async function loadRatesBlock() {
   blockView = await view(import.meta.url, 'rates-block.html');
@@ -62,7 +62,7 @@ function tween(el, to) {
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Оживляет конвертер: расчёт делает сервер по курсам банка, формула одна на всю систему. */
+/** Оживляет конвертер - расчёт делает сервер по курсам банка, формула одна на всю систему. */
 export function mountConverter(root) {
   const amount = root.querySelector('#conv-amount');
   const result = root.querySelector('#conv-result');
@@ -100,7 +100,7 @@ export function mountConverter(root) {
   };
 
   async function update() {
-    // seq - номер запроса: если пользователь успел изменить сумму, ответ на старый запрос не показываем.
+    // seq - номер запроса. Если пользователь успел изменить сумму, ответ на старый запрос не показываем.
     const mine = ++seq;
     const from = fromSel.value;
     const to = toSel.value;

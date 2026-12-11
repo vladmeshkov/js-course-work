@@ -9,7 +9,7 @@ const POSITION_WARN_PERCENT = 90;
 
 const money = (v) => ({ neg: v < 0, text: formatAmount(v) });
 
-/** Строки таблицы «Деньги банка»: корсчёт, касса и открытая валютная позиция с долей использованного лимита. */
+/** Строки таблицы «Деньги банка» - корсчёт, касса и открытая валютная позиция с долей использованного лимита. */
 const liquidityRows = (rows) =>
   rows.map((r) => ({
     flag: flagOf(r.currency, { round: true }),
@@ -48,7 +48,7 @@ export default async function page({ session }) {
       nothing: !metrics.length && !queues.length && !admin,
       // +1 - плитка банковской даты, она идёт первой; больше четырёх в ряд не ставим
       metricsCls: `metrics metrics--n${Math.min(metrics.length + 1, 4)}`,
-      // dmy даёт ДД.ММ.ГГГГ: крупно день и месяц, мелко год
+      // dmy даёт ДД.ММ.ГГГГ - крупно день и месяц, мелко год
       dayMonth: dmy(bankDate).slice(0, 5),
       yearText: `Банковская дата, ${dmy(bankDate).slice(6)} г.`,
       metrics: metrics.map((m) => ({ ...m, iconSrc: m.icon ? `/img/3d/${m.icon}.webp` : '' })),

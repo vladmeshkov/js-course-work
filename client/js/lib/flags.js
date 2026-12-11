@@ -1,5 +1,5 @@
 // Флаги валют лежат файлами /img/flags/<код>.svg (прямоугольный 44 x 30) и <код>-round.svg (круглый значок).
-// В разметке: <img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="40" height="40">
+// В разметке - <img class="flag flag--round" data-attr="src:flag.src; alt:flag.alt" width="40" height="40">
 
 const NAMES = {
   usd: 'Флаг США',

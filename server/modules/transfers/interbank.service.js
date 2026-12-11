@@ -2,11 +2,11 @@
 //
 //   1. Клиент оформляет перевод и подтверждает его кодом. Сумма с комиссией резервируется на счёте (холд),
 //      платёж встаёт в очередь.
-//   2. При закрытии дня вся очередь уходит одним пакетом: деньги списываются со счёта клиента на корсчёт банка.
+//   2. При закрытии дня вся очередь уходит одним пакетом - деньги списываются со счёта клиента на корсчёт банка.
 //      Если банк получателя сейчас не принимает платежи, перевод отклоняется, а резерв снимается.
-//   3. Входящий платёж из другого банка вносит операционист: Дт корсчёт, Кт счёт клиента.
+//   3. Входящий платёж из другого банка вносит операционист - Дт корсчёт, Кт счёт клиента.
 //
-// Банк получателя узнаём по IBAN: его код стоит в номере на позициях 5-8.
+// Банк получателя узнаём по IBAN - его код стоит в номере на позициях 5-8.
 
 import { pool, withTransaction, withSavepoint } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
@@ -39,7 +39,7 @@ const otpPurpose = (id) => `interbank:${id}`;
 const notifyClient = (userId, title, body, db) =>
   notify(userId, { type: 'transfer', title, body, link: '/transfers/interbank' }, db);
 
-/** Комиссия: процент от суммы, но не меньше минимальной. */
+/** Комиссия - процент от суммы, но не меньше минимальной. */
 async function feeFor(amount, db = pool) {
   const percent = await settingsModel.getNumber('interbank.fee_percent', db);
   const min = await settingsModel.getNumber('interbank.min_fee', db);
@@ -52,7 +52,7 @@ function ensureEnough(account, held, total) {
     throw new BusinessError('Недостаточно средств с учётом комиссии', 'insufficient_funds');
 }
 
-/** Имя отправителя или получателя: от 3 до 150 символов. Возвращает текст ошибки или null. */
+/** Имя отправителя или получателя - от 3 до 150 символов. Возвращает текст ошибки или null. */
 function nameError(name, emptyText) {
   if (name.length < 3) return emptyText;
   if (name.length > 150) return 'Не длиннее 150 символов';
@@ -141,7 +141,7 @@ export async function getForUser(userId, id) {
 /** Сколько ещё живёт код подтверждения и сколько попыток осталось. */
 export const codeStatus = (userId, id) => otpService.codeStatus(userId, otpPurpose(id));
 
-/** Клиент ввёл код: резервируем деньги и ставим платёж в очередь клиринга (или на проверку). */
+/** Клиент ввёл код - резервируем деньги и ставим платёж в очередь клиринга (или на проверку). */
 export async function confirm(userId, id, code) {
   const transfer = await getForUser(userId, id);
   if (transfer.status !== 'pending_otp') throw new BusinessError('Перевод уже обработан');
@@ -230,7 +230,7 @@ export async function cancel(userId, id) {
 }
 
 /**
- * Клиринг: при закрытии дня вся очередь уходит одним пакетом.
+ * Клиринг - при закрытии дня вся очередь уходит одним пакетом.
  * @param {{query: Function}} db
  * @param {string} date банковская дата пакета
  * @returns {Promise<{sent:number, rejected:number, total:number}>}
@@ -283,7 +283,7 @@ export async function processClearing(db, date) {
   return stats;
 }
 
-/** Списывает один платёж пакета: резерв превращается в настоящее списание на корсчёт (и комиссию в доход). */
+/** Списывает один платёж пакета - резерв превращается в настоящее списание на корсчёт (и комиссию в доход). */
 async function sendOne(db, transfer, bank, batch, date, { correspondent, income }) {
   await holdModel.close(db, transfer.hold_id, 'captured');
   const entries = [{ debit: transfer.account_id, credit: correspondent.id, amount: transfer.amount, currency: 'BYN' }];
@@ -346,7 +346,7 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
       },
       db
     );
-    // Операционист нажал «Зачислить» второй раз: деньги уже пришли, просто вернём ту же запись.
+    // Операционист нажал «Зачислить» второй раз - деньги уже пришли, просто вернём ту же запись.
     if (duplicate) return { id: await interbankModel.findIdByDocument(db, documentId), duplicate: true };
 
     const transferId = await interbankModel.insertIncoming(db, {
@@ -386,7 +386,7 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
 
 export const listForUser = (userId) => interbankModel.listForUser(userId);
 
-/** Всё для страницы клиринга у администратора: пакеты, очередь и список банков. */
+/** Всё для страницы клиринга у администратора - пакеты, очередь и список банков. */
 export async function clearingOverview() {
   const [batches, queue, banks] = await Promise.all([
     interbankModel.listBatches(),

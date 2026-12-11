@@ -8,7 +8,7 @@ import { notifyAccountOwner } from '../notifications/notification.service.js';
 import { idempotencyKey } from '../../shared/validate.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
-/** Учебное пополнение: источники средств и предельная сумма одной операции (в копейках). */
+/** Учебное пополнение - источники средств и предельная сумма одной операции (в копейках). */
 export const TOPUP_SOURCES = {
   card: 'с карты другого банка',
   erip: 'через ЕРИП',
@@ -17,7 +17,7 @@ export const TOPUP_SOURCES = {
 export const TOPUP_LIMIT = 500_000_00;
 
 /**
- * Пополнение своего счёта (учебный режим): Дт корреспондентский счёт банка, Кт счёт клиента.
+ * Пополнение своего счёта (учебный режим) - Дт корреспондентский счёт банка, Кт счёт клиента.
  * Реквизиты карты не запрашиваются, деньги поступают как из внешней системы.
  * @param {number} userId
  * @param {number} accountId
@@ -48,7 +48,7 @@ export async function topup(userId, accountId, { amount, source, key }) {
       },
       db
     );
-    // повтор той же отправки формы: деньги уже зачислены, журнал и уведомление второй раз не пишутся
+    // повтор той же отправки формы - деньги уже зачислены, журнал и уведомление второй раз не пишутся
     if (duplicate) return { documentId, accountId: account.id, duplicate: true };
     await auditService.log(
       { userId, action: 'account.topup', entity: 'account', entityId: account.id, details: { amount, source } },

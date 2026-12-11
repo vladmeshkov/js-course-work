@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Двухфакторная защита: секрет TOTP пользователя (зашифрован) и резервные коды (хэши). */
+/* Двухфакторная защита - секрет TOTP пользователя (зашифрован) и резервные коды (хэши). */
 
 export async function enable(db, userId, secretEnc, step) {
   await db.query('UPDATE users SET totp_secret_enc = ?, totp_enabled = true, totp_last_step = ? WHERE id = ?', [

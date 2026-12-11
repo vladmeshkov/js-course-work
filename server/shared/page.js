@@ -5,7 +5,7 @@ import { PUBLIC_PAGES, metaFor, normalizePath } from '../../client/js/seo.js';
 /*
  * Оболочка интерфейса и файлы для поисковых систем.
  * index.html один на все адреса, но заголовок, описание, каноническая ссылка и правило индексации
- * подставляются сервером под конкретную страницу: поисковый робот и превью ссылки в мессенджере
+ * подставляются сервером под конкретную страницу - поисковый робот и превью ссылки в мессенджере
  * видят их без выполнения JavaScript. Кабинет и рабочее место сотрудника закрыты от индексации.
  */
 
@@ -14,7 +14,7 @@ const escapeAttr = (s) =>
 
 /**
  * Меняет значение атрибута у тега, отмеченного атрибутом key (между атрибутами могут быть переносы строк).
- * Например: setAttr(html, 'meta', 'name="description"', 'content', 'текст').
+ * Например, setAttr(html, 'meta', 'name="description"', 'content', 'текст').
  */
 function setAttr(html, tag, key, value, text) {
   const pattern = new RegExp(`(<${tag}\\s+${key}\\s+${value}=")[^"]*`);
@@ -59,7 +59,7 @@ export function renderShell(file, path) {
   return { html, indexable: meta.indexable };
 }
 
-/** robots.txt: публичные страницы открыты, API и личные разделы закрыты. */
+/** robots.txt - публичные страницы открыты, API и личные разделы закрыты. */
 export function robotsTxt() {
   return [
     'User-agent: *',

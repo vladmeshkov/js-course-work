@@ -14,7 +14,7 @@ export async function show(req, res) {
   res.json(await accountService.getWithOperations(req.user.id, Number(req.params.id)));
 }
 
-/** Открытие счёта: возвращает номер нового счёта, переход на его страницу делает клиент. */
+/** Открытие счёта - возвращает номер нового счёта, переход на его страницу делает клиент. */
 export async function create(req, res) {
   const account = await accountService.openForUser(req.user.id, { kind: req.body.kind, currency: req.body.currency });
   res.status(201).json({ status: 'ok', id: account.id, message: 'Счёт открыт' });

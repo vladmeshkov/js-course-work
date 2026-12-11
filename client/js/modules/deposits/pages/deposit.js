@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 
-// Приписка к названию вклада по его состоянию: у действующего её нет.
+// Приписка к названию вклада по его состоянию - у действующего её нет.
 const SUFFIX = { active: '', closed: ', закрыт по окончании срока' };
 
 /** Карточка вклада клиента. */

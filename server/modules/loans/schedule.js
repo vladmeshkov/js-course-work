@@ -2,9 +2,9 @@ import { addMonths } from '../../shared/dates.js';
 import { roundMinor } from '../../shared/money.js';
 
 /*
- * Графики платежей. Проценты считаются по месячной ставке: годовая / 12 / 100.
- * Аннуитет: A = S * i / (1 - (1 + i)^(-n)).
- * Дифференцированный: платёж_k = S / n + остаток_k * i.
+ * Графики платежей. Проценты считаются по месячной ставке - годовая / 12 / 100.
+ * Аннуитет A = S * i / (1 - (1 + i)^(-n)).
+ * Дифференцированный - платёж_k = S / n + остаток_k * i.
  * Округление до копейки в каждом периоде, последний платёж закрывает остаток.
  */
 
@@ -56,22 +56,22 @@ export function buildSchedule({ principal, annualPercent, type, dueDates, firstN
   return rows;
 }
 
-/** Даты платежей: через 1, 2, ... n месяцев от даты выдачи. */
+/** Даты платежей - через 1, 2, ... n месяцев от даты выдачи. */
 export function dueDatesFrom(startDate, months) {
   return Array.from({ length: months }, (_, k) => addMonths(startDate, k + 1));
 }
 
 /**
  * Пересчёт графика после частичного досрочного погашения.
- * mode 'term': платёж остаётся прежним, срок сокращается.
- * mode 'payment': срок остаётся прежним, платёж уменьшается.
+ * mode 'term' - платёж остаётся прежним, срок сокращается.
+ * mode 'payment' - срок остаётся прежним, платёж уменьшается.
  * @param {object} p
  * @param {number} p.balance остаток долга после погашения
  * @param {number} p.annualPercent
  * @param {'annuity'|'differentiated'} p.type
  * @param {'term'|'payment'} p.mode
  * @param {string[]} p.dueDates оставшиеся даты платежей (до пересчёта)
- * @param {number} p.currentPayment текущий платёж: у аннуитета постоянный, у дифференцированного часть долга
+ * @param {number} p.currentPayment текущий платёж - у аннуитета постоянный, у дифференцированного часть долга
  * @param {number} p.firstNo
  * @param {number} [p.firstInterest]
  */
@@ -90,7 +90,7 @@ export function rebuildAfterPrepayment({
   if (mode === 'term') {
     let n;
     if (type === 'annuity') {
-      // Число платежей из формулы аннуитета: n = -ln(1 - S * i / A) / ln(1 + i).
+      // Число платежей из формулы аннуитета, n = -ln(1 - S * i / A) / ln(1 + i).
       // Платёж должен покрывать проценты, иначе долг не гасится и срок не сокращаем.
       // Поправка 1e-9 нужна, чтобы погрешность float не превратила ровно 12 в 13.
       const interestOnly = balance * i;

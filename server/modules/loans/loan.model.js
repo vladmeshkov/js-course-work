@@ -1,6 +1,6 @@
 import { query, setClause } from '../../db/pool.js';
 
-// SQL кредитов: продукты, заявки, договоры и график платежей. Суммы в копейках.
+// SQL кредитов - продукты, заявки, договоры и график платежей. Суммы в копейках.
 
 export async function listProducts(db = { query }) {
   const { rows } = await db.query('SELECT * FROM loan_products WHERE active ORDER BY id');
@@ -79,7 +79,7 @@ export async function listDecided(limit = 30) {
   return rows;
 }
 
-/** Ежемесячные платежи клиента по действующим кредитам банка: ближайший неоплаченный платёж каждого кредита. */
+/** Ежемесячные платежи клиента по действующим кредитам банка - ближайший неоплаченный платёж каждого кредита. */
 export async function monthlyPaymentsInBank(clientId) {
   const { rows } = await query(
     `SELECT COALESCE(SUM(s.principal + s.interest), 0) AS total
@@ -91,7 +91,7 @@ export async function monthlyPaymentsInBank(clientId) {
   return Number(rows[0].total);
 }
 
-/** Кредитная история клиента в банке: заявки по статусам, действующие кредиты, долг и просроченные платежи. */
+/** Кредитная история клиента в банке - заявки по статусам, действующие кредиты, долг и просроченные платежи. */
 export async function clientCreditHistory(clientId, exceptApplicationId) {
   const apps = await query(
     'SELECT status, COUNT(*) AS n FROM loan_applications WHERE client_id = ? AND id <> ? GROUP BY status',
@@ -196,7 +196,7 @@ export async function schedule(loanId, db = { query }) {
   return rows;
 }
 
-// Все действующие кредиты для закрытия дня, под блокировкой: клиент не погасит кредит посреди обработки.
+// Все действующие кредиты для закрытия дня, под блокировкой - клиент не погасит кредит посреди обработки.
 export async function lockActiveLoans(db) {
   const { rows } = await db.query(
     "SELECT l.*, (SELECT user_id FROM clients c WHERE c.id = l.client_id) AS user_id FROM loans l WHERE l.status = 'active' ORDER BY l.id FOR UPDATE OF l"
@@ -215,19 +215,19 @@ export async function dueInstallments(db, loanId, date) {
 const INSTALLMENT_FIELDS = ['status', 'paid_date', 'penalty', 'penalty_from'];
 const LOAN_FIELDS = ['principal_balance', 'last_paid_date', 'status', 'closed_date'];
 
-/** Отметка платежа графика: меняются только столбцы из INSTALLMENT_FIELDS. */
+/** Отметка платежа графика - меняются только столбцы из INSTALLMENT_FIELDS. */
 export async function markInstallment(db, id, fields) {
   const set = setClause(fields, INSTALLMENT_FIELDS);
   await db.query(`UPDATE loan_schedule SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
-/** Изменение кредита: меняются только столбцы из LOAN_FIELDS. */
+/** Изменение кредита - меняются только столбцы из LOAN_FIELDS. */
 export async function updateLoan(db, id, fields) {
   const set = setClause(fields, LOAN_FIELDS);
   await db.query(`UPDATE loans SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
-// При полном погашении будущие платежи не удаляются, а отменяются: в истории видно, что они были.
+// При полном погашении будущие платежи не удаляются, а отменяются - в истории видно, что они были.
 export async function cancelPlanned(db, loanId) {
   await db.query(
     "UPDATE loan_schedule SET status = 'cancelled' WHERE loan_id = ? AND status IN ('planned', 'overdue')",

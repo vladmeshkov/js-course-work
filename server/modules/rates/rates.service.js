@@ -5,13 +5,13 @@ import { FOREIGN as NAMES } from '../../shared/currencies.js';
 import * as ratesModel from './rates.model.js';
 import * as auditService from '../audit/audit.service.js';
 
-// Курсы валют: официальные курсы Нацбанка (api.nbrb.by) и курс банка = курс Нацбанка плюс-минус спред.
+// Курсы валют - официальные курсы Нацбанка (api.nbrb.by) и курс банка = курс Нацбанка плюс-минус спред.
 // Клиент продаёт валюту банку дешевле официального курса, а покупает дороже - на этой разнице банк зарабатывает.
 
 const FOREIGN = Object.keys(NAMES);
 
 // Курсы по умолчанию, если API Нацбанка недоступен (учебные значения).
-// rate - BYN за scale единиц валюты: Нацбанк даёт рубли за 100, юани за 10.
+// rate - BYN за scale единиц валюты. Нацбанк даёт рубли за 100, юани за 10.
 const FALLBACK = {
   USD: { rate: 3.275, scale: 1 },
   EUR: { rate: 3.812, scale: 1 },
@@ -83,7 +83,7 @@ export async function toBynOfficial(currency, amount, db = pool) {
 }
 
 /**
- * Пересчёт многих сумм в BYN по официальному курсу: курсы читаются один раз (сводки по всем счетам).
+ * Пересчёт многих сумм в BYN по официальному курсу - курсы читаются один раз (сводки по всем счетам).
  * @returns {Promise<(currency: string, amount: number) => number>}
  */
 export async function officialConverter(db = pool) {
@@ -91,13 +91,13 @@ export async function officialConverter(db = pool) {
   return (currency, amount) => roundMinor(amount * need(rates, currency).perUnit);
 }
 
-// Курс банка - курс Нацбанка со спредом: банк покупает валюту дешевле, а продаёт дороже.
+// Курс банка - курс Нацбанка со спредом. Банк покупает валюту дешевле, а продаёт дороже.
 // Одно правило и для показа курсов, и для конвертации сумм.
 const buyRate = (rate, percent) => rate * (1 - percent / 100);
 const sellRate = (rate, percent) => rate * (1 + percent / 100);
 
 /**
- * Конвертация по курсам банка: клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
+ * Конвертация по курсам банка - клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
  * Курс банка = курс Нацбанка со спредом. Округление один раз, в конце.
  * @param {{from:string, to:string, amount:number}} p amount в копейках валюты from
  * @returns {Promise<number>} копейки валюты to
@@ -132,7 +132,7 @@ export async function spreads() {
 /** Курс с четырьмя знаками и десятичной запятой. */
 const rateText = (value) => decimalComma(value.toFixed(4));
 
-/** Курсы банка для блока «Конвертер и курсы»: курс Нацбанка, скорректированный на спред, в порядке FOREIGN. */
+/** Курсы банка для блока «Конвертер и курсы» - курс Нацбанка, скорректированный на спред, в порядке FOREIGN. */
 export async function bankRates() {
   const rows = (await spreads()).filter((r) => r.rate !== null && Object.hasOwn(NAMES, r.currency));
   rows.sort((a, b) => FOREIGN.indexOf(a.currency) - FOREIGN.indexOf(b.currency));
@@ -172,7 +172,7 @@ export async function updateSpreads(userId, values) {
   });
 }
 
-/** Спред в процентах: число от 0 до 20, запятая допускается. null - если введено что-то другое. */
+/** Спред в процентах, число от 0 до 20, запятая допускается. null - если введено что-то другое. */
 function parsePercent(value) {
   const n = Number(String(value).replace(',', '.'));
   return Number.isNaN(n) || n < 0 || n > 20 ? null : n;

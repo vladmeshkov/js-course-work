@@ -19,7 +19,7 @@ export async function unreadCount(userId, db = { query }) {
   return rows[0].n;
 }
 
-/** Страница уведомлений от новых к старым: before - id, после которого продолжить (ключевая пагинация по индексу). */
+/** Страница уведомлений от новых к старым, before - id, после которого продолжить (ключевая пагинация по индексу). */
 export async function listForUser(userId, limit, before = null) {
   const { rows } = await query(
     `SELECT id, type, title, body, link, created_at, read_at FROM notifications

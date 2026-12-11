@@ -1,6 +1,6 @@
--- ТалерБанк: полный скрипт создания базы данных (MySQL 8)
+-- ТалерБанк, полный скрипт создания базы данных (MySQL 8)
 -- Файл собирается командой npm run db:schema из db/sql/*.sql
--- Перед выполнением: CREATE DATABASE talerbank CHARACTER SET utf8mb4; USE talerbank;
+-- Перед выполнением нужно CREATE DATABASE talerbank CHARACTER SET utf8mb4; USE talerbank;
 
 -- 001_auth.sql
 -- Роли, права и пользователи (MySQL 8)
@@ -63,7 +63,7 @@ CREATE TABLE clients (
   CONSTRAINT clients_kyc_check CHECK (kyc_status IN ('submitted', 'in_review', 'verified', 'rejected'))
 );
 
--- Журнал аудита: только дописывается (запрет UPDATE и DELETE ниже).
+-- Журнал аудита - только дописывается (запрет UPDATE и DELETE ниже).
 CREATE TABLE audit_log (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -119,7 +119,7 @@ CREATE TABLE sessions (
 CREATE INDEX sessions_expires_idx ON sessions (expires_at);
 
 -- 002_ledger.sql
--- Учёт денег: валюты, счета, документы и проводки (двойная запись)
+-- Учёт денег - валюты, счета, документы и проводки (двойная запись)
 
 CREATE TABLE currencies (
   code          CHAR(3) NOT NULL PRIMARY KEY,
@@ -140,7 +140,7 @@ CREATE TABLE account_number_seq (
 );
 
 -- Счета клиентов и внутренние счета банка (owner_client_id IS NULL).
--- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш: он обновляется в той же транзакции, что и проводки.
+-- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш, он обновляется в той же транзакции, что и проводки.
 CREATE TABLE accounts (
   id               BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   iban             CHAR(28) NOT NULL UNIQUE,
@@ -148,7 +148,7 @@ CREATE TABLE accounts (
   balance_code     CHAR(4) NOT NULL,              -- балансовый счёт плана счетов, по нему собирается ОСВ
   kind             VARCHAR(10) NOT NULL,
   title            VARCHAR(120) NOT NULL,
-  -- назначение внутреннего счёта: cash, income, expense и т. д. (для клиентских счетов NULL)
+  -- назначение внутреннего счёта - cash, income, expense и т. д. (для клиентских счетов NULL)
   purpose          VARCHAR(30) NULL,
   currency         CHAR(3) NOT NULL,
   status           VARCHAR(8) NOT NULL DEFAULT 'open',
@@ -171,7 +171,7 @@ CREATE INDEX accounts_owner_idx ON accounts (owner_client_id);
 -- у внутренних счетов пара «назначение, валюта» уникальна (для клиентских purpose = NULL, повторы допустимы)
 CREATE UNIQUE INDEX accounts_purpose_idx ON accounts (purpose, currency);
 
--- Документ: одна бизнес-операция. Содержит набор проводок.
+-- Документ - одна бизнес-операция. Содержит набор проводок.
 CREATE TABLE documents (
   id                BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   type              VARCHAR(40) NOT NULL,
@@ -187,7 +187,7 @@ CREATE TABLE documents (
   CONSTRAINT documents_status_check CHECK (status IN ('pending', 'posted', 'reversed'))
 );
 
--- Проводка: Дт счёт, Кт счёт, сумма в копейках. Не изменяется и не удаляется, ошибки исправляет сторно.
+-- Проводка - Дт счёт, Кт счёт, сумма в копейках. Не изменяется и не удаляется, ошибки исправляет сторно.
 CREATE TABLE postings (
   id                 BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   document_id        BIGINT NOT NULL,
@@ -238,7 +238,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Холды: суммы, зарезервированные на счёте до окончательного проведения
+-- Холды - суммы, зарезервированные на счёте до окончательного проведения
 CREATE TABLE holds (
   id           BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   account_id   BIGINT NOT NULL,
@@ -255,9 +255,9 @@ CREATE TABLE holds (
 CREATE INDEX holds_account_idx ON holds (account_id, status);
 
 -- 003_reference.sql
--- Справочники: курсы, тарифы и лимиты
+-- Справочники - курсы, тарифы и лимиты
 
--- Курс Нацбанка. rate: сколько BYN за scale единиц валюты.
+-- Курс Нацбанка. rate - сколько BYN за scale единиц валюты.
 CREATE TABLE exchange_rates (
   id         BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   currency   CHAR(3) NOT NULL,
@@ -280,7 +280,7 @@ CREATE TABLE rate_spreads (
   CONSTRAINT rate_spreads_sell_check CHECK (sell_percent >= 0)
 );
 
--- Тарифы и лимиты: пары «код, значение», изменяются в админке
+-- Тарифы и лимиты - пары «код, значение», изменяются в админке
 CREATE TABLE settings (
   `key`        VARCHAR(60) NOT NULL PRIMARY KEY,
   value        VARCHAR(500) NOT NULL,
@@ -289,7 +289,7 @@ CREATE TABLE settings (
 );
 
 -- 004_transfers.sql
--- Переводы: заявки на перевод с подтверждением кодом.
+-- Переводы - заявки на перевод с подтверждением кодом.
 -- Заявка живёт до expires_at; после ввода кода по ней проводится документ.
 
 CREATE TABLE transfer_intents (
@@ -321,7 +321,7 @@ CREATE TABLE transfer_intents (
 CREATE INDEX transfer_intents_user_idx ON transfer_intents (user_id, status);
 
 -- 005_deposits.sql
--- Вклады: продукты и договоры. Суммы в копейках валюты вклада.
+-- Вклады - продукты и договоры. Суммы в копейках валюты вклада.
 
 CREATE TABLE deposit_products (
   id                   SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -373,7 +373,7 @@ CREATE TABLE deposits (
 CREATE INDEX deposits_client_idx ON deposits (client_id);
 
 -- 006_loans.sql
--- Кредиты: продукты, заявки, договоры и графики платежей. Суммы в копейках BYN, сроки в месяцах.
+-- Кредиты - продукты, заявки, договоры и графики платежей. Суммы в копейках BYN, сроки в месяцах.
 
 CREATE TABLE loan_products (
   id            SMALLINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -526,7 +526,7 @@ CREATE TABLE card_operations (
 CREATE INDEX card_operations_card_idx ON card_operations (card_id, bank_date);
 
 -- 008_payments.sql
--- Каталог платежей по образцу ЕРИП: категории, поставщики, платежи, шаблоны, автоплатежи.
+-- Каталог платежей по образцу ЕРИП - категории, поставщики, платежи, шаблоны, автоплатежи.
 -- Суммы в копейках BYN.
 
 CREATE TABLE payment_categories (
@@ -610,7 +610,7 @@ CREATE TABLE autopayments (
 CREATE INDEX autopayments_due_idx ON autopayments (next_date, active);
 
 -- 009_fraud.sql
--- Антифрод: случаи подозрительных операций и холды для задержанных переводов
+-- Антифрод - случаи подозрительных операций и холды для задержанных переводов
 
 ALTER TABLE transfer_intents DROP CHECK transfer_intents_status_check;
 ALTER TABLE transfer_intents ADD CONSTRAINT transfer_intents_status_check
@@ -642,7 +642,7 @@ CREATE TABLE fraud_cases (
 CREATE INDEX fraud_cases_status_idx ON fraud_cases (status, id);
 
 -- 010_seed_reference.sql
--- Начальные данные: роли, права, валюты, настройки
+-- Начальные данные - роли, права, валюты, настройки
 
 INSERT INTO roles (code, name) VALUES
   ('client',        'Клиент'),
@@ -740,7 +740,7 @@ INSERT INTO payment_providers (category_id, name, city, requisite_label, requisi
   (6, 'Парковки', NULL, 'Номер автомобиля', '^[A-Z0-9]{4,10}$', 'Например 1234AB7', 100, 100000, 0);
 
 -- 014_seed_fraud.sql
--- Правила антифрода: каждое добавляет к баллу риска свой вес, итог сравнивается с порогами.
+-- Правила антифрода - каждое добавляет к баллу риска свой вес, итог сравнивается с порогами.
 INSERT INTO settings (`key`, value, description) VALUES
   ('fraud.large_amount',        '300000', 'Крупная сумма перевода в BYN, копейки (балл правила +40)'),
   ('fraud.new_recipient_amount','100000', 'Перевод новому получателю от этой суммы в BYN, копейки (+30)'),
@@ -752,7 +752,7 @@ INSERT INTO settings (`key`, value, description) VALUES
   ('fraud.special_control',     '2000000','Порог операций особого контроля в BYN, копейки (Закон № 165-З)');
 
 -- 015_reports_permission.sql
--- Право на отчёты банка: у администратора и кредитного специалиста.
+-- Право на отчёты банка - у администратора и кредитного специалиста.
 INSERT INTO permissions (code, description) VALUES ('reports.view', 'Отчёты банка');
 INSERT INTO role_permissions (role_id, permission_code) SELECT id, 'reports.view' FROM roles WHERE code IN ('admin', 'credit_officer');
 
@@ -791,12 +791,12 @@ CREATE INDEX notifications_unread_idx ON notifications (user_id, read_at);
 ALTER TABLE loan_schedule ADD COLUMN reminded BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 017_staff_2fa.sql
--- Включено по умолчанию: без настроенной 2FA сотрудник не попадёт в рабочие разделы.
+-- Включено по умолчанию - без настроенной 2FA сотрудник не попадёт в рабочие разделы.
 INSERT INTO settings (`key`, value, description) VALUES
   ('security.require_2fa_staff', '1', 'Обязательная двухфакторная защита для сотрудников банка: 1 да, 0 нет');
 
 -- 018_interbank.sql
--- Межбанковские переводы: справочник банков, пакеты клиринга, платежи
+-- Межбанковские переводы - справочник банков, пакеты клиринга, платежи
 
 CREATE TABLE external_banks (
   code    CHAR(4) NOT NULL PRIMARY KEY,           -- код банка в номере IBAN (позиции 5-8)
@@ -805,7 +805,7 @@ CREATE TABLE external_banks (
   active  BOOLEAN NOT NULL DEFAULT TRUE           -- неактивный банк не принимает платежи, они возвращаются отправителю
 );
 
--- Клиринговый пакет: все исходящие платежи за банковскую дату отправляются одним пакетом
+-- Клиринговый пакет - все исходящие платежи за банковскую дату отправляются одним пакетом
 CREATE TABLE clearing_batches (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   bank_date   DATE NOT NULL UNIQUE,
@@ -849,7 +849,7 @@ CREATE INDEX interbank_account_idx ON interbank_transfers (account_id, id DESC);
 CREATE INDEX interbank_queue_idx ON interbank_transfers (status, id);
 
 -- 019_seed_interbank.sql
--- Учебные банки-получатели. Закрывшийся банк неактивен: на нём проверяется возврат платежа.
+-- Учебные банки-получатели. Закрывшийся банк неактивен - на нём проверяется возврат платежа.
 INSERT INTO external_banks (code, name, bic, active) VALUES
   ('DRZH', 'ДорожныйБанк', 'DRZHBY2X', true),
   ('MRKT', 'Рыночный банк', 'MRKTBY2X', true),
@@ -861,12 +861,12 @@ INSERT INTO settings (`key`, value, description) VALUES
   ('interbank.max_amount',  '1000000','Максимальная сумма перевода в другой банк, копейки BYN');
 
 -- 020_cny.sql
--- Китайский юань: пятая валюта счетов и курсов
+-- Китайский юань - пятая валюта счетов и курсов
 INSERT INTO currencies (code, numeric_code, name) VALUES ('CNY', '156', 'Китайский юань');
 INSERT INTO rate_spreads (currency) VALUES ('CNY');
 
 -- 021_payment_categories.sql
--- Категории каталога платежей: связь и интернет вместе, добавлена благотворительность
+-- Категории каталога платежей - связь и интернет вместе, добавлена благотворительность
 UPDATE payment_categories SET name = 'Жилищно-коммунальные услуги' WHERE name = 'Жильё и коммунальные услуги';
 UPDATE payment_categories SET name = 'Связь и интернет', hint = 'Мобильная связь, интернет, телевидение' WHERE name = 'Связь';
 UPDATE payment_providers SET category_id = (SELECT id FROM payment_categories WHERE name = 'Связь и интернет')
@@ -881,7 +881,7 @@ INSERT INTO payment_providers (category_id, name, city, requisite_label, requisi
   ((SELECT id FROM payment_categories WHERE name = 'Благотворительность'), 'Приют для животных', NULL, 'Номер пожертвования', '^\\d{4,10}$', '4-10 цифр, например 7002', 100, 500000, 0);
 
 -- 022_interbank_antifraud.sql
--- Антифрод для переводов в другие банки: риск считается при оформлении, задержанный платёж ждёт специалиста
+-- Антифрод для переводов в другие банки - риск считается при оформлении, задержанный платёж ждёт специалиста
 
 ALTER TABLE interbank_transfers DROP CHECK interbank_transfers_status_check;
 ALTER TABLE interbank_transfers ADD CONSTRAINT interbank_transfers_status_check
@@ -901,7 +901,7 @@ ALTER TABLE fraud_cases ADD CONSTRAINT fraud_cases_interbank_fk FOREIGN KEY (int
 ALTER TABLE fraud_cases ADD CONSTRAINT fraud_cases_target_check CHECK ((intent_id IS NOT NULL) <> (interbank_id IS NOT NULL));
 
 -- 023_mail.sql
--- Почта: очередь исходящих писем (transactional outbox) и согласие клиента на дублирование уведомлений
+-- Почта - очередь исходящих писем (transactional outbox) и согласие клиента на дублирование уведомлений
 
 ALTER TABLE users ADD COLUMN notify_email BOOLEAN NOT NULL DEFAULT TRUE;
 
@@ -922,7 +922,7 @@ CREATE TABLE mail_outbox (
 CREATE INDEX mail_outbox_pending_idx ON mail_outbox (status, id);
 
 -- 024_scoring_model.sql
--- Регрессионный скоринг: обученные модели логистической регрессии и результат оценки в заявке
+-- Регрессионный скоринг - обученные модели логистической регрессии и результат оценки в заявке
 
 CREATE TABLE scoring_models (
   id            INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -931,7 +931,7 @@ CREATE TABLE scoring_models (
   metrics       JSON NOT NULL DEFAULT (JSON_OBJECT()),      -- точность, AUC, KS на тестовой выборке
   samples       INT NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT FALSE,
-  -- активной может быть только одна модель: у остальных active_flag = NULL, а NULL в уникальном индексе допускаются
+  -- активной может быть только одна модель - у остальных active_flag = NULL, а NULL в уникальном индексе допускаются
   active_flag   TINYINT GENERATED ALWAYS AS (IF(active, 1, NULL)) STORED,
   created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE (active_flag)
@@ -947,17 +947,17 @@ INSERT INTO settings (`key`, value, description) VALUES
   ('loan.pd_manual',          '30',  'Ручное рассмотрение при вероятности дефолта не выше, % (выше: отказ)');
 
 -- 025_bank_liquidity.sql
--- Ликвидность банка: лимит открытой валютной позиции.
+-- Ликвидность банка - лимит открытой валютной позиции.
 -- Деньги банка лежат на корреспондентских счетах (1100) и в кассе (1010), источник - уставный фонд (5000).
 -- Остаток этих активных счетов хранится со знаком «Кт минус Дт», поэтому деньги в кассе показываются отрицательным числом.
 INSERT INTO settings (`key`, value, description) VALUES
   ('fx.position_limit', '100000000', 'Лимит открытой валютной позиции по каждой валюте, в копейках BYN');
 
 -- 026_session_version.sql
--- Версия сессий пользователя: при смене пароля растёт, и все прежние сессии (на других устройствах) завершаются.
+-- Версия сессий пользователя - при смене пароля растёт, и все прежние сессии (на других устройствах) завершаются.
 ALTER TABLE users ADD COLUMN session_version INT NOT NULL DEFAULT 0;
 
--- Индексы для закрытия дня: выборка действующих вкладов и кредитов
+-- Индексы для закрытия дня - выборка действующих вкладов и кредитов
 CREATE INDEX deposits_status_idx ON deposits (status, paid_until);
 CREATE INDEX loans_status_idx ON loans (status);
 

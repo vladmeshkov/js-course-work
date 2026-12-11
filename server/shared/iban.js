@@ -1,5 +1,5 @@
 /**
- * IBAN Беларуси: «BY» + 2 контрольные цифры + 4 символа кода банка
+ * IBAN Беларуси - «BY» + 2 контрольные цифры + 4 символа кода банка
  * + 4 символа кода балансового счёта + 16 цифр номера счёта (всего 28 символов).
  */
 
@@ -31,7 +31,7 @@ export function buildIban(bankCode, balanceCode, accountNumber) {
   return `BY${check}${bban}`;
 }
 
-/** Номер счёта так, как его хранит база: без пробелов и заглавными буквами («by20 tlrb ...» -> «BY20TLRB...»). */
+/** Номер счёта так, как его хранит база - без пробелов и заглавными буквами («by20 tlrb ...» -> «BY20TLRB...»). */
 export function cleanIban(iban) {
   return String(iban ?? '')
     .replace(/\s/g, '')
@@ -39,7 +39,7 @@ export function cleanIban(iban) {
 }
 
 /**
- * Проверяет IBAN: длина, символы и контрольные цифры.
+ * Проверяет IBAN - длина, символы и контрольные цифры.
  * @param {string} iban можно с пробелами и в нижнем регистре
  */
 export function isValidIban(iban) {
@@ -49,7 +49,7 @@ export function isValidIban(iban) {
   return mod97(toDigits(text.slice(4) + text.slice(0, 4))) === 1;
 }
 
-/** Группирует по четыре символа для показа: «BY20 TLRB 3014 ...». */
+/** Группирует по четыре символа для показа, например «BY20 TLRB 3014 ...». */
 export function formatIban(iban) {
   return String(iban)
     .replace(/(.{4})/g, '$1 ')

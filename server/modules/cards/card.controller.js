@@ -11,7 +11,7 @@ export async function index(req, res) {
   res.json({ cards: await cardService.listForClient(req.user.id), systems: cardService.SYSTEMS });
 }
 
-/** Данные формы выпуска: счета, к которым можно привязать карту, и платёжные системы. */
+/** Данные формы выпуска - счета, к которым можно привязать карту, и платёжные системы. */
 export async function showNew(req, res) {
   const accounts = await accountService.formAccounts(req.user.id);
   res.json({ accounts, systems: cardService.SYSTEMS });

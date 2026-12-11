@@ -5,14 +5,14 @@ import * as twoFactorService from './two-factor.service.js';
 import { newCsrfToken } from '../../shared/middleware/csrf.js';
 
 /**
- * Завершает вход: новый идентификатор сессии защищает от фиксации сессии.
+ * Завершает вход - новый идентификатор сессии защищает от фиксации сессии.
  * Клиент попадает на главную кабинета, сотрудник на рабочее место.
  */
 async function completeLogin(req, res, user) {
   await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
   req.session.userId = user.id;
   req.session.sessionVersion = user.session_version;
-  // новый токен CSRF вместе с новой сессией: клиент забирает его из GET /api/session после входа
+  // новый токен CSRF вместе с новой сессией - клиент забирает его из GET /api/session после входа
   req.session.csrfToken = newCsrfToken();
   req.session.loginAt = Date.now();
   const { home } = await authService.completeLogin(user, req.ip);
@@ -22,14 +22,14 @@ async function completeLogin(req, res, user) {
 export async function login(req, res) {
   const user = await authService.login(req.body.login, req.body.password, req.ip);
   if (user.totp_enabled) {
-    // пароль верный, нужен второй фактор: пользователь пока не авторизован
+    // пароль верный, нужен второй фактор - пользователь пока не авторизован
     req.session.pending2fa = { userId: user.id, attempts: 0, at: Date.now() };
     return res.json({ status: '2fa' });
   }
   await completeLogin(req, res, user);
 }
 
-// Второй шаг входа ждёт 5 минут и терпит 5 неверных кодов: перебором шестизначный код не подобрать.
+// Второй шаг входа ждёт 5 минут и терпит 5 неверных кодов - перебором шестизначный код не подобрать.
 const PENDING_MINUTES = 5;
 const MAX_2FA_ATTEMPTS = 5;
 

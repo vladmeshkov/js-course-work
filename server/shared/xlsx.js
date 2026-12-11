@@ -1,8 +1,8 @@
 import { deflateRawSync } from 'node:zlib';
 
 /*
- * Файл Excel (.xlsx) без сторонних библиотек: OOXML-пакет из нескольких XML-частей в ZIP-архиве.
- * Один лист: заголовок отчёта, подзаголовок, шапка таблицы (оранжевая заливка, закреплена, с автофильтром),
+ * Файл Excel (.xlsx) без сторонних библиотек - OOXML-пакет из нескольких XML-частей в ZIP-архиве.
+ * Один лист - заголовок отчёта, подзаголовок, шапка таблицы (оранжевая заливка, закреплена, с автофильтром),
  * строки данных и строка «Итого». Суммы - числа с форматом «# ##0,00», отрицательные красным,
  * поэтому в Excel по ним работают сумма, сортировка и фильтр.
  */
@@ -19,7 +19,7 @@ const esc = (v) =>
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
-/** Буквенное имя столбца: 0 -> A, 26 -> AA. */
+/** Буквенное имя столбца - 0 -> A, 26 -> AA. */
 function colName(i) {
   let s = '';
   for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
@@ -89,7 +89,7 @@ function cell(ref, value, type, style) {
 
 const STYLE_OF = { money: ST.money, int: ST.int, date: ST.date, text: ST.text };
 
-/** Строки листа: заголовок, подзаголовок, шапка, данные и «Итого». */
+/** Строки листа - заголовок, подзаголовок, шапка, данные и «Итого». */
 function sheetRows({ title, subtitle, columns, rows, total, headRow }) {
   const lines = [];
   lines.push(`<row r="1" ht="22" customHeight="1">${cell('A1', title, 'text', ST.title)}</row>`);
@@ -118,7 +118,7 @@ function sheetRows({ title, subtitle, columns, rows, total, headRow }) {
   return { xml: lines.join(''), lastData, lastRow: r };
 }
 
-/** XML листа: ширины столбцов, закреплённая шапка, автофильтр и печать по ширине страницы. */
+/** XML листа - ширины столбцов, закреплённая шапка, автофильтр и печать по ширине страницы. */
 function worksheetXml({ title, columns, hasRows, headRow, last, body }) {
   const cols = columns
     .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 16}" customWidth="1"/>`)
@@ -175,12 +175,12 @@ export function buildXlsx({ title, subtitle = '', sheet = 'Отчёт', columns,
 const LOCAL_HEADER_SIG = 0x04034b50;
 const CENTRAL_HEADER_SIG = 0x02014b50;
 const END_OF_DIR_SIG = 0x06054b50;
-const ZIP_VERSION = 20; // 2.0: минимальная версия с deflate
+const ZIP_VERSION = 20; // 2.0 - минимальная версия с deflate
 const UTF8_NAMES = 0x0800;
 const DEFLATE = 8;
-const DOS_TIME_1980 = 0x00210000; // время и дата файла: 01.01.1980 00:00
+const DOS_TIME_1980 = 0x00210000; // время и дата файла 01.01.1980 00:00
 
-// CRC-32 по таблице (полином 0xEDB88320): ZIP хранит контрольную сумму каждого файла
+// CRC-32 по таблице (полином 0xEDB88320) - ZIP хранит контрольную сумму каждого файла
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;

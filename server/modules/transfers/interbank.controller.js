@@ -7,7 +7,7 @@ import * as interbankService from './interbank.service.js';
 /** Числовой идентификатор из адреса; иначе 404. */
 const idOf = (req) => parseId(req.params.id, 'Перевод не найден');
 
-/** Перевод для списка клиента: без оценки риска, она внутренняя. */
+/** Перевод для списка клиента - без оценки риска, она внутренняя. */
 const transferView = (t) => ({
   id: t.id,
   status: t.status,
@@ -19,7 +19,7 @@ const transferView = (t) => ({
   reject_reason: t.reject_reason ?? null
 });
 
-/** Данные формы: счета в BYN, банки клиринга и история переводов. */
+/** Данные формы - счета в BYN, банки клиринга и история переводов. */
 export async function showForm(req, res) {
   res.json({
     accounts: await accountService.formAccounts(req.user.id, { currency: 'BYN' }),

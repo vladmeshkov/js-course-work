@@ -8,8 +8,8 @@ import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 const ymd = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
 /**
- * Быстрые периоды: этот и прошлый месяц, три месяца, год. Считаются от банковской даты (statement.today),
- * а не от часов компьютера: операции проводятся по банковской дате, она может уйти вперёд после закрытия дней.
+ * Быстрые периоды - этот и прошлый месяц, три месяца, год. Считаются от банковской даты (statement.today),
+ * а не от часов компьютера - операции проводятся по банковской дате, она может уйти вперёд после закрытия дней.
  */
 function presets(today) {
   const [y, m, d] = today.split('-').map(Number);
@@ -22,7 +22,7 @@ function presets(today) {
   ];
 }
 
-/** Часть адреса с видом операций: поступления или списания. */
+/** Часть адреса с видом операций - поступления или списания. */
 const kindParam = (kind) => (kind ? `&kind=${kind}` : '');
 
 /** Операций на странице выписки (итоги и файлы PDF и Excel - за весь период). */
@@ -52,7 +52,7 @@ function daysOf(ops) {
   }));
 }
 
-/** Выписка по счёту: фильтры (счёт, период, вид операций) и талон с операциями по дням. */
+/** Выписка по счёту - фильтры (счёт, период, вид операций) и талон с операциями по дням. */
 export default async function page({ params, query, navigate }) {
   const path = `/accounts/${params.id}/statement`;
   const [v, pager] = await Promise.all([view(import.meta.url, 'account-statement.html'), loadPager()]);
@@ -62,7 +62,7 @@ export default async function page({ params, query, navigate }) {
   try {
     data = await api.get(path, { from: query.from, to: query.to });
   } catch (error) {
-    // Неверный период: показываем выписку по умолчанию и сообщение у поля.
+    // Неверный период - показываем выписку по умолчанию и сообщение у поля.
     if (!(error instanceof ApiError) || error.code !== 'validation') throw error;
     errors = error.fields;
     kind = '';
@@ -144,7 +144,7 @@ export default async function page({ params, query, navigate }) {
         history.replaceState(null, '', pageUrl(next.page));
         ops.scrollIntoView({ block: 'start' });
       });
-      // Свои даты: открываем выписку заново за новый период, вид операций сохраняется.
+      // Свои даты - открываем выписку заново за новый период, вид операций сохраняется.
       root.querySelector('#stmt-form').addEventListener('submit', (event) => {
         event.preventDefault();
         const f = event.currentTarget;

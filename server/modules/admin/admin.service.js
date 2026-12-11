@@ -1,4 +1,4 @@
-// Управление учётными записями: блокировка, сотрудники, роли. Каждое действие пишется в журнал аудита.
+// Управление учётными записями - блокировка, сотрудники, роли. Каждое действие пишется в журнал аудита.
 import { isDuplicate, withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { check, rules, text } from '../../shared/validate.js';
@@ -59,7 +59,7 @@ export async function createStaff(adminId, { login, password, roleCode }) {
       return id;
     });
   } catch (error) {
-    // два одновременных запроса с одним логином: второй упирается в уникальный индекс
+    // два одновременных запроса с одним логином - второй упирается в уникальный индекс
     if (isDuplicate(error)) throw new ValidationError({ login: 'Этот логин уже занят' });
     throw error;
   }

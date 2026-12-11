@@ -1,4 +1,4 @@
-// Точка входа: проверяет базу, зачисляет стартовые деньги банка, запускает HTTP или HTTPS
+// Точка входа - проверяет базу, зачисляет стартовые деньги банка, запускает HTTP или HTTPS
 // и фоновые задачи (очередь писем, резервные копии).
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
@@ -43,7 +43,7 @@ await checkDatabase();
 // стартовые средства банка (уставный фонд, валюта, наличные) зачисляются один раз
 await ensureFunded().catch((error) => console.error(`Не удалось зачислить стартовые средства банка: ${error.message}`));
 
-/** Сервер приложения: HTTPS, если в .env заданы TLS_CERT и TLS_KEY, иначе HTTP. */
+/** Сервер приложения - HTTPS, если в .env заданы TLS_CERT и TLS_KEY, иначе HTTP. */
 function createServer(app) {
   if (!config.https) return http.createServer(app);
   try {
@@ -74,7 +74,7 @@ server.listen(config.port, () => {
   scheduleBackups();
 });
 
-// запросы по HTTP на отдельный порт перенаправляются по HTTPS: на PUBLIC_URL, если он задан, иначе на тот же
+// запросы по HTTP на отдельный порт перенаправляются по HTTPS - на PUBLIC_URL, если он задан, иначе на тот же
 // узел. Узел из заголовка Host проверяется, чтобы ответ не уводил на чужой адрес из подделанного заголовка.
 const HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])$/i;
 function redirectTarget(req) {
@@ -91,7 +91,7 @@ if (config.https && config.tls.redirectPort) {
     .listen(config.tls.redirectPort);
 }
 
-// остановка (Ctrl+C, служба Windows, SIGTERM): новые соединения не принимаются, текущие запросы
+// остановка (Ctrl+C, служба Windows, SIGTERM) - новые соединения не принимаются, текущие запросы
 // завершаются, затем закрывается пул базы. Если запросы зависли, процесс выходит принудительно
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 let stopping = false;

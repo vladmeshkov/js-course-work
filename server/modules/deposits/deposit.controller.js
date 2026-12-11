@@ -4,7 +4,7 @@ import * as depositService from './deposit.service.js';
 import { isClient } from '../../shared/roles.js';
 
 /**
- * Каталог вкладов: открыт гостю. У вошедшего клиента к каталогу добавляется список его вкладов.
+ * Каталог вкладов - открыт гостю. У вошедшего клиента к каталогу добавляется список его вкладов.
  * @returns {{products: object[], mine: object[]}}
  */
 export async function index(req, res) {
@@ -13,7 +13,7 @@ export async function index(req, res) {
   res.json({ products, mine });
 }
 
-/** Данные страницы открытия вклада: выбранный вклад, вклады той же валюты и подходящие счета списания. */
+/** Данные страницы открытия вклада - выбранный вклад, вклады той же валюты и подходящие счета списания. */
 export async function showNew(req, res) {
   // без выбранного продукта форма открывается с первым из каталога
   const product = await depositService.productForForm(Number(req.query.product) || null);
@@ -41,12 +41,12 @@ export async function create(req, res) {
   res.status(201).json({ id: deposit.id });
 }
 
-/** Карточка вклада: данные, доля прошедшего срока и остаток дней. */
+/** Карточка вклада - данные, доля прошедшего срока и остаток дней. */
 export async function show(req, res) {
   res.json(await depositService.getWithProgress(req.user.id, Number(req.params.id)));
 }
 
-/** Расчёт досрочного закрытия: что получит клиент. */
+/** Расчёт досрочного закрытия - что получит клиент. */
 export async function showClose(req, res) {
   res.json({ quote: await depositService.earlyCloseQuote(req.user.id, Number(req.params.id)) });
 }

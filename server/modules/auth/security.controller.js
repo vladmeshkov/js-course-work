@@ -4,7 +4,7 @@ import * as authService from './auth.service.js';
 import * as twoFactorService from './two-factor.service.js';
 import { isClient } from '../../shared/roles.js';
 
-/** Страница «Безопасность»: состояние двухфакторной защиты и почты. */
+/** Страница «Безопасность» - состояние двухфакторной защиты и почты. */
 export async function show(req, res) {
   const locked = await twoFactorService.isMandatoryFor(req.user);
   const email = isClient(req.user) ? await mailService.emailOf(req.user.id) : null;
@@ -25,7 +25,7 @@ export async function setEmailNotifications(req, res) {
   });
 }
 
-/** Начало настройки: секрет и QR-код. Секрет живёт в сессии (зашифрованным) до подтверждения кодом. */
+/** Начало настройки - секрет и QR-код. Секрет живёт в сессии (зашифрованным) до подтверждения кодом. */
 export async function showSetup(req, res) {
   const { pending, setup } = await twoFactorService.setupFor(req.user, req.session.pendingSecret);
   req.session.pendingSecret = pending;

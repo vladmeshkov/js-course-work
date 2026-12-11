@@ -16,7 +16,7 @@ import { idempotencyKey, text } from '../../shared/validate.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { paged } from '../../shared/paging.js';
 
-// Оплата услуг по каталогу, как в ЕРИП: категория -> город -> поставщик -> реквизит и сумма.
+// Оплата услуг по каталогу, как в ЕРИП - категория -> город -> поставщик -> реквизит и сумма.
 // Деньги уходят на внутренний счёт поставщика, комиссия (если она есть) - в доходы банка.
 // Шаблон запоминает поставщика, реквизит и счёт. Автоплатёж - это шаблон, который банк сам оплачивает
 // раз в месяц при закрытии операционного дня.
@@ -25,7 +25,7 @@ const verifiedClient = (userId) => requireVerified(userId, 'Платежи до�
 
 const withIcon = (row, name) => ({ ...row, icon: categoryIcons(name).icon });
 
-/** Каталог платежей: категории и поставщики, у каждого значок своей категории. */
+/** Каталог платежей - категории и поставщики, у каждого значок своей категории. */
 export const catalog = {
   categories: async () => (await paymentModel.categories()).map((c) => withIcon(c, c.name)),
   async category(id) {
@@ -83,7 +83,7 @@ async function checkPaymentForm(db, client, { providerId, fromAccountId, amount,
 
 /**
  * Проводит платёж в транзакции db. Через неё идут и обычная оплата, и автоплатежи.
- * requestKey защищает от двойной отправки формы: повтор вернёт уже проведённый платёж.
+ * requestKey защищает от двойной отправки формы - повтор вернёт уже проведённый платёж.
  */
 async function executePayment(db, { client, userId, source = 'manual', requestKey, ...form }) {
   const { provider, requisite, from } = await checkPaymentForm(db, client, form);
@@ -119,7 +119,7 @@ async function executePayment(db, { client, userId, source = 'manual', requestKe
     documentId,
     source
   });
-  // Об обычной оплате клиент и так знает: он видит квитанцию. Про автоплатёж нужно сообщить.
+  // Об обычной оплате клиент и так знает - он видит квитанцию. Про автоплатёж нужно сообщить.
   if (source === 'autopay') {
     await notify(
       userId,
@@ -168,7 +168,7 @@ export async function pay(userId, input) {
 /** Платежей (квитанций) на одной странице списка. */
 const RECEIPTS_PAGE = 10;
 
-/** Для страницы «Платежи»: шаблоны, автоплатежи и одна страница прошлых платежей с квитанциями. */
+/** Для страницы «Платежи» - шаблоны, автоплатежи и одна страница прошлых платежей с квитанциями. */
 export async function overview(userId, page = 1) {
   const client = await clientModel.findByUserId(userId);
   const empty = { rows: [], total: 0, page: 1, pages: 1, pageSize: RECEIPTS_PAGE };
@@ -205,7 +205,7 @@ export async function removeTemplate(userId, id) {
 }
 
 /**
- * Автоплатёж по шаблону: каждый месяц в выбранный день.
+ * Автоплатёж по шаблону - каждый месяц в выбранный день.
  * @param {{templateId:number, amount:number, day:number}} input
  */
 export async function createAutopayment(userId, { templateId, amount, day }) {
@@ -214,7 +214,7 @@ export async function createAutopayment(userId, { templateId, amount, day }) {
   if (!template) throw new NotFoundError('Шаблон не найден');
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount <= 0) errors.amount = 'Введите сумму больше нуля';
-  // Не позже 28-го: такое число есть в каждом месяце, включая февраль.
+  // Не позже 28-го - такое число есть в каждом месяце, включая февраль.
   if (!Number.isInteger(day) || day < 1 || day > 28) errors.day = 'День месяца от 1 до 28';
   if (Object.keys(errors).length) throw new ValidationError(errors);
   return withTransaction(async (db) => {
@@ -233,12 +233,12 @@ export async function cancelAutopayment(userId, id) {
   await paymentModel.cancelAutopayment(client.id, id);
 }
 
-// После стольких неудач подряд автоплатёж выключается: нет смысла каждый день пытаться списать с пустого счёта.
+// После стольких неудач подряд автоплатёж выключается - нет смысла каждый день пытаться списать с пустого счёта.
 const MAX_FAILS = 3;
 
 /**
- * К какой плановой дате относится платёж, выполненный в date: ближайшее day-е число не позже date.
- * Пример: платёж на 28.02 не прошёл, повтор удался 01.03. Следующий должен быть 28.03, а не 01.04,
+ * К какой плановой дате относится платёж, выполненный в date - ближайшее day-е число не позже date.
+ * Пример - платёж на 28.02 не прошёл, повтор удался 01.03. Следующий должен быть 28.03, а не 01.04,
  * иначе мартовский платёж потерялся бы.
  */
 function plannedDate(date, day) {
@@ -253,7 +253,7 @@ function plannedDate(date, day) {
 export async function processAutopayments(db, date) {
   const stats = { done: 0, failed: 0 };
   for (const a of await paymentModel.dueAutopayments(db, date)) {
-    // Каждый платёж в своей точке сохранения: неудача одного не мешает остальным.
+    // Каждый платёж в своей точке сохранения - неудача одного не мешает остальным.
     const result = await withSavepoint(db, (tx) =>
       executePayment(tx, {
         client: { id: a.client_id },

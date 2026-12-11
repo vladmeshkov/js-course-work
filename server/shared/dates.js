@@ -42,7 +42,7 @@ export function addMonths(date, months) {
   return format(d);
 }
 
-/** Разбивает период [from, to) по календарным годам: [{year, days}]. */
+/** Разбивает период [from, to) по календарным годам - [{year, days}]. */
 export function splitByYear(from, to) {
   const parts = [];
   let cursor = from;
@@ -57,7 +57,7 @@ export function splitByYear(from, to) {
 }
 
 /**
- * Дата для текста уведомлений и списков: ДД.ММ.ГГГГ.
+ * Дата для текста уведомлений и списков - ДД.ММ.ГГГГ.
  * @param {string|Date} value дата ГГГГ-ММ-ДД или момент времени
  */
 export function formatDate(value) {
@@ -72,7 +72,7 @@ export function isDate(value) {
 }
 
 /**
- * Период отчёта или выписки из запроса: пустые границы берутся по умолчанию, даты проверяются на существование,
+ * Период отчёта или выписки из запроса - пустые границы берутся по умолчанию, даты проверяются на существование,
  * начало не позже конца, длина не больше maxDays.
  * @param {{from?: unknown, to?: unknown}} period
  * @param {{ to: string, from: (to: string) => string, maxDays: number }} defaults

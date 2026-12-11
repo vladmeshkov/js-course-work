@@ -54,8 +54,8 @@ export default async function page({ query, navigate, refreshSession }) {
       select?.addEventListener('change', sync);
       sync();
 
-      // Перевод между своими счетами в разных валютах: подсказываем, сколько придёт по курсу банка.
-      // ask - номер запроса: ответ на устаревший запрос (пользователь уже печатает дальше) выбрасываем.
+      // Перевод между своими счетами в разных валютах - подсказываем, сколько придёт по курсу банка.
+      // ask - номер запроса. Ответ на устаревший запрос (пользователь уже печатает дальше) выбрасываем.
       const preview = root.querySelector('#own-preview');
       const target = root.querySelector('#toAccountId');
       const amount = root.querySelector('#amount');

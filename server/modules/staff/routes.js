@@ -3,7 +3,7 @@ import { requirePermission } from '../../shared/middleware/auth.js';
 import * as operator from './operator.controller.js';
 import { idParam } from '../../shared/validate.js';
 
-/** Рабочее место операциониста: анкеты, касса, входящие платежи, блокировка счетов. Подключается под /api. */
+/** Рабочее место операциониста - анкеты, касса, входящие платежи, блокировка счетов. Подключается под /api. */
 const router = Router();
 router.param('id', idParam);
 

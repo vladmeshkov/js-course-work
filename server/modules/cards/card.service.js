@@ -17,12 +17,12 @@ import * as ledgerService from '../ledger/ledger.service.js';
 import { clientOf, requireVerified } from '../clients/client.service.js';
 import { currentBankDate as bankDate } from '../../shared/bank-date.js';
 
-// Виртуальные карты: выпуск, блокировка, лимиты и покупки.
+// Виртуальные карты - выпуск, блокировка, лимиты и покупки.
 //
 // Номер карты получает контрольную цифру по алгоритму Луна и хранится в базе зашифрованным.
 // CVV и PIN хранятся только хэшем, как пароль. Полный номер и CVV клиент видит один раз - сразу после выпуска.
 // Покупка проверяет статус карты, лимиты (на операцию, сутки, месяц) и разрешены ли платежи в интернете.
-// Деньги покупки: Дт счёт карты, Кт корреспондентский счёт банка (расчёты с платёжной системой).
+// Деньги покупки - Дт счёт карты, Кт корреспондентский счёт банка (расчёты с платёжной системой).
 
 export const SYSTEMS = { belkart: 'Белкарт', visa: 'Visa', mastercard: 'Mastercard' };
 // BIN - первые 6 цифр номера, по ним платёжная система узнаёт банк. Значения учебные.
@@ -33,7 +33,7 @@ const CARD_TERM_MONTHS = 36;
 
 const verifiedClient = (userId) => requireVerified(userId, 'Карты доступны после проверки анкеты сотрудником банка');
 
-/** Строит номер карты: BIN, 9 случайных цифр и контрольная цифра Луна. */
+/** Строит номер карты - BIN, 9 случайных цифр и контрольная цифра Луна. */
 export function generateCardNumber(system) {
   const body = BIN[system] + String(crypto.randomInt(0, 1e9)).padStart(9, '0');
   return body + luhnCheckDigit(body);
@@ -178,7 +178,7 @@ export function purchase(userId, cardId, { amount, online, place }) {
       throw new BusinessError('Интернет-платежи по карте отключены', 'online_disabled');
     if (amount > card.per_op_limit) throw new BusinessError('Превышен лимит на одну операцию', 'per_op_limit');
 
-    // Строка карты уже заблокирована (lockOwned): две одновременные покупки не обойдут лимит.
+    // Строка карты уже заблокирована (lockOwned) - две одновременные покупки не обойдут лимит.
     const today = await bankDate(db);
     const monthStart = today.slice(0, 8) + '01';
     if ((await cardModel.spent(db, card.id, today, addDays(today, 1))) + amount > card.daily_limit)

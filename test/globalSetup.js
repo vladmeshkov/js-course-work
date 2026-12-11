@@ -22,7 +22,7 @@ export default async function setup() {
   const { migrate } = await import('../server/db/migrate.js');
   const { pool: appPool } = await import('../server/db/pool.js');
   await migrate();
-  // фиксированные курсы для тестов: API Нацбанка недоступен
+  // фиксированные курсы для тестов - API Нацбанка недоступен
   const { refreshRates } = await import('../server/modules/rates/rates.service.js');
   await refreshRates(() => Promise.reject(new Error('offline')));
   const { ensureFunded } = await import('../server/modules/ledger/liquidity.service.js');

@@ -5,7 +5,7 @@ import { confirmPage } from '../xfer-ui.js';
 /** Подтверждение перевода в другой банк. */
 export default async function page({ params, navigate, refreshSession }) {
   const { transfer, code, demoCode } = await api.get(`/transfers/interbank/${params.id}/confirm`);
-  // перевод уже не ждёт кода: возвращаем к списку переводов
+  // перевод уже не ждёт кода - возвращаем к списку переводов
   if (transfer.status !== 'pending_otp') return { redirect: '/transfers/interbank' };
   return confirmPage(
     {

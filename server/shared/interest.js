@@ -2,7 +2,7 @@ import { roundMinor } from './money.js';
 import { daysInYear, splitByYear } from './dates.js';
 
 /**
- * Проценты за период [from, to): база × ставка / 100 / число дней в году (365 или 366).
+ * Проценты за период [from, to) - база × ставка / 100 / число дней в году (365 или 366).
  * Если период захватывает несколько лет, считаем по частям. Округляем один раз в конце.
  * @param {number} base копейки
  * @param {number} ratePercent годовая ставка, %

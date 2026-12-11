@@ -8,14 +8,14 @@ import { notify } from '../notifications/notification.service.js';
 import { money } from '../../shared/money.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 
-// Что происходит с вкладами при закрытии операционного дня: начисляем проценты (к вкладу или на текущий счёт)
+// Что происходит с вкладами при закрытии операционного дня - начисляем проценты (к вкладу или на текущий счёт)
 // и возвращаем вклад, когда закончился срок. Открытие и досрочное закрытие - в deposit.service.js.
-// Проценты: Дт расходы банка, Кт счёт вклада или текущий счёт. Возврат: Дт счёт вклада, Кт текущий счёт.
+// Проценты - Дт расходы банка, Кт счёт вклада или текущий счёт. Возврат - Дт счёт вклада, Кт текущий счёт.
 
 const depositNotice = (deposit, title, body, db) =>
   notify(deposit.user_id, { type: 'deposit', title, body, link: `/deposits/${deposit.id}` }, db);
 
-/** Следующая дата начисления: тот же день месяца, что и открытие, но не позже конца срока. */
+/** Следующая дата начисления - тот же день месяца, что и открытие, но не позже конца срока. */
 function nextPayoutDate(deposit, periodsDone) {
   const next = addMonths(deposit.opened_date, periodsDone + 1);
   return next < deposit.maturity_date ? next : deposit.maturity_date;
@@ -30,7 +30,7 @@ function nextPayoutDate(deposit, periodsDone) {
 export async function processDeposits(db, date) {
   const stats = { payouts: 0, matured: 0, failed: 0 };
   for (const deposit of await depositModel.lockActiveDue(db, date)) {
-    // Каждый вклад в своей точке сохранения: если с одним что-то не так (например, счёт заблокирован),
+    // Каждый вклад в своей точке сохранения - если с одним что-то не так (например, счёт заблокирован),
     // день всё равно закрывается, а вклад остаётся открытым до следующей попытки.
     const result = await withSavepoint(db, () => serviceDeposit(db, deposit, date));
     if (!result.ok) {
@@ -71,7 +71,7 @@ async function serviceDeposit(db, deposit, date) {
   return counts;
 }
 
-/** Проценты за период с from по to: с капитализацией - на счёт вклада, без неё - на текущий счёт. */
+/** Проценты за период с from по to. С капитализацией - на счёт вклада, без неё - на текущий счёт. */
 async function payInterest(db, deposit, from, to) {
   const account = await accountModel.findById(deposit.account_id, db);
   const interest = interestForPeriod(account.balance, Number(deposit.rate_percent), from, to);
@@ -91,7 +91,7 @@ async function payInterest(db, deposit, from, to) {
   return interest;
 }
 
-/** Срок вышел: всё, что лежит на счёте вклада, возвращаем на текущий счёт и закрываем договор. */
+/** Срок вышел - всё, что лежит на счёте вклада, возвращаем на текущий счёт и закрываем договор. */
 async function returnDeposit(db, deposit, date, interestTotal) {
   const amount = (await accountModel.findById(deposit.account_id, db)).balance;
   await ledgerService.post(

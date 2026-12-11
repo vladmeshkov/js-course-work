@@ -30,7 +30,7 @@ const SECTIONS = {
 const metric = (label, value, href, icon, hot = false) => ({ label, value, href, icon, hot });
 
 /**
- * Блоки очередей (анкеты, кредиты, антифрод): показатели и несколько ближайших задач.
+ * Блоки очередей (анкеты, кредиты, антифрод) - показатели и несколько ближайших задач.
  * forUser вызывает их только по правам роли.
  */
 async function kycBlock() {
@@ -90,7 +90,7 @@ async function fraudBlock() {
   };
 }
 
-/** Показатели администратора: пользователи и неудачные входы. */
+/** Показатели администратора - пользователи и неудачные входы. */
 async function adminMetrics(can) {
   const list = [];
   if (can('users.manage')) {
@@ -105,7 +105,7 @@ async function adminMetrics(can) {
   return list;
 }
 
-/** «Состояние системы»: сверка проводок по валютам, клиринг, деньги банка, резервные копии, последние события. */
+/** «Состояние системы» - сверка проводок по валютам, клиринг, деньги банка, резервные копии, последние события. */
 async function systemState(can) {
   const eod = can('eod.run');
   const trial = eod ? await ledgerService.trialBalance(pool) : [];
@@ -123,7 +123,7 @@ async function systemState(can) {
 }
 
 /**
- * Главная сотрудника: показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
+ * Главная сотрудника - показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
  * @param {{permissions:string[]}} user
  */
 export async function forUser(user) {

@@ -4,7 +4,7 @@ import { flash } from '../../../lib/ui.js';
 import { bindChoiceForm } from '../choice-form.js';
 import { dmy } from '../../../lib/format.js';
 
-/** Анкета нового клиента: операционист подтверждает её или отклоняет с комментарием. */
+/** Анкета нового клиента - операционист подтверждает её или отклоняет с комментарием. */
 export default async function page({ params, navigate }) {
   const [{ client }, v] = await Promise.all([
     api.get(`/staff/kyc/${params.id}`),

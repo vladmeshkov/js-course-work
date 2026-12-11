@@ -26,7 +26,7 @@ export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   const cut = Math.floor(samples * TRAIN_SHARE);
   const model = train(x.slice(0, cut), y.slice(0, cut));
   const metrics = evaluate(model, x.slice(cut), y.slice(cut), ACCURACY_PD_THRESHOLD);
-  // Смена модели в одной транзакции: заявки не застанут момент, когда активной модели нет.
+  // Смена модели в одной транзакции - заявки не застанут момент, когда активной модели нет.
   const version = await withTransaction(async (db) => {
     const next = (await scoringModel.lastVersion(db)) + 1;
     await scoringModel.insertActive(db, { version: next, model, metrics, samples });
@@ -75,7 +75,7 @@ function featureNotes(coefficients, features, pd) {
 
 /**
  * Оценка заявки моделью. Нагрузка выше предела - всегда отказ.
- * Дальше решает PD: до порога одобрения (и сумма в пределах автолимита) - одобрение,
+ * Дальше решает PD. До порога одобрения (и сумма в пределах автолимита) - одобрение,
  * до порога рассмотрения - к специалисту, выше - отказ.
  * @param {{coefficients:object, version:number}} model
  * @param {{age:number, income:number, dti:number, experienceMonths:number, dependents:number, amount:number}} application

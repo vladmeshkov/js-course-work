@@ -1,4 +1,4 @@
--- Регрессионный скоринг: обученные модели логистической регрессии и результат оценки в заявке
+-- Регрессионный скоринг - обученные модели логистической регрессии и результат оценки в заявке
 
 CREATE TABLE scoring_models (
   id            INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -7,7 +7,7 @@ CREATE TABLE scoring_models (
   metrics       JSON NOT NULL DEFAULT (JSON_OBJECT()),      -- точность, AUC, KS на тестовой выборке
   samples       INT NOT NULL,
   active        BOOLEAN NOT NULL DEFAULT FALSE,
-  -- активной может быть только одна модель: у остальных active_flag = NULL, а NULL в уникальном индексе допускаются
+  -- активной может быть только одна модель - у остальных active_flag = NULL, а NULL в уникальном индексе допускаются
   active_flag   TINYINT GENERATED ALWAYS AS (IF(active, 1, NULL)) STORED,
   created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE (active_flag)

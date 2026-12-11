@@ -17,11 +17,11 @@ export const config = {
   // за обратным прокси (nginx) укажите TRUST_PROXY=1, иначе адрес клиента можно подделать заголовком X-Forwarded-For
   trustProxy: Number(env.TRUST_PROXY || 0),
   port: Number(env.PORT || 3000),
-  // HTTPS: сертификат и ключ сервера (npm run cert); без них сервер работает по HTTP
+  // HTTPS - сертификат и ключ сервера (npm run cert); без них сервер работает по HTTP
   tls: {
     cert: env.TLS_CERT || '',
     key: env.TLS_KEY || '',
-    // порт, на котором запросы по HTTP перенаправляются на HTTPS (0: не слушать)
+    // порт, на котором запросы по HTTP перенаправляются на HTTPS (0 - не слушать)
     redirectPort: Number(env.HTTP_REDIRECT_PORT || 0)
   },
   https: Boolean(env.TLS_CERT && env.TLS_KEY),
@@ -29,7 +29,7 @@ export const config = {
   publicUrl: (
     env.PUBLIC_URL || `${env.TLS_CERT && env.TLS_KEY ? 'https' : 'http'}://localhost:${env.PORT || 3000}`
   ).replace(/\/+$/, ''),
-  // адрес задан явно (PUBLIC_URL): на него ведёт перенаправление с HTTP
+  // адрес задан явно (PUBLIC_URL) - на него ведёт перенаправление с HTTP
   publicUrlGiven: Boolean(env.PUBLIC_URL),
   databaseUrl: env.NODE_ENV === 'test' ? required('TEST_DATABASE_URL') : required('DATABASE_URL'),
   sessionSecret: required('SESSION_SECRET'),
@@ -54,7 +54,7 @@ export const config = {
     maxAttempts: Number(env.LOGIN_MAX_ATTEMPTS || 5),
     lockMinutes: Number(env.LOGIN_LOCK_MINUTES || 15)
   },
-  // сессия: абсолютный срок после входа и допустимый простой
+  // сессия - абсолютный срок после входа и допустимый простой
   session: {
     absoluteMs: 8 * 60 * 60 * 1000,
     idleMs: 30 * 60 * 1000
@@ -66,7 +66,7 @@ export const config = {
 if (config.dataKey.length !== 32) {
   throw new Error('DATA_KEY должен содержать 64 шестнадцатеричных символа (32 байта)');
 }
-// значения-заглушки из .env.example: с ними шифрование персональных данных и подпись cookie ничего не защищают
+// значения-заглушки из .env.example - с ними шифрование персональных данных и подпись cookie ничего не защищают
 if (
   !config.isTest &&
   (config.dataKey.every((b) => b === 0) || /замените/i.test(config.sessionSecret) || config.sessionSecret.length < 16)

@@ -13,7 +13,7 @@ const KYC = {
   rejected: ['Анкета отклонена', 'tag--bad']
 };
 
-/** Личный кабинет: данные учётной записи и анкеты, контакты, смена пароля, защита и последние входы. */
+/** Личный кабинет - данные учётной записи и анкеты, контакты, смена пароля, защита и последние входы. */
 export default async function page({ navigate, refreshSession }) {
   const [{ account, client, logins }, v] = await Promise.all([
     api.get('/profile'),

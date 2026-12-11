@@ -5,7 +5,7 @@ import { confirmPage } from '../xfer-ui.js';
 /** Подтверждение перевода клиенту банка или между своими счетами. */
 export default async function page({ params, navigate, refreshSession }) {
   const { intent, from, to, code, demoCode } = await api.get(`/transfers/${params.id}/confirm`);
-  // перевод уже обработан: показывать код нечего, открываем счёт
+  // перевод уже обработан - показывать код нечего, открываем счёт
   if (intent.status !== 'new') return { redirect: `/accounts/${intent.fromAccountId}` };
   return confirmPage(
     {

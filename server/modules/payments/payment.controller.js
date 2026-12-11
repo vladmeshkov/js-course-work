@@ -5,12 +5,12 @@ import { sendPdf } from '../../shared/respond.js';
 import { receiptPdf as receiptView } from './receipt.view.js';
 import * as paymentService from './payment.service.js';
 
-/** Платежи и переводы: шаблоны, автоплатежи, последние платежи. */
+/** Платежи и переводы - шаблоны, автоплатежи, последние платежи. */
 export async function hub(req, res) {
   res.json(await paymentService.overview(req.user.id, req.query.page));
 }
 
-/** Каталог: категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи. */
+/** Каталог - категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи. */
 export async function catalog(req, res) {
   const q = String(req.query.q ?? '').trim();
   const city = String(req.query.city ?? '');
@@ -32,7 +32,7 @@ export async function category(req, res) {
   });
 }
 
-/** Данные формы оплаты: получатель, счета в BYN, прошлые платежи и (если открыт шаблон) предзаполненные значения. */
+/** Данные формы оплаты - получатель, счета в BYN, прошлые платежи и (если открыт шаблон) предзаполненные значения. */
 export async function showPay(req, res) {
   const provider = await paymentService.catalog.provider(parseId(req.params.providerId));
   let form = {};
@@ -53,7 +53,7 @@ export async function showPay(req, res) {
   });
 }
 
-/** Оплата услуги. В ответе идентификатор платежа: по нему клиент открывает квитанцию. */
+/** Оплата услуги. В ответе идентификатор платежа - по нему клиент открывает квитанцию. */
 export async function pay(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
@@ -65,7 +65,7 @@ export async function pay(req, res) {
     saveTemplate: b.saveTemplate === 'on',
     templateName: b.templateName,
     saveAmount: b.saveAmount === 'on',
-    key: b.key // ключ идемпотентности из формы: повторная отправка не спишет деньги дважды
+    key: b.key // ключ идемпотентности из формы - повторная отправка не спишет деньги дважды
   });
   res.status(201).json({ id: payment.id });
 }

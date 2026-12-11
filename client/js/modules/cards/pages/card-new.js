@@ -4,7 +4,7 @@ import { view } from '../../../lib/view.js';
 import { bindForm } from '../../../lib/ui.js';
 import { keepSecret } from '../card-secret.js';
 
-/** Выпуск карты: платёжная система, счёт и PIN-код. */
+/** Выпуск карты - платёжная система, счёт и PIN-код. */
 export default async function page({ navigate }) {
   const [{ accounts, systems }, v] = await Promise.all([api.get('/cards/new'), view(import.meta.url, 'card-new.html')]);
   return {

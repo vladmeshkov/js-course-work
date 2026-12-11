@@ -16,14 +16,14 @@ const run = promisify(execFile);
 
 // Резервное копирование базы.
 // Копию делает утилита mysqldump (SQL-скрипт со схемой, триггерами и данными), и мы сразу шифруем её AES-256-GCM
-// тем же ключом DATA_KEY, что и персональные данные: без ключа файл копии бесполезен.
-// Файл копии: 12 байт IV, затем шифртекст, в конце 16 байт тега, по которому видно, что файл не испорчен.
+// тем же ключом DATA_KEY, что и персональные данные - без ключа файл копии бесполезен.
+// Файл копии - 12 байт IV, затем шифртекст, в конце 16 байт тега, по которому видно, что файл не испорчен.
 // Восстанавливает клиент mysql. Сессии в копию не входят, поэтому после восстановления все входят заново.
-// Журнал аудита не теряется: записи, сделанные после создания копии, переносятся в восстановленный журнал.
+// Журнал аудита не теряется - записи, сделанные после создания копии, переносятся в восстановленный журнал.
 
 const EXT = '.sql.enc';
 
-// Что попадает в дамп: всё, кроме сессий, в одной согласованной транзакции, вместе с триггерами и процедурами.
+// Что попадает в дамп - всё, кроме сессий, в одной согласованной транзакции, вместе с триггерами и процедурами.
 const DUMP_OPTIONS = [
   '--single-transaction',
   '--routines',
@@ -40,7 +40,7 @@ const missingTool = (name) =>
   );
 
 // Установщик MySQL для Windows не добавляет свой каталог bin в PATH. Поэтому, если MYSQL_BIN_DIR не задан,
-// ищем самую новую версию в стандартном месте установки: C:\Program Files\MySQL\MySQL Server 8.4\bin.
+// ищем самую новую версию в стандартном месте установки, например C:\Program Files\MySQL\MySQL Server 8.4\bin.
 function windowsBinDir() {
   const root = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'MySQL');
   if (!fs.existsSync(root)) return '';
@@ -56,11 +56,11 @@ function tool(name) {
   return binDir ? path.join(binDir, exe) : exe;
 }
 
-/** Параметры подключения для утилит MySQL: пароль передаётся через окружение, а не в командной строке. */
+/** Параметры подключения для утилит MySQL - пароль передаётся через окружение, а не в командной строке. */
 function connection() {
   const url = new URL(config.databaseUrl);
   const args = ['--host', url.hostname, '--port', url.port || '3306', '--user', decodeURIComponent(url.username)];
-  // то же, что authOptions для сервера: после перезапуска MySQL утилитам нужен его открытый ключ
+  // то же, что authOptions для сервера - после перезапуска MySQL утилитам нужен его открытый ключ
   if (isLocalDb(config.databaseUrl)) args.push('--get-server-public-key');
   return {
     args,
@@ -93,7 +93,7 @@ function runSqlFile(args, env, file) {
       else reject(new BusinessError(`Ошибка mysql: ${stderr.trim().slice(0, 300)}`));
     });
     // Если mysql завершился с ошибкой, не дочитав файл, запись в его вход даёт EPIPE.
-    // Её не пробрасываем: причину из stderr сообщит обработчик close.
+    // Её не пробрасываем - причину из stderr сообщит обработчик close.
     child.stdin.on('error', () => {});
     fs.createReadStream(file).on('error', reject).pipe(child.stdin);
   });
@@ -134,7 +134,7 @@ async function decryptFile(source, target) {
 
 const dir = () => path.resolve(config.backup.dir);
 
-/** Временный файл с незашифрованным дампом: создаётся с правами только для владельца процесса. */
+/** Временный файл с незашифрованным дампом - создаётся с правами только для владельца процесса. */
 async function privateTempFile() {
   const file = path.join(os.tmpdir(), `talerbank-${crypto.randomUUID()}.sql`);
   await writeFile(file, '', { mode: 0o600 });
@@ -144,7 +144,7 @@ async function privateTempFile() {
 /** Создаёт зашифрованную копию базы данных. @returns {Promise<{name:string, size:number}>} */
 export async function createBackup(userId = null) {
   await mkdir(dir(), { recursive: true });
-  // Имя с миллисекундами: две копии подряд (кнопка и расписание) не перезапишут друг друга.
+  // Имя с миллисекундами - две копии подряд (кнопка и расписание) не перезапишут друг друга.
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 23);
   const name = `talerbank-${stamp}${EXT}`;
   const tmp = await privateTempFile();
@@ -187,13 +187,13 @@ async function pruneBackups() {
   for (const old of all.slice(config.backup.keep)) await rm(path.join(dir(), old.name), { force: true });
 }
 
-/** Имя файла только нашего вида: так через имя нельзя добраться до чужих файлов (../ и т. п.). */
+/** Имя файла только нашего вида - так через имя нельзя добраться до чужих файлов (../ и т. п.). */
 function safeName(name) {
   if (!/^talerbank-[\dT-]+\.sql\.enc$/.test(String(name))) throw new AppError('Некорректное имя копии', 400);
   return name;
 }
 
-/** Слово, которое администратор вводит, чтобы подтвердить восстановление: случайным щелчком базу не заменить. */
+/** Слово, которое администратор вводит, чтобы подтвердить восстановление - случайным щелчком базу не заменить. */
 const RESTORE_WORD = 'ВОССТАНОВИТЬ';
 
 /** Восстанавливает базу из копии. Текущие данные заменяются данными из копии. */
@@ -204,7 +204,7 @@ export async function restoreBackup(userId, name, confirm) {
   if (!(await stat(file).catch(() => null))) throw new NotFoundError('Копия не найдена');
   const tmp = await privateTempFile();
   const { args, database, env } = connection();
-  // Журнал аудита менять нельзя: сохраняем его до восстановления, а потом возвращаем записи, которых нет в копии.
+  // Журнал аудита менять нельзя - сохраняем его до восстановления, а потом возвращаем записи, которых нет в копии.
   await backupModel.keepAuditLog();
   try {
     await decryptFile(file, tmp);
@@ -214,7 +214,7 @@ export async function restoreBackup(userId, name, confirm) {
     await rm(tmp, { force: true });
     await backupModel.dropAuditLogCopy();
   }
-  // Учётные записи стали такими, как в копии: завершаем все сессии, пусть все войдут заново.
+  // Учётные записи стали такими, как в копии - завершаем все сессии, пусть все войдут заново.
   await backupModel.deleteSessions();
   await auditService.log({ userId, action: 'backup.restore', entity: 'backup', entityId: name });
 }

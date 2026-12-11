@@ -38,7 +38,7 @@ export async function findActive(db, userId, purpose) {
   return rows[0];
 }
 
-/** Неверная попытка: счётчик растёт, код гасится, если попыток больше не осталось. */
+/** Неверная попытка - счётчик растёт, код гасится, если попыток больше не осталось. */
 export async function registerAttempt(db, id, attempts, exhausted) {
   await db.query('UPDATE otp_codes SET used_at = IF(?, UTC_TIMESTAMP(3), NULL), attempts = ? WHERE id = ?', [
     exhausted,

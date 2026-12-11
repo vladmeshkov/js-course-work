@@ -12,7 +12,7 @@ function statusText(a) {
   return 'Договор подписан, кредит выдан.';
 }
 
-/** Заявка клиента: решение по скорингу, условия, подписание договора кодом и пояснение балла. */
+/** Заявка клиента - решение по скорингу, условия, подписание договора кодом и пояснение балла. */
 export default async function page({ params, navigate }) {
   const [{ application: a, demoCode }, v] = await Promise.all([
     api.get(`/loans/applications/${params.id}`),

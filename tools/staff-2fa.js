@@ -1,4 +1,4 @@
-// Включает или выключает обязательную 2FA для сотрудников: npm run staff2fa:off или npm run staff2fa:on
+// Включает или выключает обязательную 2FA для сотрудников - npm run staff2fa:off или npm run staff2fa:on
 import { pool } from '../server/db/pool.js';
 
 const mode = process.argv[2];

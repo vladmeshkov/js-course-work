@@ -3,7 +3,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 
-/** Резервные копии базы: создание и восстановление. Восстановление нужно подтвердить словом ВОССТАНОВИТЬ. */
+/** Резервные копии базы - создание и восстановление. Восстановление нужно подтвердить словом ВОССТАНОВИТЬ. */
 export default async function page({ navigate, refreshSession }) {
   const [{ backups }, v] = await Promise.all([api.get('/admin/backups'), view(import.meta.url, 'admin-backups.html')]);
   return {

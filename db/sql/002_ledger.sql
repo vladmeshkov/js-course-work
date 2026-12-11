@@ -1,4 +1,4 @@
--- Учёт денег: валюты, счета, документы и проводки (двойная запись)
+-- Учёт денег - валюты, счета, документы и проводки (двойная запись)
 
 CREATE TABLE currencies (
   code          CHAR(3) NOT NULL PRIMARY KEY,
@@ -19,7 +19,7 @@ CREATE TABLE account_number_seq (
 );
 
 -- Счета клиентов и внутренние счета банка (owner_client_id IS NULL).
--- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш: он обновляется в той же транзакции, что и проводки.
+-- balance - остаток в копейках со знаком «Кт минус Дт». Это кэш, он обновляется в той же транзакции, что и проводки.
 CREATE TABLE accounts (
   id               BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   iban             CHAR(28) NOT NULL UNIQUE,
@@ -27,7 +27,7 @@ CREATE TABLE accounts (
   balance_code     CHAR(4) NOT NULL,              -- балансовый счёт плана счетов, по нему собирается ОСВ
   kind             VARCHAR(10) NOT NULL,
   title            VARCHAR(120) NOT NULL,
-  -- назначение внутреннего счёта: cash, income, expense и т. д. (для клиентских счетов NULL)
+  -- назначение внутреннего счёта - cash, income, expense и т. д. (для клиентских счетов NULL)
   purpose          VARCHAR(30) NULL,
   currency         CHAR(3) NOT NULL,
   status           VARCHAR(8) NOT NULL DEFAULT 'open',
@@ -50,7 +50,7 @@ CREATE INDEX accounts_owner_idx ON accounts (owner_client_id);
 -- у внутренних счетов пара «назначение, валюта» уникальна (для клиентских purpose = NULL, повторы допустимы)
 CREATE UNIQUE INDEX accounts_purpose_idx ON accounts (purpose, currency);
 
--- Документ: одна бизнес-операция. Содержит набор проводок.
+-- Документ - одна бизнес-операция. Содержит набор проводок.
 CREATE TABLE documents (
   id                BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   type              VARCHAR(40) NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE documents (
   CONSTRAINT documents_status_check CHECK (status IN ('pending', 'posted', 'reversed'))
 );
 
--- Проводка: Дт счёт, Кт счёт, сумма в копейках. Не изменяется и не удаляется, ошибки исправляет сторно.
+-- Проводка - Дт счёт, Кт счёт, сумма в копейках. Не изменяется и не удаляется, ошибки исправляет сторно.
 CREATE TABLE postings (
   id                 BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   document_id        BIGINT NOT NULL,
@@ -111,7 +111,7 @@ BEGIN
   END IF;
 END;
 
--- Холды: суммы, зарезервированные на счёте до окончательного проведения
+-- Холды - суммы, зарезервированные на счёте до окончательного проведения
 CREATE TABLE holds (
   id           BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   account_id   BIGINT NOT NULL,

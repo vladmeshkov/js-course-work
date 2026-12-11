@@ -3,7 +3,7 @@ import { likePattern } from '../../shared/validate.js';
 
 /** @typedef {{id:number, login:string, role_code:string, role_name:string, status:string, failed_attempts:number, locked_until:Date|null, session_version:number}} UserRow */
 
-// Хэша пароля и секрета TOTP здесь нет: эта строка лежит в req.user весь запрос.
+// Хэша пароля и секрета TOTP здесь нет - эта строка лежит в req.user весь запрос.
 // Секреты отдельно отдаёт findSecrets.
 const SELECT_USER = `
   SELECT u.id, u.login, u.status, u.failed_attempts, u.locked_until, u.totp_enabled, u.last_login_at, u.notify_email, u.session_version,
@@ -24,7 +24,7 @@ export async function findById(id, db = { query }, { lock = false } = {}) {
 }
 
 /**
- * Блокирует строку пользователя до конца транзакции: проверки лимитов одного пользователя
+ * Блокирует строку пользователя до конца транзакции - проверки лимитов одного пользователя
  * (число счетов, карт) идут по очереди, параллельные запросы их не обходят.
  */
 export async function lock(db, id) {
@@ -80,10 +80,10 @@ export async function setNotifyEmail(id, value) {
   await query('UPDATE users SET notify_email = ? WHERE id = ?', [value, id]);
 }
 
-// список пользователей у администратора не постраничный: показываются первые USERS_LIMIT
+// список пользователей у администратора не постраничный - показываются первые USERS_LIMIT
 const USERS_LIMIT = 300;
 
-/** Пользователи для администратора: поиск по логину или фамилии клиента, фильтр по роли. */
+/** Пользователи для администратора - поиск по логину или фамилии клиента, фильтр по роли. */
 export async function search({ q = '', role = '' } = {}) {
   const params = [];
   const where = [];
@@ -120,7 +120,7 @@ export async function createdAt(id) {
   return rows[0]?.created_at ?? null;
 }
 
-/** Новый пароль завершает прежние сессии: версия сессий растёт. */
+/** Новый пароль завершает прежние сессии - версия сессий растёт. */
 export async function setPasswordHash(db, id, passwordHash) {
   await db.query('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', [
     passwordHash,

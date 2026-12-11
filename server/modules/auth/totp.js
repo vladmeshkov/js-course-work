@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 
 /*
- * TOTP по RFC 6238: одноразовый код из общего секрета и времени.
- * HMAC-SHA1, шаг 30 секунд, 6 цифр: совместимо с Google Authenticator, Яндекс Ключом, Aegis и др.
+ * TOTP по RFC 6238 - одноразовый код из общего секрета и времени.
+ * HMAC-SHA1, шаг 30 секунд, 6 цифр - совместимо с Google Authenticator, Яндекс Ключом, Aegis и др.
  */
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_SECONDS = 30;
 
-// Base32 по RFC 4648: в таком виде секрет понимают приложения-аутентификаторы. 5 бит на символ.
+// Base32 по RFC 4648 - в таком виде секрет понимают приложения-аутентификаторы. 5 бит на символ.
 
 export function base32Encode(buffer) {
   let bits = '';
@@ -30,7 +30,7 @@ export function base32Decode(text) {
   return Buffer.from(bytes);
 }
 
-/** Новый случайный секрет: 20 байт (160 бит) в кодировке base32. */
+/** Новый случайный секрет - 20 байт (160 бит) в кодировке base32. */
 export function generateSecret() {
   return base32Encode(crypto.randomBytes(20));
 }
@@ -40,7 +40,7 @@ export function hotp(secret, counter, digits = 6) {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(counter));
   const hmac = crypto.createHmac('sha1', base32Decode(secret)).update(buf).digest();
-  // Динамическое усечение (RFC 4226): младшие 4 бита последнего байта дают смещение,
+  // Динамическое усечение (RFC 4226) - младшие 4 бита последнего байта дают смещение,
   // с него берутся 31 бит, а от числа остаются последние digits цифр.
   const offset = hmac[hmac.length - 1] & 0x0f;
   const binary = ((hmac[offset] & 0x7f) << 24) | (hmac[offset + 1] << 16) | (hmac[offset + 2] << 8) | hmac[offset + 3];
@@ -55,7 +55,7 @@ export function totp(secret, timeMs = Date.now()) {
 
 /**
  * Проверяет код с допуском на расхождение часов (по два интервала в обе стороны, то есть плюс-минус минута).
- * Интервалы не новее lastStep отклоняются: один и тот же код нельзя использовать дважды.
+ * Интервалы не новее lastStep отклоняются - один и тот же код нельзя использовать дважды.
  * @returns {number | null} номер подошедшего интервала или null
  */
 export function verify(secret, token, { timeMs = Date.now(), window = 2, lastStep = null } = {}) {

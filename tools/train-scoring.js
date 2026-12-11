@@ -1,5 +1,5 @@
 // Обучает регрессионную модель скоринга на синтетической истории и делает её активной.
-// Использование: npm run scoring:train [-- число_записей]
+// Использование - npm run scoring:train [-- число_записей]
 import { trainAndActivate } from '../server/modules/loans/scoring.service.js';
 import { FEATURES } from '../server/modules/loans/regression.js';
 import { pool } from '../server/db/pool.js';

@@ -30,7 +30,7 @@ export async function loadUser(req, res, next) {
   if (s.userId && now - (s.seenAt ?? 0) > SEEN_UPDATE_MS) s.seenAt = now;
   if (s.userId) {
     const user = await userModel.findById(s.userId);
-    // после смены пароля версия сессий растёт: прежние сессии на других устройствах завершаются
+    // после смены пароля версия сессий растёт - прежние сессии на других устройствах завершаются
     if (user && user.status === 'active' && (s.sessionVersion ?? 0) === user.session_version) req.user = user;
     else delete s.userId;
   }

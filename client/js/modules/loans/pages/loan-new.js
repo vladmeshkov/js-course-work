@@ -7,7 +7,7 @@ import { formatAmount, dmy, percent, EMPTY } from '../../../lib/format.js';
 // сколько строк графика видно до кнопки «Показать весь график»
 const PREVIEW_ROWS = 6;
 
-/** Заявка на кредит: ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
+/** Заявка на кредит - ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
 export default async function page({ query, navigate }) {
   const [{ product, accounts, maxDti }, v] = await Promise.all([
     api.get('/loans/new', { product: query.product }),
@@ -59,7 +59,7 @@ export default async function page({ query, navigate }) {
       const num = (value) => parseFloat(String(value).replace(/\s/g, '').replace(',', '.'));
       const byn = (minor) => `${formatAmount(minor)} BYN`;
 
-      // Сервер не смог посчитать (например, сумма вне границ продукта): старые цифры убираем, показываем причину.
+      // Сервер не смог посчитать (например, сумма вне границ продукта) - старые цифры убираем, показываем причину.
       function showProblem(errors) {
         table.hidden = true;
         more.hidden = true;
@@ -71,7 +71,7 @@ export default async function page({ query, navigate }) {
         hint.hidden = false;
       }
 
-      // График: сначала первые несколько платежей, по кнопке - все.
+      // В графике сначала первые несколько платежей, по кнопке - все.
       function showTable(rows) {
         const shown = showAll ? rows : rows.slice(0, PREVIEW_ROWS);
         body.replaceChildren(
@@ -151,13 +151,13 @@ export default async function page({ query, navigate }) {
         }
       }
 
-      // Пересчёт с небольшой задержкой: пока ползунок едет, не засыпаем сервер запросами.
+      // Пересчёт с небольшой задержкой - пока ползунок едет, не засыпаем сервер запросами.
       const schedule = (delay) => {
         clearTimeout(timer);
         timer = setTimeout(update, delay);
       };
 
-      // Поля ввода и ползунки показывают одно и то же: правка в поле двигает ползунок.
+      // Поля ввода и ползунки показывают одно и то же - правка в поле двигает ползунок.
       function sync() {
         const a = num(f.amount.value);
         if (isFinite(a)) amountRange.value = a;

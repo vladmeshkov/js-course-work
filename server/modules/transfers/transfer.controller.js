@@ -3,7 +3,7 @@ import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js'
 import * as accountService from '../accounts/account.service.js';
 import * as transferService from './transfer.service.js';
 
-/** Данные формы перевода: счета клиента, выбранный вид перевода и счёт списания из ссылки. */
+/** Данные формы перевода - счета клиента, выбранный вид перевода и счёт списания из ссылки. */
 export async function showForm(req, res) {
   // вклад и ссудный счёт в переводах не участвуют, их в списке нет
   const accounts = await accountService.formAccounts(req.user.id);

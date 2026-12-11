@@ -1,6 +1,6 @@
 /*
- * Счета клиентов и внутренние счета банка: открытие, блокировка, закрытие.
- * Деньги здесь не двигаются: остаток меняют только проводки ledger.post.
+ * Счета клиентов и внутренние счета банка - открытие, блокировка, закрытие.
+ * Деньги здесь не двигаются - остаток меняют только проводки ledger.post.
  */
 import { config } from '../../config/index.js';
 import { isDuplicate, withTransaction } from '../../db/pool.js';
@@ -76,7 +76,7 @@ export async function openClientAccount(db, { clientId, kind, currency, userId }
 }
 
 /**
- * Проверка счёта списания клиента: его собственный текущий или накопительный счёт, открыт, в нужной валюте.
+ * Проверка счёта списания клиента - его собственный текущий или накопительный счёт, открыт, в нужной валюте.
  * Заблокированный банком счёт получает отдельный текст.
  * @param {{owner_client_id:number, status:string, currency:string, kind:string} | undefined} account
  * @param {number} clientId
@@ -92,7 +92,7 @@ export function debitAccountError(account, clientId, { currency, message } = {})
 }
 
 /**
- * Открывает счёт продукта клиента (вклад, ссудный счёт): номер по балансовому счёту вида, без записи в журнал
+ * Открывает счёт продукта клиента (вклад, ссудный счёт) - номер по балансовому счёту вида, без записи в журнал
  * (её делает операция продукта).
  * @param {import('../../db/pool.js').Db} db
  * @param {{clientId:number, kind:'deposit'|'loan', title:string, currency:string}} p
@@ -132,7 +132,7 @@ export async function ensureInternalAccount(db, purpose, currency) {
     });
   } catch (error) {
     // Такой же счёт в эту секунду открыла другая операция (например, два первых платежа одному поставщику).
-    // Ничего страшного: берём её счёт.
+    // Ничего страшного - берём её счёт.
     if (!isDuplicate(error)) throw error;
     return accountModel.findByPurpose(db, purpose, currency);
   }
@@ -145,7 +145,7 @@ export function listForClient(clientId) {
 export { clientOf };
 
 /**
- * Счета пользователя, с которых можно платить и переводить: текущие и накопительные.
+ * Счета пользователя, с которых можно платить и переводить - текущие и накопительные.
  * Если задана валюта, только в ней.
  * @param {number} userId
  * @param {{currency?:string}} [filter]
@@ -158,7 +158,7 @@ export async function operationalAccounts(userId, { currency } = {}) {
 }
 
 /**
- * Счета для выбора в формах (откуда списать, куда зачислить): только поля, нужные странице.
+ * Счета для выбора в формах (откуда списать, куда зачислить) - только поля, нужные странице.
  * @param {number} userId
  * @param {{currency?: string}} [filter]
  */
@@ -224,7 +224,7 @@ export async function setFrozen(operatorId, accountId, frozen, reasonText) {
   });
 }
 
-/** Поиск счетов сотрудником: пробелы в номере не важны, короче двух символов не ищем. */
+/** Поиск счетов сотрудником - пробелы в номере не важны, короче двух символов не ищем. */
 export function searchAccounts(text) {
   const clean = String(text ?? '')
     .replace(/\s/g, '')
@@ -263,7 +263,7 @@ const CLOSE_BLOCKER_TEXT = {
   autopayment: 'К счёту привязан автоплатёж'
 };
 
-/** Закрытие счёта: только с нулевым остатком и без привязок (карты, вклады, кредиты, холды). */
+/** Закрытие счёта - только с нулевым остатком и без привязок (карты, вклады, кредиты, холды). */
 export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
   return withTransaction(async (db) => {

@@ -1,6 +1,6 @@
 import * as profileService from './profile.service.js';
 
-/** Личный кабинет: учётная запись, анкета, защита и последние входы. */
+/** Личный кабинет - учётная запись, анкета, защита и последние входы. */
 export async function show(req, res) {
   res.json(await profileService.view(req.user));
 }

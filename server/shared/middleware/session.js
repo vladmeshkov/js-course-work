@@ -7,7 +7,7 @@ const MAX_AGE_MS = config.session.absoluteMs;
 // как часто удалять из таблицы истёкшие сессии
 const PRUNE_SECONDS = 15 * 60;
 
-/** Срок хранения записи: из cookie сессии, а если его нет - максимальный срок от текущего момента. */
+/** Срок хранения записи берётся из cookie сессии, а если его нет - максимальный срок от текущего момента. */
 const expiresOf = (data) => (data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + MAX_AGE_MS));
 
 /** Хранилище сессий express-session в таблице sessions базы данных. */
@@ -68,7 +68,7 @@ export function sessionMiddleware() {
     resave: false,
     // пустые сессии гостей не сохраняются, иначе каждый заход робота добавлял бы строку в таблицу
     saveUninitialized: false,
-    // httpOnly: скрипт страницы не прочитает cookie; sameSite lax: чужой сайт не пошлёт её в POST-запросе
+    // httpOnly - скрипт страницы не прочитает cookie, sameSite lax - чужой сайт не пошлёт её в POST-запросе
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd || config.https, maxAge: MAX_AGE_MS }
   });
 }

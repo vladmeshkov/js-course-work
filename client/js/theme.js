@@ -3,13 +3,13 @@
 // Шапка перерисовывается при переходах, поэтому клик ловится делегированием, а подписи кнопок обновляет sync().
 (function () {
   const root = document.documentElement;
-  // признак «JavaScript работает»: только тогда прячем блоки до появления на экране
+  // признак «JavaScript работает», только тогда прячем блоки до появления на экране
   root.classList.add('js');
   let saved = null;
   try {
     saved = localStorage.getItem('theme');
   } catch {
-    /* хранилище недоступно: останется тема системы */
+    /* хранилище недоступно - останется тема системы */
   }
   const dark = saved
     ? saved === 'dark'

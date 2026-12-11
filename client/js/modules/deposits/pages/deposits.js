@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { formatAmount, dmy, percent } from '../../../lib/format.js';
 import { isStaff } from '../../../lib/session.js';
 
-/** Значки продуктов по очереди: стеклянный купол, сейф, рост, монеты, монета на подставке, часы. */
+/** Значки продуктов по очереди - стеклянный купол, сейф, рост, монеты, монета на подставке, часы. */
 const ICONS = ['deposit', 'safe', 'coins-up', 'coins', 'coin-stand', 'hourglass'];
 
 const STATUS_SUFFIX = { active: '', closed: ' (закрыт)', early_closed: ' (закрыт досрочно)' };

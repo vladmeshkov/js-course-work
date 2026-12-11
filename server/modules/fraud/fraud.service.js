@@ -2,7 +2,7 @@ import { query, withTransaction } from '../../db/pool.js';
 import { BusinessError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import * as settingsModel from '../settings/settings.model.js';
 import * as clientModel from '../clients/client.model.js';
-// Модели переводов берём напрямую, а не через их сервисы: сервисы переводов сами зовут антифрод,
+// Модели переводов берём напрямую, а не через их сервисы - сервисы переводов сами зовут антифрод,
 // и встречный импорт замкнул бы круг. Сами переводы антифрод не меняет, только читает их историю.
 import * as transferModel from '../transfers/transfer.model.js';
 import * as interbankModel from '../transfers/interbank.model.js';
@@ -14,7 +14,7 @@ import * as auditService from '../audit/audit.service.js';
 //   от порога подтверждения  - просим код;
 //   от порога проверки       - задерживаем перевод до решения специалиста по финансовому мониторингу.
 // Пороги и суммы лежат в настройках (ключи fraud.*), их меняет администратор.
-// Отдельно отмечаем операции особого контроля: крупные суммы по Закону № 165-З.
+// Отдельно отмечаем операции особого контроля - крупные суммы по Закону № 165-З.
 
 const FRAUD_KEYS = [
   'large_amount',
@@ -33,7 +33,7 @@ const RISK_POINTS = { large_amount: 40, new_recipient: 30, velocity: 30, new_cli
 const NEW_CLIENT_DAYS = 3;
 
 /**
- * Общие правила риска перевода: крупная сумма, новый получатель, частые переводы, новый клиент.
+ * Общие правила риска перевода - крупная сумма, новый получатель, частые переводы, новый клиент.
  * Сумма баллов сравнивается с порогами из настроек.
  * @param {{amountByn:number, clientId:number}} ctx
  * @param {{isKnownRecipient:() => Promise<boolean>, recentCount:(minutes:number) => Promise<number>}} history
@@ -90,7 +90,7 @@ export function evaluate(ctx, db = { query }) {
 
 /**
  * Риск перевода в другой банк. Новый получатель - IBAN, на который клиент ещё не отправлял платежей.
- * Частоту считаем по всем переводам другим людям: и внутри банка, и в другие банки.
+ * Частоту считаем по всем переводам другим людям - и внутри банка, и в другие банки.
  * @param {{userId:number, clientId:number, counterpartyIban:string, amountByn:number}} ctx
  */
 export function evaluateInterbank(ctx, db = { query }) {
@@ -146,7 +146,7 @@ export const specialControlReport = (limit) => fraudModel.listSpecialControl(lim
 /**
  * Решение специалиста по задержанному переводу. Всё решение идёт одной транзакцией:
  * случай блокируется (параллельные «одобрить» и «отклонить» обрабатываются по очереди).
- * Что сделать с самим переводом, решает модуль переводов: он передаёт функцию resolve.
+ * Что сделать с самим переводом, решает модуль переводов - он передаёт функцию resolve.
  * Так антифрод не знает, как устроены переводы внутри банка и в другие банки.
  * @param {(db:{query:Function}, fraudCase:object, decision:{approve:boolean, comment:string}) => Promise<void>} resolve
  */

@@ -1,4 +1,4 @@
--- Почта: очередь исходящих писем (transactional outbox) и согласие клиента на дублирование уведомлений
+-- Почта - очередь исходящих писем (transactional outbox) и согласие клиента на дублирование уведомлений
 
 ALTER TABLE users ADD COLUMN notify_email BOOLEAN NOT NULL DEFAULT TRUE;
 

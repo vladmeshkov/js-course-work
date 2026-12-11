@@ -22,7 +22,7 @@ export async function cities() {
   return rows.map((r) => r.city);
 }
 
-/** Поставщики категории: по городу (если задан) и по части названия. Поставщики «во всех городах» видны всегда. */
+/** Поставщики категории - по городу (если задан) и по части названия. Поставщики «во всех городах» видны всегда. */
 export async function providers({ categoryId, city, q }) {
   const params = [];
   const where = ['p.active'];
@@ -64,7 +64,7 @@ export async function insertPayment(db, p) {
   return (await db.query('SELECT * FROM payments WHERE id = ?', [insertId])).rows[0];
 }
 
-/** Платежи клиента, новые первыми: страница limit записей с offset и общее число. */
+/** Платежи клиента, новые первыми - страница limit записей с offset и общее число. */
 export async function recent(clientId, { limit, offset }) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name FROM payments pay JOIN payment_providers pr ON pr.id = pay.provider_id
@@ -150,7 +150,7 @@ export async function dueAutopayments(db, date) {
 
 const AUTOPAYMENT_FIELDS = ['next_date', 'fail_count', 'last_result', 'active'];
 
-/** Итог автоплатежа: меняются только столбцы из AUTOPAYMENT_FIELDS. */
+/** Итог автоплатежа - меняются только столбцы из AUTOPAYMENT_FIELDS. */
 export async function saveAutopayment(db, id, fields) {
   const set = setClause(fields, AUTOPAYMENT_FIELDS);
   await db.query(`UPDATE autopayments SET ${set.sql} WHERE id = ?`, [...set.values, id]);

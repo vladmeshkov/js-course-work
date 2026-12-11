@@ -16,7 +16,7 @@ export function parseAmount(text) {
 
 /** Копейки в «1 234,56». */
 export function formatAmount(minor) {
-  // Знак минуса типографский (U+2212): по ширине он как цифра, и столбец сумм не прыгает.
+  // Знак минуса типографский (U+2212) - по ширине он как цифра, и столбец сумм не прыгает.
   // Разряды разделяет неразрывный пробел, чтобы сумма не разрывалась при переносе строки.
   const sign = minor < 0 ? '−' : '';
   const abs = Math.abs(minor);
@@ -43,7 +43,7 @@ export function dmy(date) {
 }
 
 /**
- * Дата и время по Минску: «18.10.2026 14:05» (с seconds: «18.10.2026 14:05:09»).
+ * Дата и время по Минску, например «18.10.2026 14:05» (с seconds - «18.10.2026 14:05:09»).
  * Сервер хранит время в UTC, показывать его нужно по часовому поясу банка.
  */
 export function dateTime(value, { seconds = false } = {}) {
@@ -61,24 +61,24 @@ export function dateTime(value, { seconds = false } = {}) {
     .replace(',', '');
 }
 
-/** Только дата по Минску из момента времени: «18.10.2026». */
+/** Только дата по Минску из момента времени, например «18.10.2026». */
 export function dateOf(value) {
   return dateTime(value).slice(0, 10);
 }
 
-/** Число с запятой вместо точки, как принято в русском тексте: 2.5 -> «2,5». */
+/** Число с запятой вместо точки, как принято в русском тексте - 2.5 -> «2,5». */
 export function decimalComma(value) {
   return String(value).replace('.', ',');
 }
 
-/** Процент с запятой и без лишних нулей: «12.50» -> «12,5». */
+/** Процент с запятой и без лишних нулей, «12.50» -> «12,5». */
 export function percent(value) {
   return decimalComma(Number(value));
 }
 
 const MINUTES_PER_DAY = 24 * 60;
 
-/** Сколько ждёт заявка в очереди: «15 мин», «3 ч», «2 дн.». */
+/** Сколько ждёт заявка в очереди, например «15 мин», «3 ч», «2 дн.». */
 export function waiting(value) {
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
   if (minutes < 60) return `${minutes} мин`;

@@ -1,4 +1,4 @@
--- Антифрод для переводов в другие банки: риск считается при оформлении, задержанный платёж ждёт специалиста
+-- Антифрод для переводов в другие банки - риск считается при оформлении, задержанный платёж ждёт специалиста
 
 ALTER TABLE interbank_transfers DROP CHECK interbank_transfers_status_check;
 ALTER TABLE interbank_transfers ADD CONSTRAINT interbank_transfers_status_check

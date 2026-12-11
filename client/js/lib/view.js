@@ -9,7 +9,7 @@
 //   <template data-each="ключ">       повторяется для каждого элемента массива; внутри ключи ищутся
 //                                     сначала в элементе, затем снаружи
 //   <template data-slot="ключ">       на это место встаёт узел или фрагмент из данных (общий блок)
-//   <template id="имя">               именованный шаблон, его заполняет код: view.part('имя', данные)
+//   <template id="имя">               именованный шаблон, его заполняет код - view.part('имя', данные)
 //
 // Ключ может быть путём через точку (client.name). Служебные атрибуты после подстановки удаляются,
 // поэтому в документе остаётся обычная разметка.
@@ -22,7 +22,7 @@ function get(scope, key) {
   return key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), scope);
 }
 
-/** Вложенный уровень данных: элемент списка видит и свои поля, и поля страницы. */
+/** Вложенный уровень данных - элемент списка видит и свои поля, и поля страницы. */
 function child(scope, item) {
   const inner = Object.create(scope ?? null);
   if (item !== null && typeof item === 'object') Object.assign(inner, item);
@@ -108,8 +108,8 @@ export function fill(root, data) {
 }
 
 /**
- * Загружает файл разметки (путь относительно модуля: view(import.meta.url, 'page.html')).
- * Возвращает объект: render(данные) - основная разметка, part(имя, данные) - именованный шаблон.
+ * Загружает файл разметки (путь относительно модуля - view(import.meta.url, 'page.html')).
+ * Возвращает объект, где render(данные) - основная разметка, part(имя, данные) - именованный шаблон.
  */
 export async function view(base, file) {
   const url = new URL(file, base).href;
@@ -126,7 +126,7 @@ export async function view(base, file) {
   try {
     text = await cache.get(url);
   } catch (error) {
-    // Неудачную загрузку не запоминаем: при следующем открытии страницы файл запросится снова.
+    // Неудачную загрузку не запоминаем - при следующем открытии страницы файл запросится снова.
     cache.delete(url);
     throw error;
   }

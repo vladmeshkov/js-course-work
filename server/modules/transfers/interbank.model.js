@@ -38,7 +38,7 @@ export async function lock(db, id, userId = null) {
 }
 
 /**
- * Исходящий перевод в статусе pending_otp: ждёт кода подтверждения INTENT_TTL_MINUTES минут.
+ * Исходящий перевод в статусе pending_otp - ждёт кода подтверждения INTENT_TTL_MINUTES минут.
  * @returns {Promise<object>} созданная строка
  */
 export async function insertOutgoing(db, t) {

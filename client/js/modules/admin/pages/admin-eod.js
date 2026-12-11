@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { dmy, formatAmount } from '../../../lib/format.js';
 
-/** Закрытие операционного дня: банковская дата, сверка проводок по валютам и кнопка закрытия. */
+/** Закрытие операционного дня - банковская дата, сверка проводок по валютам и кнопка закрытия. */
 export default async function page({ navigate }) {
   const [{ bankDate, balance }, v] = await Promise.all([
     api.get('/admin/eod'),

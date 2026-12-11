@@ -34,7 +34,7 @@ function templateRow(t, autopayments) {
   };
 }
 
-/** Платежи: шаблоны с автоплатежами и последние оплаты с квитанциями (по 10 на страницу). */
+/** Платежи - шаблоны с автоплатежами и последние оплаты с квитанциями (по 10 на страницу). */
 export default async function page({ query, navigate, refreshSession }) {
   const [{ templates, autopayments, recent }, v, pager] = await Promise.all([
     api.get('/payments', { page: query.page }),
@@ -50,7 +50,7 @@ export default async function page({ query, navigate, refreshSession }) {
       receipts: receiptsPart(recent)
     }),
     mount(root) {
-      // Страницы квитанций: перерисовываем только список, номер страницы кладём в адрес.
+      // Страницы квитанций - перерисовываем только список, номер страницы кладём в адрес.
       const receipts = root.querySelector('#receipts');
       receipts?.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-page]');

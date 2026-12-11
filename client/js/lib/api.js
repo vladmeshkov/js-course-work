@@ -17,7 +17,7 @@ export function setCsrfToken(token) {
   csrfToken = token;
 }
 
-/** Ошибка API: status, code и fields (сообщения по полям формы). */
+/** Ошибка API - status, code и fields (сообщения по полям формы). */
 export class ApiError extends Error {
   constructor(status, body) {
     super(body?.error?.message ?? 'Не удалось выполнить запрос');

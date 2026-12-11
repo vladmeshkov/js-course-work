@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { base32Encode, generateSecret, hotp, totp, verify, stepOf } from '../../server/modules/auth/totp.js';
 
-// секрет из RFC 6238: ASCII «12345678901234567890»
+// секрет из RFC 6238 - ASCII «12345678901234567890»
 const RFC_SECRET = base32Encode(Buffer.from('12345678901234567890'));
 
 describe('TOTP (RFC 6238)', () => {

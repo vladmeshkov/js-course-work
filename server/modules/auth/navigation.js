@@ -17,7 +17,7 @@ const CLIENT = [
   { label: 'Кредиты', href: '/loans' }
 ];
 
-// разделы сотрудника: пункт виден, если у роли есть право
+// разделы сотрудника - пункт виден, если у роли есть право
 const STAFF_SECTIONS = [
   { permission: 'kyc.review', label: 'Анкеты', href: '/staff/kyc' },
   { permission: 'cash.operate', label: 'Касса', href: '/staff/cash' },

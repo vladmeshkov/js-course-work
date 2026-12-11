@@ -8,18 +8,18 @@ import { FOREIGN as FOREIGN_CURRENCIES } from '../../shared/currencies.js';
 import { post } from './ledger.service.js';
 
 // Деньги самого банка.
-// - Уставный фонд (5000, пассив) - откуда у банка деньги: при первом запуске зачисляется на корсчёт BYN.
+// - Уставный фонд (5000, пассив) - откуда у банка деньги, при первом запуске зачисляется на корсчёт BYN.
 // - Корреспондентский счёт (1100, актив) - деньги банка в Нацбанке и у банков-корреспондентов, по валютам.
-//   Валюту банк покупает на бирже за BYN: Дт корсчёт USD Кт конверсия USD, Дт конверсия BYN Кт корсчёт BYN.
+//   Валюту банк покупает на бирже за BYN - Дт корсчёт USD Кт конверсия USD, Дт конверсия BYN Кт корсчёт BYN.
 // - Касса (1010, актив) - наличные, пополняются с корсчёта.
-// - Счёт конверсии (1210) - открытая валютная позиция: плюс - банк держит купленную валюту, минус - продал больше,
+// - Счёт конверсии (1210) - открытая валютная позиция. Плюс - банк держит купленную валюту, минус - продал больше,
 //   чем купил. Насколько далеко можно зайти, задаёт настройка fx.position_limit.
 // Остатки хранятся как «Кт минус Дт», поэтому у активных счетов деньги банка = остаток со знаком минус.
-// Касса и корсчёт не уходят в минус (нельзя выдать больше, чем есть): это проверяет ledger.post.
+// Касса и корсчёт не уходят в минус (нельзя выдать больше, чем есть) - это проверяет ledger.post.
 
 const FOREIGN = Object.keys(FOREIGN_CURRENCIES);
 
-/** Стартовые средства банка, копейки: уставный фонд, покупка валюты, наличные в кассе. */
+/** Стартовые средства банка, копейки - уставный фонд, покупка валюты, наличные в кассе. */
 export const START = {
   capital: 2_000_000_000,
   fx: { USD: 15_000_000, EUR: 10_000_000, RUB: 1_500_000_000, CNY: 50_000_000 },
@@ -27,7 +27,7 @@ export const START = {
 };
 
 /**
- * Зачисляет стартовые средства банка, если их ещё нет. Безопасно вызывать повторно: каждый документ
+ * Зачисляет стартовые средства банка, если их ещё нет. Безопасно вызывать повторно - каждый документ
  * имеет ключ идемпотентности. Без курсов валют (первый запуск офлайн) покупка валюты откладывается.
  * @returns {Promise<string[]>} что зачислено сейчас
  */
@@ -39,7 +39,7 @@ export async function ensureFunded() {
     try {
       byn = await ratesService.toBynOfficial(currency, START.fx[currency]);
     } catch {
-      continue; // курсов ещё нет: валюту купим при следующем запуске
+      continue; // курсов ещё нет - валюту купим при следующем запуске
     }
     await withTransaction((db) => buyCurrency(db, currency, byn, done));
   }
@@ -118,7 +118,7 @@ export async function checkFxPosition(db, changes) {
     const conv = await accountModel.findByPurpose(db, 'conversion', currency);
     const before = conv?.balance ?? 0;
     const after = before + change;
-    // Обмен, который уменьшает позицию, разрешаем всегда: он только снижает риск банка.
+    // Обмен, который уменьшает позицию, разрешаем всегда - он только снижает риск банка.
     const grows = Math.abs(after) > Math.abs(before);
     if (grows && toByn(currency, Math.abs(after)) > limit) {
       const verb = change < 0 ? 'продаёт' : 'покупает';
@@ -131,7 +131,7 @@ export async function checkFxPosition(db, changes) {
 }
 
 /**
- * Деньги банка по валютам для экрана администратора: корсчёт, касса, валютная позиция и её лимит.
+ * Деньги банка по валютам для экрана администратора - корсчёт, касса, валютная позиция и её лимит.
  * Суммы в копейках, положительное число = деньги есть.
  */
 export async function overview(db = pool) {
@@ -142,7 +142,7 @@ export async function overview(db = pool) {
     const corr = await accountModel.findByPurpose(db, 'correspondent', currency);
     const cash = await accountModel.findByPurpose(db, 'cash', currency);
     const row = { currency, correspondent: -(corr?.balance ?? 0), cash: -(cash?.balance ?? 0) };
-    // У BYN валютной позиции нет: это наша собственная валюта.
+    // У BYN валютной позиции нет - это наша собственная валюта.
     if (currency === 'BYN') {
       rows.push({ ...row, position: null, positionByn: null, positionLimit: null, positionUsed: null });
       continue;

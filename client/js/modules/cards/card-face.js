@@ -1,7 +1,7 @@
 // Лицевая сторона карты для страниц «Счета и карты», «Мои карты» и карточки карты. Разметка в card-face.html.
 import { view } from '../../lib/view.js';
 
-/** Классы лицевой стороны карты: система и признак блокировки. */
+/** Классы лицевой стороны карты - система и признак блокировки. */
 export function cardClass(card) {
   return `bank-card bank-card--${card.system}${card.status === 'blocked' ? ' bank-card--blocked' : ''}`;
 }
@@ -19,7 +19,7 @@ export async function loadCardFace() {
     });
 }
 
-/** Данные карты для ссылки со списка: классы, адрес, подпись и лицевая сторона. */
+/** Данные карты для ссылки со списка - классы, адрес, подпись и лицевая сторона. */
 export function cardLink(card, systems, face) {
   return {
     cls: cardClass(card),

@@ -1,7 +1,7 @@
 /*
- * Холды: суммы, зарезервированные на счёте до проведения операции (перевод на проверке, платёж в клиринге).
+ * Холды - суммы, зарезервированные на счёте до проведения операции (перевод на проверке, платёж в клиринге).
  * Сумма активных холдов уменьшает доступный остаток (accountModel.heldAmount).
- * Статусы: active -> captured (операция проведена) или released (резерв снят).
+ * Статусы - active -> captured (операция проведена) или released (резерв снят).
  */
 
 /**
@@ -18,7 +18,7 @@ export async function create(db, { accountId, amount, intentId = null }) {
   return insertId;
 }
 
-/** Закрывает холд: captured (деньги списаны) или released (резерв снят). */
+/** Закрывает холд - captured (деньги списаны) или released (резерв снят). */
 export async function close(db, id, status) {
   await db.query('UPDATE holds SET status = ?, closed_at = UTC_TIMESTAMP(3) WHERE id = ?', [status, id]);
 }

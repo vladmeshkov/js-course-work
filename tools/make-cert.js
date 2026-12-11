@@ -1,6 +1,6 @@
-// Учебные сертификаты для HTTPS: свой центр сертификации (certs/ca.crt) и сертификат сервера (certs/server.crt),
+// Учебные сертификаты для HTTPS - свой центр сертификации (certs/ca.crt) и сертификат сервера (certs/server.crt),
 // подписанный им. Сертификаты собираются средствами Node.js (ASN.1 DER), OpenSSL не нужен.
-// Использование: npm run cert [-- имя-или-IP ...]. По умолчанию сертификат выдаётся на localhost, 127.0.0.1 и ::1.
+// Использование - npm run cert [-- имя-или-IP ...]. По умолчанию сертификат выдаётся на localhost, 127.0.0.1 и ::1.
 // Центр сертификации создаётся один раз и при повторном запуске сохраняется, чтобы не устанавливать его в Windows заново.
 import crypto from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'certs');
 
-// кодирование DER: тег, длина, содержимое
+// кодирование DER - тег, длина, содержимое
 const len = (n) => {
   if (n < 0x80) return Buffer.from([n]);
   const bytes = [];
@@ -25,7 +25,7 @@ const tlv = (tag, ...parts) => {
 const seq = (...p) => tlv(0x30, ...p);
 const set = (...p) => tlv(0x31, ...p);
 const ctx = (n, ...p) => tlv(0xa0 + n, ...p);
-// INTEGER: без лишних ведущих нулей, всегда положительное
+// INTEGER - без лишних ведущих нулей, всегда положительное
 const int = (buf) => {
   let i = 0;
   while (i < buf.length - 1 && buf[i] === 0 && !(buf[i + 1] & 0x80)) i++;
@@ -61,32 +61,32 @@ const name = (cn) =>
 const ext = (id, critical, value) => seq(oid(id), ...(critical ? [bool(true)] : []), octets(value));
 const SHA256_RSA = seq(oid('1.2.840.113549.1.1.11'), NULL);
 
-/** Идентификатор ключа: SHA-1 от открытого ключа (RFC 5280 допускает любой способ, лишь бы одинаковый). */
+/** Идентификатор ключа - SHA-1 от открытого ключа (RFC 5280 допускает любой способ, лишь бы одинаковый). */
 const keyId = (publicKey) =>
   crypto
     .createHash('sha1')
     .update(publicKey.export({ type: 'spki', format: 'der' }))
     .digest();
 
-/** Сертификат X.509 v3 в DER: тело (TBSCertificate по RFC 5280), алгоритм и подпись ключом издателя. */
+/** Сертификат X.509 v3 в DER - тело (TBSCertificate по RFC 5280), алгоритм и подпись ключом издателя. */
 function certificate({ subject, issuer, publicKey, signKey, issuerKeyId, days, ca, altNames = [] }) {
-  // начало действия на минуту раньше: часы клиента могут немного отставать
+  // начало действия на минуту раньше - часы клиента могут немного отставать
   const now = new Date(Date.now() - 60 * 1000);
   const until = new Date(now.getTime() + days * 86400 * 1000);
   const ownId = keyId(publicKey);
   const extensions = [
-    // basicConstraints: центр сертификации или нет
+    // basicConstraints - центр сертификации или нет
     ext('2.5.29.19', true, ca ? seq(bool(true)) : seq()),
     // keyCertSign + cRLSign для центра, digitalSignature + keyEncipherment для сервера
     ext('2.5.29.15', true, ca ? bits(Buffer.from([0x06]), 1) : bits(Buffer.from([0xa0]), 5)),
-    // идентификаторы своего ключа и ключа издателя: по ним браузер строит цепочку до центра
+    // идентификаторы своего ключа и ключа издателя - по ним браузер строит цепочку до центра
     ext('2.5.29.14', false, octets(ownId)),
     ext('2.5.29.35', false, seq(tlv(0x80, issuerKeyId)))
   ];
   if (!ca) {
-    // extKeyUsage serverAuth: сертификат только для сервера TLS
+    // extKeyUsage serverAuth - сертификат только для сервера TLS
     extensions.push(ext('2.5.29.37', false, seq(oid('1.3.6.1.5.5.7.3.1'))));
-    // subjectAltName: браузер сверяет адрес сайта именно с этим списком, а не с CN
+    // subjectAltName - браузер сверяет адрес сайта именно с этим списком, а не с CN
     const alt = altNames.map((n) =>
       net.isIP(n)
         ? tlv(0x87, net.isIPv4(n) ? Buffer.from(n.split('.').map(Number)) : ipv6(n))
@@ -176,7 +176,7 @@ const check = new crypto.X509Certificate(readFileSync(path.join(dir, 'server.crt
 if (!check.verify(caCert.publicKey)) throw new Error('Подпись сертификата сервера не прошла проверку');
 console.log(`Сертификат сервера: certs/server.crt (${altNames.join(', ')}), действует до ${check.validTo}`);
 
-// .env: включаем HTTPS и меняем адрес сайта
+// .env - включаем HTTPS и меняем адрес сайта
 const envPath = path.join(root, '.env');
 if (existsSync(envPath)) {
   let text = readFileSync(envPath, 'utf8');

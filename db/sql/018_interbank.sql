@@ -1,4 +1,4 @@
--- Межбанковские переводы: справочник банков, пакеты клиринга, платежи
+-- Межбанковские переводы - справочник банков, пакеты клиринга, платежи
 
 CREATE TABLE external_banks (
   code    CHAR(4) NOT NULL PRIMARY KEY,           -- код банка в номере IBAN (позиции 5-8)
@@ -7,7 +7,7 @@ CREATE TABLE external_banks (
   active  BOOLEAN NOT NULL DEFAULT TRUE           -- неактивный банк не принимает платежи, они возвращаются отправителю
 );
 
--- Клиринговый пакет: все исходящие платежи за банковскую дату отправляются одним пакетом
+-- Клиринговый пакет - все исходящие платежи за банковскую дату отправляются одним пакетом
 CREATE TABLE clearing_batches (
   id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   bank_date   DATE NOT NULL UNIQUE,

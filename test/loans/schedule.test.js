@@ -11,7 +11,7 @@ const sum = (rows, key) => rows.reduce((t, r) => t + r[key], 0);
 
 describe('график платежей', () => {
   it('аннуитет: платёж по формуле, долг гасится ровно в ноль', () => {
-    // 10 000 BYN, 14,9 %, 12 месяцев: A = S*i / (1 - (1+i)^-n)
+    // 10 000 BYN, 14,9 %, 12 месяцев, A = S*i / (1 - (1+i)^-n)
     const i = 14.9 / 1200;
     const expected = Math.round((1000000 * i) / (1 - Math.pow(1 + i, -12)));
     expect(annuityPayment(1000000, 14.9, 12)).toBe(expected);

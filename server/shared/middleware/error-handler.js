@@ -5,10 +5,10 @@ export function notFound(req, res, next) {
   next(new NotFoundError('Метод API не найден'));
 }
 
-/** Ошибки API отдаются как JSON: { error: { message, code, fields? } }. */
+/** Ошибки API отдаются как JSON вида { error: { message, code, fields? } }. */
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(error, req, res, next) {
-  // ответ уже ушёл (например, сессия не сохранилась после res.json): только записать ошибку
+  // ответ уже ушёл (например, сессия не сохранилась после res.json) - только записать ошибку
   if (res.headersSent) {
     console.error(error);
     return;

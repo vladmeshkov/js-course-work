@@ -20,7 +20,7 @@ export function iconNode(name, size = 22) {
   return svg;
 }
 
-/** Значок операции по виду документа и описанию: покупка в кафе, оплата связи, зарплата и т. д. */
+/** Значок операции по виду документа и описанию - покупка в кафе, оплата связи, зарплата и т. д. */
 export function opIconName(type, text = '') {
   const t = String(text);
   switch (type) {

@@ -1,4 +1,4 @@
-// Проверка почты: npm run mail:test -- адрес@почта. Подключается к SMTP из .env, входит и отправляет тестовое письмо.
+// Проверка почты - npm run mail:test -- адрес@почта. Подключается к SMTP из .env, входит и отправляет тестовое письмо.
 import { config } from '../server/config/index.js';
 import { verify, sendTest } from '../server/modules/notifications/mail.service.js';
 
