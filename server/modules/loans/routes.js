@@ -4,7 +4,7 @@ import * as loans from './loan.controller.js';
 import * as staffLoans from './staff-loan.controller.js';
 import { idParam } from '../../shared/validate.js';
 
-/** Кредиты клиента (каталог и калькулятор открыты гостю) и рабочее место кредитного специалиста. Подключается под /api. */
+// Кредиты клиента (каталог и калькулятор открыты гостю) и рабочее место кредитного специалиста. Подключается под /api.
 const router = Router();
 router.param('id', idParam);
 

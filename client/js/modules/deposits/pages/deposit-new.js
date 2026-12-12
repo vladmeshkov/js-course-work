@@ -4,10 +4,10 @@ import { api } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
-/** Сумма в форме по умолчанию, копейки (4 000 рублей), если минимум вклада меньше. */
+// Сумма в форме по умолчанию, копейки (4 000 рублей), если минимум вклада меньше.
 const DEFAULT_AMOUNT = 400000;
 
-/** Открытие вклада - выбор вклада, счёт списания, сумма с ползунком и живой расчёт дохода (формула одна, на сервере). */
+// Открытие вклада - выбор вклада, счёт списания, сумма с ползунком и живой расчёт дохода (формула одна, на сервере).
 export default async function page({ query, navigate }) {
   const [{ product, products, accounts }, v] = await Promise.all([
     api.get('/deposits/new', { product: query.product }),

@@ -2,7 +2,7 @@
 import { ApiError } from './api.js';
 import * as motion from './motion.js';
 
-/** Значения полей формы объектом. Отмеченный флажок даёт 'on', у переключателей - выбранное значение. */
+// Значения полей формы объектом. Отмеченный флажок даёт 'on', у переключателей - выбранное значение.
 function formData(form) {
   const data = {};
   for (const [name, value] of new FormData(form).entries()) {
@@ -11,7 +11,7 @@ function formData(form) {
   return data;
 }
 
-/** Убирает старые ошибки полей перед новой отправкой. */
+// Убирает старые ошибки полей перед новой отправкой.
 function clearErrors(form) {
   form.querySelectorAll('[data-error]').forEach((el) => {
     el.hidden = true;
@@ -27,10 +27,8 @@ function clearErrors(form) {
   }
 }
 
-/**
- * Показывает ошибку сервера в форме. Ошибки полей встают под своими полями (элемент [data-error="имя"]),
- * а всё, чему места не нашлось, и общая ошибка - в [data-form-error] или сообщением вверху страницы.
- */
+// Показывает ошибку сервера в форме. Ошибки полей встают под своими полями (элемент [data-error="имя"]),
+// а всё, чему места не нашлось, и общая ошибка - в [data-form-error] или сообщением вверху страницы.
 export function showErrors(form, error) {
   clearErrors(form);
   const fields = error.fields ?? {};
@@ -49,7 +47,7 @@ export function showErrors(form, error) {
     ?.focus();
 }
 
-/** Текст ошибки под полем и красная рамка вокруг него. */
+// Текст ошибки под полем и красная рамка вокруг него.
 function markField(form, name, slot, message) {
   slot.textContent = message;
   slot.hidden = false;
@@ -59,7 +57,7 @@ function markField(form, name, slot, message) {
   box.classList.add(box.classList.contains('xfer__box') ? 'xfer__box--error' : 'field--error');
 }
 
-/** Общая ошибка формы. Возвращает true, если у формы есть своё место для неё. */
+// Общая ошибка формы. Возвращает true, если у формы есть своё место для неё.
 function showCommonError(form, error) {
   const common = form.querySelector('[data-form-error]');
   if (!common) {
@@ -71,16 +69,12 @@ function showCommonError(form, error) {
   return true;
 }
 
-/**
- * Подключает отправку формы через API. handler(data, form, submitter) вызывается с собранными значениями;
- * ошибки ApiError показываются в форме. Повторная отправка блокируется, пока идёт запрос (защита от двойного платежа).
- *
- * Необратимое действие - атрибут data-confirm="Закрыть карту?" у формы. Первое нажатие показывает строку
- * подтверждения с кнопками «Да» и «Отмена», запрос уходит только после «Да».
- *
- * Сессия - при ответе csrf токен обновляется (повторное нажатие пройдёт), при unauthorized приложение
- * ведёт на вход (событие session-lost обрабатывает маршрутизатор).
- */
+// Подключает отправку формы через API. handler(data, form, submitter) вызывается с собранными значениями;
+// ошибки ApiError показываются в форме. Повторная отправка блокируется, пока идёт запрос (защита от двойного платежа).
+// Необратимое действие - атрибут data-confirm="Закрыть карту?" у формы. Первое нажатие показывает строку
+// подтверждения с кнопками «Да» и «Отмена», запрос уходит только после «Да».
+// Сессия - при ответе csrf токен обновляется (повторное нажатие пройдёт), при unauthorized приложение
+// ведёт на вход (событие session-lost обрабатывает маршрутизатор).
 export function bindForm(form, handler) {
   if (!form) return;
   form.addEventListener('submit', async (event) => {
@@ -112,7 +106,7 @@ export function bindForm(form, handler) {
   });
 }
 
-/** Строка подтверждения необратимого действия внутри формы. */
+// Строка подтверждения необратимого действия внутри формы.
 function askConfirm(form, button) {
   if (form.querySelector('.confirm-bar')) return;
   // Кнопка «Да» того же цвета, что и нажатая - зелёная для одобрения, красная для отказа и удаления.
@@ -147,7 +141,7 @@ function askConfirm(form, button) {
   yes.focus();
 }
 
-/** Сообщение в начале страницы (container - элемент страницы, по умолчанию #content). */
+// Сообщение в начале страницы (container - элемент страницы, по умолчанию #content).
 export function showAlert(container, type, message) {
   const root = container ?? document.getElementById('content');
   root.querySelector(':scope > .alert[data-flash]')?.remove();
@@ -162,16 +156,16 @@ export function showAlert(container, type, message) {
 
 const FLASH_KEY = 'flash';
 
-/** Сообщение, которое покажется на следующей открытой странице (после перехода). */
+// Сообщение, которое покажется на следующей открытой странице (после перехода).
 export function flash(type, message) {
   try {
     sessionStorage.setItem(FLASH_KEY, JSON.stringify({ type, message }));
   } catch {
-    /* без хранилища сообщение не покажется */
+    // без хранилища сообщение не покажется
   }
 }
 
-/** Забирает отложенное сообщение. */
+// Забирает отложенное сообщение.
 export function takeFlash() {
   try {
     const value = sessionStorage.getItem(FLASH_KEY);
@@ -182,7 +176,7 @@ export function takeFlash() {
   }
 }
 
-/** Привязывает к кнопкам [data-print] печать страницы. */
+// Привязывает к кнопкам [data-print] печать страницы.
 export function bindPrint(root) {
   root.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
 }

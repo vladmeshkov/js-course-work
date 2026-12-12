@@ -13,11 +13,8 @@ const TEXT = '#151A21';
 const MUTED = '#6D7581';
 const LINE = '#E3E6EA';
 
-/**
- * Создаёт PDF-документ с шапкой банка. Потом документ нужно направить в поток (doc.pipe(res)) и закончить doc.end().
- * @param {string} title заголовок документа
- * @param {string} [subtitle]
- */
+// Создаёт PDF-документ с шапкой банка. Потом документ нужно направить в поток (doc.pipe(res)) и закончить doc.end().
+// title - заголовок документа
 export function createDocument(title, subtitle) {
   const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: title, Author: 'ТалерБанк' } });
   doc.registerFont('regular', FONT);
@@ -36,7 +33,7 @@ export function createDocument(title, subtitle) {
   return doc;
 }
 
-/** Подпись и значение на одной строке. */
+// Подпись и значение на одной строке.
 export function fact(doc, label, value) {
   const y = doc.y;
   doc.font('regular').fontSize(10).fillColor(MUTED).text(label, 50, y, { width: 150, continued: false });
@@ -44,12 +41,7 @@ export function fact(doc, label, value) {
   doc.moveDown(0.3);
 }
 
-/**
- * Таблица с фиксированными колонками.
- * @param {PDFKit.PDFDocument} doc
- * @param {Array<{title:string, width:number, align?:'left'|'right'}>} columns
- * @param {Array<Array<string>>} rows
- */
+// Таблица с фиксированными колонками.
 export function table(doc, columns, rows) {
   const left = 50;
   // строка таблицы, высота по самой длинной ячейке
@@ -92,7 +84,7 @@ export function table(doc, columns, rows) {
   rows.forEach((r) => drawRow(r, false));
 }
 
-/** Нижняя строка документа. */
+// Нижняя строка документа.
 export function footer(doc, text) {
   doc.moveDown(1.2);
   doc.font('regular').fontSize(8.5).fillColor(MUTED).text(text, 50, doc.y, { width: 495 });

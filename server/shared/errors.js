@@ -1,14 +1,10 @@
 // Ошибки с HTTP-статусом. Сервисы бросают их, а error-handler отдаёт клиенту JSON с текстом и кодом.
 
-/**
- * Ошибка, понятная пользователю. Её сообщение можно показывать в интерфейсе.
- */
+// Ошибка, понятная пользователю. Её сообщение можно показывать в интерфейсе.
 export class AppError extends Error {
-  /**
-   * @param {string} message сообщение на русском
-   * @param {number} [status] HTTP-статус
-   * @param {string} [code] машинный код ошибки
-   */
+  // message - сообщение на русском
+  // status - HTTP-статус
+  // code - машинный код ошибки
   constructor(message, status = 400, code = 'app_error') {
     super(message);
     this.name = 'AppError';
@@ -17,7 +13,7 @@ export class AppError extends Error {
   }
 }
 
-/** Неверные данные формы. В fields лежат сообщения по именам полей */
+// Неверные данные формы. В fields лежат сообщения по именам полей
 export class ValidationError extends AppError {
   constructor(fields, message = 'Проверьте введённые данные') {
     super(message, 422, 'validation');
@@ -25,7 +21,7 @@ export class ValidationError extends AppError {
   }
 }
 
-/** Нарушено бизнес-правило (недостаточно средств, превышен лимит и т. п.). */
+// Нарушено бизнес-правило (недостаточно средств, превышен лимит и т. п.).
 export class BusinessError extends AppError {
   constructor(message, code = 'business_rule') {
     super(message, 409, code);

@@ -10,7 +10,7 @@ const DECIDED = {
   rejected: ['отказ', 'tag--bad']
 };
 
-/** Данные строки заявки для шаблона row. */
+// Данные строки заявки для шаблона row.
 function rowData(a, decided, limits) {
   const [stText, stTone] = DECIDED[a.status] ?? ['', ''];
   return {
@@ -33,7 +33,7 @@ function rowData(a, decided, limits) {
   };
 }
 
-/** Очередь кредитного специалиста - заявки на рассмотрении и последние решения. */
+// Очередь кредитного специалиста - заявки на рассмотрении и последние решения.
 export default async function page() {
   const [{ applications, decided, limits }, v] = await Promise.all([
     api.get('/staff/loans'),

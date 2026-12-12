@@ -28,22 +28,19 @@ export const SYSTEMS = { belkart: 'Белкарт', visa: 'Visa', mastercard: 'M
 // BIN - первые 6 цифр номера, по ним платёжная система узнаёт банк. Значения учебные.
 const BIN = { belkart: '911200', visa: '411111', mastercard: '520000' };
 const MAX_ACTIVE_CARDS = 5;
-/** Срок действия карты, месяцев. */
+// Срок действия карты, месяцев.
 const CARD_TERM_MONTHS = 36;
 
 const verifiedClient = (userId) => requireVerified(userId, 'Карты доступны после проверки анкеты сотрудником банка');
 
-/** Строит номер карты - BIN, 9 случайных цифр и контрольная цифра Луна. */
+// Строит номер карты - BIN, 9 случайных цифр и контрольная цифра Луна.
 export function generateCardNumber(system) {
   const body = BIN[system] + String(crypto.randomInt(0, 1e9)).padStart(9, '0');
   return body + luhnCheckDigit(body);
 }
 
-/**
- * Выпуск карты. Возвращает открытые данные карты, которые больше не будут показаны.
- * @param {number} userId
- * @param {{accountId:number, system:string, pin:string}} input
- */
+// Выпуск карты. Возвращает открытые данные карты, которые больше не будут показаны.
+// input - { accountId, system, pin }
 export async function issueCard(userId, { accountId, system, pin }) {
   const client = await verifiedClient(userId);
   const errors = {};
@@ -103,7 +100,7 @@ export async function getForClient(userId, cardId) {
   return { card, operations: await cardModel.recentOperations(card.id) };
 }
 
-/** Блокирует карту и проверяет, что она принадлежит клиенту. */
+// Блокирует карту и проверяет, что она принадлежит клиенту.
 async function lockOwned(db, userId, cardId) {
   const client = await clientOf(userId);
   const card = await cardModel.lock(db, cardId);
@@ -111,7 +108,7 @@ async function lockOwned(db, userId, cardId) {
   return card;
 }
 
-/** Блокировка и разблокировка. Закрытую карту вернуть нельзя. */
+// Блокировка и разблокировка. Закрытую карту вернуть нельзя.
 export function setBlocked(userId, cardId, blocked) {
   return withTransaction(async (db) => {
     const card = await lockOwned(db, userId, cardId);
@@ -142,10 +139,8 @@ export function closeCard(userId, cardId) {
   });
 }
 
-/**
- * Изменение лимитов. Лимит на операцию не больше суточного, суточный не больше месячного.
- * @param {{perOp:number, daily:number, monthly:number, online:boolean}} limits суммы в копейках
- */
+// Изменение лимитов. Лимит на операцию не больше суточного, суточный не больше месячного.
+// limits - суммы в копейках
 export async function updateLimits(userId, cardId, limits) {
   const errors = {};
   for (const key of ['perOp', 'daily', 'monthly']) {
@@ -164,10 +159,8 @@ export async function updateLimits(userId, cardId, limits) {
   });
 }
 
-/**
- * Покупка по карте (имитация терминала или интернет-магазина). Деньги списываются со счёта карты.
- * @param {{amount:number, online:boolean, place:string}} p
- */
+// Покупка по карте (имитация терминала или интернет-магазина). Деньги списываются со счёта карты.
+// p - { amount, online, place }
 export function purchase(userId, cardId, { amount, online, place }) {
   return withTransaction(async (db) => {
     const card = await lockOwned(db, userId, cardId);

@@ -4,10 +4,8 @@ import { amountForInput, decimalComma, parseAmount } from '../../shared/money.js
 import * as auditService from '../audit/audit.service.js';
 import * as settingsModel from './settings.model.js';
 
-/**
- * Тарифы и лимиты. В таблице settings все значения хранятся строкой, суммы в копейках.
- * Здесь описано, как показывать каждую настройку и как проверять новое значение.
- */
+// Тарифы и лимиты. В таблице settings все значения хранятся строкой, суммы в копейках.
+// Здесь описано, как показывать каждую настройку и как проверять новое значение.
 const META = {
   'security.require_2fa_staff': {
     group: 'Безопасность',
@@ -85,7 +83,7 @@ const META = {
   }
 };
 
-/** Настройки для экрана - значение переведено в рубли, где нужно. */
+// Настройки для экрана - значение переведено в рубли, где нужно.
 export async function list() {
   const rows = await settingsModel.listAll();
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
@@ -100,10 +98,8 @@ export async function list() {
   return [...groups].map(([name, items]) => ({ name, items }));
 }
 
-/**
- * Введённое значение настройки -> строка для базы. Суммы хранятся в копейках, числа - как есть.
- * @returns {{stored?: string, error?: string}}
- */
+// Введённое значение настройки -> строка для базы. Суммы хранятся в копейках, числа - как есть.
+// -> { stored, error }
 function parseSetting(meta, text) {
   if (meta.money) {
     const minor = parseAmount(text);
@@ -115,11 +111,8 @@ function parseSetting(meta, text) {
   return { stored: String(n) };
 }
 
-/**
- * Сохраняет изменённые настройки.
- * @param {number} userId
- * @param {Record<string,string>} values ключ -> введённое значение
- */
+// Сохраняет изменённые настройки.
+// values - ключ -> введённое значение
 export async function update(userId, values) {
   const errors = {};
   const changes = [];

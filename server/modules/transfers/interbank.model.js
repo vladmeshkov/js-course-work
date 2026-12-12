@@ -1,7 +1,7 @@
 import { query } from '../../db/pool.js';
 import { INTENT_TTL_MINUTES } from './transfer.model.js';
 
-/* Межбанковские переводы, банки-корреспонденты и клиринговые пакеты. */
+// Межбанковские переводы, банки-корреспонденты и клиринговые пакеты.
 
 const WITH_BANK =
   'SELECT t.*, b.name AS bank_name FROM interbank_transfers t JOIN external_banks b ON b.code = t.bank_code';
@@ -18,7 +18,7 @@ export async function findById(id, db = { query }) {
   return (await db.query('SELECT * FROM interbank_transfers WHERE id = ?', [id])).rows[0];
 }
 
-/** Перевод пользователя с названием банка и счётом списания. */
+// Перевод пользователя с названием банка и счётом списания.
 export async function findForUser(userId, id, db = { query }) {
   const { rows } = await db.query(
     `SELECT t.*, b.name AS bank_name, a.iban AS from_iban FROM interbank_transfers t
@@ -28,7 +28,7 @@ export async function findForUser(userId, id, db = { query }) {
   return rows[0];
 }
 
-/** Блокирует строку перевода до конца транзакции. userId ограничивает поиск переводами пользователя. */
+// Блокирует строку перевода до конца транзакции. userId ограничивает поиск переводами пользователя.
 export async function lock(db, id, userId = null) {
   const { rows } =
     userId === null
@@ -37,10 +37,8 @@ export async function lock(db, id, userId = null) {
   return rows[0];
 }
 
-/**
- * Исходящий перевод в статусе pending_otp - ждёт кода подтверждения INTENT_TTL_MINUTES минут.
- * @returns {Promise<object>} созданная строка
- */
+// Исходящий перевод в статусе pending_otp - ждёт кода подтверждения INTENT_TTL_MINUTES минут.
+// -> созданная строка
 export async function insertOutgoing(db, t) {
   const { insertId } = await db.query(
     `INSERT INTO interbank_transfers (user_id, account_id, direction, bank_code, counterparty_name, counterparty_iban, amount, fee, purpose, status, expires_at,
@@ -65,7 +63,7 @@ export async function insertOutgoing(db, t) {
   return findById(insertId, db);
 }
 
-/** Входящий платёж из другого банка (уже проведён документом documentId). */
+// Входящий платёж из другого банка (уже проведён документом documentId).
 export async function insertIncoming(db, t) {
   const { insertId } = await db.query(
     `INSERT INTO interbank_transfers (user_id, account_id, direction, bank_code, counterparty_name, counterparty_iban, amount, purpose, status, document_id, sent_date)
@@ -75,13 +73,13 @@ export async function insertIncoming(db, t) {
   return insertId;
 }
 
-/** Новый статус; holdId задаётся, когда на счёте создан резерв. */
+// Новый статус; holdId задаётся, когда на счёте создан резерв.
 export async function setStatus(db, id, status, holdId) {
   if (holdId === undefined) await db.query('UPDATE interbank_transfers SET status = ? WHERE id = ?', [status, id]);
   else await db.query('UPDATE interbank_transfers SET status = ?, hold_id = ? WHERE id = ?', [status, holdId, id]);
 }
 
-/** Перевод ушёл в пакете клиринга. */
+// Перевод ушёл в пакете клиринга.
 export async function markSent(db, id, { documentId, batchId, date }) {
   await db.query(
     "UPDATE interbank_transfers SET status = 'sent', document_id = ?, batch_id = ?, sent_date = ? WHERE id = ?",
@@ -89,7 +87,7 @@ export async function markSent(db, id, { documentId, batchId, date }) {
   );
 }
 
-/** Перевод вернулся или отклонён. */
+// Перевод вернулся или отклонён.
 export async function markRejected(db, id, reason, batchId = null) {
   await db.query(
     "UPDATE interbank_transfers SET status = 'rejected', reject_reason = ?, batch_id = COALESCE(?, batch_id) WHERE id = ?",
@@ -97,7 +95,7 @@ export async function markRejected(db, id, reason, batchId = null) {
   );
 }
 
-/** Очередь клиринга, заблокированная до конца транзакции закрытия дня. */
+// Очередь клиринга, заблокированная до конца транзакции закрытия дня.
 export async function lockQueued(db) {
   return (
     await db.query(
@@ -106,7 +104,7 @@ export async function lockQueued(db) {
   ).rows;
 }
 
-/** Пакет клиринга за банковскую дату (создаётся один раз). */
+// Пакет клиринга за банковскую дату (создаётся один раз).
 export async function ensureBatch(db, date) {
   await db.query('INSERT INTO clearing_batches (bank_date) VALUES (?) ON DUPLICATE KEY UPDATE bank_date = bank_date', [
     date
@@ -114,7 +112,7 @@ export async function ensureBatch(db, date) {
   return (await db.query('SELECT id FROM clearing_batches WHERE bank_date = ?', [date])).rows[0];
 }
 
-/** Итоги пакета после отправки. */
+// Итоги пакета после отправки.
 export async function updateBatch(db, id, { sent, rejected, total }) {
   await db.query('UPDATE clearing_batches SET transfers = ?, rejected = ?, total = ? WHERE id = ?', [
     sent,
@@ -128,7 +126,7 @@ export async function listBatches(limit = 20) {
   return (await query('SELECT * FROM clearing_batches ORDER BY bank_date DESC LIMIT ?', [limit])).rows;
 }
 
-/** Очередь на отправку для администратора. */
+// Очередь на отправку для администратора.
 export async function listQueue() {
   return (
     await query(
@@ -138,14 +136,14 @@ export async function listQueue() {
   ).rows;
 }
 
-/** Переводы клиента в другие банки, новые сверху. */
+// Переводы клиента в другие банки, новые сверху.
 export async function listForUser(userId, limit = 30) {
   return (
     await query(`${WITH_BANK} WHERE t.user_id = ? AND t.direction = 'out' ORDER BY t.id DESC LIMIT ?`, [userId, limit])
   ).rows;
 }
 
-/** Был ли получателю с этим IBAN уже отправлен (или поставлен в очередь) платёж. */
+// Был ли получателю с этим IBAN уже отправлен (или поставлен в очередь) платёж.
 export async function hasSentTo(userId, iban, db = { query }) {
   const { rowCount } = await db.query(
     "SELECT 1 FROM interbank_transfers WHERE user_id = ? AND direction = 'out' AND counterparty_iban = ? AND status IN ('queued', 'sent') LIMIT 1",
@@ -154,7 +152,7 @@ export async function hasSentTo(userId, iban, db = { query }) {
   return rowCount > 0;
 }
 
-/** Число исходящих переводов в другие банки за последние minutes минут. */
+// Число исходящих переводов в другие банки за последние minutes минут.
 export async function countRecent(userId, minutes, db = { query }) {
   const {
     rows: [r]
@@ -165,7 +163,7 @@ export async function countRecent(userId, minutes, db = { query }) {
   return Number(r.n);
 }
 
-/** Входящий платёж по документу проводки (повтор регистрации с тем же ключом). */
+// Входящий платёж по документу проводки (повтор регистрации с тем же ключом).
 export async function findIdByDocument(db, documentId) {
   const { rows } = await db.query('SELECT id FROM interbank_transfers WHERE document_id = ?', [documentId]);
   return rows[0]?.id ?? null;

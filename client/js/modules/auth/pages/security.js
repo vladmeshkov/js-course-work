@@ -4,7 +4,7 @@ import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { takeCodes } from '../recovery-codes.js';
 import { isStaff } from '../../../lib/session.js';
 
-/** Безопасность - двухфакторная защита, резервные коды и согласие на письма. */
+// Безопасность - двухфакторная защита, резервные коды и согласие на письма.
 export default async function page({ session, navigate, refreshSession }) {
   const [{ locked, left, mail }, v] = await Promise.all([api.get('/security'), view(import.meta.url, 'security.html')]);
   const user = session.user;

@@ -33,15 +33,12 @@ const SAFE = { score: 0, reasons: [], decision: 'allow', special: false };
 
 const verifiedClient = (userId) => requireVerified(userId, 'Операции доступны после проверки анкеты сотрудником банка');
 
-/** код подтверждения привязан к конкретной заявке */
+// код подтверждения привязан к конкретной заявке
 const otpPurpose = (intentId) => `transfer:${intentId}`;
 
-/**
- * Создаёт перевод. Если нужен код подтверждения, возвращает заявку и код, иначе сразу проводит.
- * @param {number} userId
- * @param {{kind:'own'|'client', fromAccountId:number, toAccountId?:number, toIban?:string, amount:number, comment?:string}} input
- * @returns {Promise<{intent:any, otpCode?:string, executed:boolean, review?:boolean}>}
- */
+// Создаёт перевод. Если нужен код подтверждения, возвращает заявку и код, иначе сразу проводит.
+// input - { kind, fromAccountId, toAccountId, toIban, amount, comment }
+// -> { intent, otpCode, executed, review }
 export async function createTransfer(userId, input) {
   const client = await verifiedClient(userId);
   const { from, to } = await checkForm(client, input);
@@ -93,10 +90,8 @@ export async function createTransfer(userId, input) {
   return { intent, executed: true };
 }
 
-/**
- * Проверяет форму перевода и находит оба счёта. Все ошибки собираются разом,
- * чтобы клиент исправил форму за один заход, а не по одному полю.
- */
+// Проверяет форму перевода и находит оба счёта. Все ошибки собираются разом,
+// чтобы клиент исправил форму за один заход, а не по одному полю.
 async function checkForm(client, input) {
   const errors = {};
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) errors.amount = 'Введите сумму больше нуля';
@@ -135,10 +130,8 @@ async function checkForm(client, input) {
   return { from, to };
 }
 
-/**
- * Подозрительный перевод не проводим, а откладываем - деньги на счёте резервируются (холд),
- * а решение принимает специалист по мониторингу.
- */
+// Подозрительный перевод не проводим, а откладываем - деньги на счёте резервируются (холд),
+// а решение принимает специалист по мониторингу.
 function holdForReview(intentData, from, risk) {
   const { userId, amount, fee, amountByn } = intentData;
   return withTransaction(async (db) => {
@@ -173,17 +166,17 @@ function holdForReview(intentData, from, risk) {
   });
 }
 
-/** Суточный лимит переводов другим людям (клиентам банка и в другие банки), в BYN. */
+// Суточный лимит переводов другим людям (клиентам банка и в другие банки), в BYN.
 export async function checkDailyLimit(userId, amountByn, db = pool) {
   const limit = await settingsModel.getNumber('transfer.daily_limit', db);
   const sent = await transferModel.sentTodayByn(userId, db);
   if (sent + amountByn > limit) throw new BusinessError('Превышен суточный лимит переводов', 'daily_limit');
 }
 
-/** Сколько ещё живёт код подтверждения и сколько попыток осталось (для экрана подтверждения). */
+// Сколько ещё живёт код подтверждения и сколько попыток осталось (для экрана подтверждения).
 export const codeStatus = (userId, intentId) => otpService.codeStatus(userId, otpPurpose(intentId));
 
-/** Перевод вместе со счетами списания и зачисления (для экрана подтверждения). */
+// Перевод вместе со счетами списания и зачисления (для экрана подтверждения).
 export async function getIntent(userId, intentId) {
   const intent = await findOwnIntent(userId, intentId);
   const [from, to] = await Promise.all([
@@ -199,7 +192,7 @@ async function findOwnIntent(userId, intentId) {
   return intent;
 }
 
-/** Клиент ввёл код подтверждения. */
+// Клиент ввёл код подтверждения.
 export async function confirmTransfer(userId, intentId, code) {
   const intent = await findOwnIntent(userId, intentId);
   if (intent.status !== 'new') throw new BusinessError('Перевод уже обработан');
@@ -212,23 +205,20 @@ export async function confirmTransfer(userId, intentId, code) {
   return executeIntent(userId, intent.id);
 }
 
-/** Клиент передумал. Отменить можно только перевод, который ещё ждёт кода. */
+// Клиент передумал. Отменить можно только перевод, который ещё ждёт кода.
 export async function cancelTransfer(userId, intentId) {
   const intent = await transferModel.findIntent(intentId, userId);
   if (intent) await transferModel.transition(intent.id, 'new', 'cancelled');
 }
 
-/** Проводит перевод в своей транзакции. Повторный вызов для того же перевода ничего не делает. */
+// Проводит перевод в своей транзакции. Повторный вызов для того же перевода ничего не делает.
 export function executeIntent(userId, intentId) {
   return withTransaction((db) => executeIntentIn(db, userId, intentId));
 }
 
-/**
- * Проводит перевод в транзакции вызывающего кода (так же его проводит специалист по мониторингу).
- * Лимит здесь проверяется ещё раз, уже под блокировкой пользователя - иначе два перевода,
- * созданных до подтверждения, вместе могли бы его превысить.
- * @param {{query: Function}} db
- */
+// Проводит перевод в транзакции вызывающего кода (так же его проводит специалист по мониторингу).
+// Лимит здесь проверяется ещё раз, уже под блокировкой пользователя - иначе два перевода,
+// созданных до подтверждения, вместе могли бы его превысить.
 export async function executeIntentIn(db, userId, intentId) {
   const intent = await transferModel.lockIntent(db, intentId, userId);
   if (!intent) throw new NotFoundError('Перевод не найден');
@@ -292,12 +282,10 @@ export async function executeIntentIn(db, userId, intentId) {
   return { documentId, duplicate: false, intent };
 }
 
-/**
- * Проводки перевода. В одной валюте это одна проводка «со счёта на счёт».
- * С конвертацией деньги идут через счета конвертации банка - сумма уходит на счёт конвертации
- * в валюте списания, а с такого же счёта в валюте зачисления приходит получателю.
- * Комиссия - отдельной проводкой на доходы банка.
- */
+// Проводки перевода. В одной валюте это одна проводка «со счёта на счёт».
+// С конвертацией деньги идут через счета конвертации банка - сумма уходит на счёт конвертации
+// в валюте списания, а с такого же счёта в валюте зачисления приходит получателю.
+// Комиссия - отдельной проводкой на доходы банка.
 async function buildEntries(db, intent, from, to) {
   const exchange = from.currency !== to.currency;
   const convFrom = exchange ? await ensureInternalAccount(db, 'conversion', from.currency) : null;

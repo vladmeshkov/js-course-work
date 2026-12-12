@@ -1,8 +1,8 @@
 import { pool } from '../../db/pool.js';
 
-/* Курсы Национального банка и спреды банка (наценка к курсу при покупке и продаже). */
+// Курсы Национального банка и спреды банка (наценка к курсу при покупке и продаже).
 
-/** Сохраняет курс на текущую банковскую дату (повторная загрузка за ту же дату обновляет значение). */
+// Сохраняет курс на текущую банковскую дату (повторная загрузка за ту же дату обновляет значение).
 export async function upsertRate(currency, { rate, scale }, db = pool) {
   await db.query(
     `INSERT INTO exchange_rates (currency, rate_date, rate, scale)
@@ -12,7 +12,7 @@ export async function upsertRate(currency, { rate, scale }, db = pool) {
   );
 }
 
-/** Последний курс каждой валюты вместе со спредом. */
+// Последний курс каждой валюты вместе со спредом.
 export async function latestWithSpreads(db = pool) {
   const { rows } = await db.query(
     `SELECT r.currency, r.rate, r.scale, s.buy_percent, s.sell_percent
@@ -23,7 +23,7 @@ export async function latestWithSpreads(db = pool) {
   return rows;
 }
 
-/** Спреды банка с последним курсом Национального банка по каждой валюте. */
+// Спреды банка с последним курсом Национального банка по каждой валюте.
 export async function spreadsWithLatestRate() {
   const { rows } = await pool.query(
     `SELECT s.currency, s.buy_percent, s.sell_percent, r.rate, r.scale, r.rate_date
@@ -33,7 +33,7 @@ export async function spreadsWithLatestRate() {
   return rows;
 }
 
-/** Возвращает false, если валюты нет в справочнике. */
+// Возвращает false, если валюты нет в справочнике.
 export async function updateSpread(db, { currency, buy, sell }) {
   const { rowCount } = await db.query('UPDATE rate_spreads SET buy_percent = ?, sell_percent = ? WHERE currency = ?', [
     buy,

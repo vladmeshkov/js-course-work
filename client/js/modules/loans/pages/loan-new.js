@@ -7,7 +7,7 @@ import { formatAmount, dmy, percent, EMPTY } from '../../../lib/format.js';
 // сколько строк графика видно до кнопки «Показать весь график»
 const PREVIEW_ROWS = 6;
 
-/** Заявка на кредит - ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере). */
+// Заявка на кредит - ползунки суммы и срока, талон с предварительным расчётом и график платежей (расчёт на сервере).
 export default async function page({ query, navigate }) {
   const [{ product, accounts, maxDti }, v] = await Promise.all([
     api.get('/loans/new', { product: query.product }),

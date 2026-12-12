@@ -5,12 +5,12 @@ import * as cashService from './cash.service.js';
 import * as kycService from '../clients/kyc.service.js';
 import * as interbankService from '../transfers/interbank.service.js';
 
-/** Очередь анкет на проверку. */
+// Очередь анкет на проверку.
 export async function kycQueue(req, res) {
   res.json({ clients: await kycService.queue() });
 }
 
-/** Анкета для проверки - паспорт и идентификационный номер расшифрованы, факт просмотра записан в журнал. */
+// Анкета для проверки - паспорт и идентификационный номер расшифрованы, факт просмотра записан в журнал.
 export async function kycShow(req, res) {
   const c = await kycService.getForReview(Number(req.params.id), req.user.id);
   res.json({
@@ -30,7 +30,7 @@ export async function kycShow(req, res) {
   });
 }
 
-/** Решение по анкете - decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий). */
+// Решение по анкете - decision = approve (клиент подтверждён, открыт счёт в BYN) или reject (нужен комментарий).
 export async function kycDecide(req, res) {
   const id = Number(req.params.id);
   const decision = oneOf(
@@ -47,7 +47,7 @@ export async function kycDecide(req, res) {
   res.json({ status: 'ok', decision: 'reject', message: 'Заявка отклонена' });
 }
 
-/** Кассовая операция - direction = in (взнос) или out (выдача), amount текстом («150,00»). */
+// Кассовая операция - direction = in (взнос) или out (выдача), amount текстом («150,00»).
 export async function cash(req, res) {
   const amount = parseAmount(req.body.amount);
   const { documentId, account } = await cashService.cashOperation(req.user.id, {
@@ -66,25 +66,25 @@ export async function cash(req, res) {
   });
 }
 
-/** Поиск счетов клиентов по логину или части номера (пустой запрос даёт пустой список). */
+// Поиск счетов клиентов по логину или части номера (пустой запрос даёт пустой список).
 export async function accounts(req, res) {
   const q = String(req.query.q ?? '').trim();
   res.json({ q, accounts: q ? await accountService.searchAccounts(q) : [] });
 }
 
-/** Блокировка (action = freeze, нужно основание reason) и разблокировка (action = unfreeze) счёта. */
+// Блокировка (action = freeze, нужно основание reason) и разблокировка (action = unfreeze) счёта.
 export async function freeze(req, res) {
   const frozen = oneOf(req.body.action, ['freeze', 'unfreeze'], 'action', 'Неизвестное действие') === 'freeze';
   await accountService.setFrozen(req.user.id, Number(req.params.id), frozen, req.body.reason);
   res.json({ status: 'ok', frozen, message: frozen ? 'Счёт заблокирован' : 'Счёт разблокирован' });
 }
 
-/** Справочник банков для формы регистрации входящего платежа. */
+// Справочник банков для формы регистрации входящего платежа.
 export async function incomingForm(req, res) {
   res.json({ banks: await interbankService.banks() });
 }
 
-/** Регистрация входящего платежа из другого банка. */
+// Регистрация входящего платежа из другого банка.
 export async function incoming(req, res) {
   const amount = parseAmount(req.body.amount);
   const { id } = await interbankService.registerIncoming(req.user.id, {

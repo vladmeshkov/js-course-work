@@ -22,7 +22,7 @@ const HEAD_ICONS = [
   ['/admin/rates', 'coins']
 ];
 
-/** Ставит значок к заголовку страницы. Заголовки со своим оформлением (класс или картинка) не трогаем. */
+// Ставит значок к заголовку страницы. Заголовки со своим оформлением (класс или картинка) не трогаем.
 export function decorateHeading(main, path) {
   const h1 = main.querySelector('h1');
   if (!h1 || h1.className || h1.querySelector('img')) return;

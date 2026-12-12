@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Уведомления внутри кабинета. */
+// Уведомления внутри кабинета.
 
 export async function insert(db, { userId, type, title, body, link }) {
   await db.query('INSERT INTO notifications (user_id, type, title, body, link) VALUES (?, ?, ?, ?, ?)', [
@@ -19,7 +19,7 @@ export async function unreadCount(userId, db = { query }) {
   return rows[0].n;
 }
 
-/** Страница уведомлений от новых к старым, before - id, после которого продолжить (ключевая пагинация по индексу). */
+// Страница уведомлений от новых к старым, before - id, после которого продолжить (ключевая пагинация по индексу).
 export async function listForUser(userId, limit, before = null) {
   const { rows } = await query(
     `SELECT id, type, title, body, link, created_at, read_at FROM notifications
@@ -29,7 +29,7 @@ export async function listForUser(userId, limit, before = null) {
   return rows;
 }
 
-/** Отмечает прочитанными уведомления с id в диапазоне (показанная страница). */
+// Отмечает прочитанными уведомления с id в диапазоне (показанная страница).
 export async function markRangeRead(userId, fromId, toId) {
   await query(
     'UPDATE notifications SET read_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND id BETWEEN ? AND ? AND read_at IS NULL',

@@ -4,10 +4,10 @@ import { query } from '../../db/pool.js';
 // Заявки на перевод (transfer_intents). Перевод живёт заявкой, пока клиент не подтвердит его кодом.
 // id заявки - UUID, он стоит в адресе страницы подтверждения, и подобрать чужой номер перебором нельзя.
 
-/** Сколько минут перевод ждёт подтверждения кодом. */
+// Сколько минут перевод ждёт подтверждения кодом.
 export const INTENT_TTL_MINUTES = 10;
 
-/** Заявка на перевод. id - UUID, его не подобрать перебором. */
+// Заявка на перевод. id - UUID, его не подобрать перебором.
 export async function insertIntent(db, t) {
   const id = randomUUID();
   await db.query(
@@ -23,7 +23,7 @@ export async function findIntent(id, userId, db = { query }) {
   return rows[0];
 }
 
-/** Блокирует заявку, чтобы не подтвердить её дважды. */
+// Блокирует заявку, чтобы не подтвердить её дважды.
 export async function lockIntent(db, id, userId) {
   const { rows } = await db.query('SELECT * FROM transfer_intents WHERE id = ? AND user_id = ? FOR UPDATE', [
     id,
@@ -32,7 +32,7 @@ export async function lockIntent(db, id, userId) {
   return rows[0];
 }
 
-/** Заявка проведена, запоминаем документ и банковскую дату. */
+// Заявка проведена, запоминаем документ и банковскую дату.
 export async function markConfirmed(db, id, documentId) {
   await db.query(
     `UPDATE transfer_intents SET status = 'confirmed', document_id = ?, bank_date = (SELECT bank_date FROM bank_state) WHERE id = ?`,
@@ -40,10 +40,8 @@ export async function markConfirmed(db, id, documentId) {
   );
 }
 
-/**
- * Меняет статус, только если заявка ещё в ожидаемом статусе. Возвращает true, если статус изменён:
- * так параллельные «подтвердить» и «отменить» не перезаписывают друг друга.
- */
+// Меняет статус, только если заявка ещё в ожидаемом статусе. Возвращает true, если статус изменён:
+// так параллельные «подтвердить» и «отменить» не перезаписывают друг друга.
 export async function transition(id, from, to, db = { query }) {
   const { rowCount } = await db.query('UPDATE transfer_intents SET status = ? WHERE id = ? AND status = ?', [
     to,
@@ -53,18 +51,14 @@ export async function transition(id, from, to, db = { query }) {
   return rowCount > 0;
 }
 
-/**
- * Блокирует строку пользователя до конца транзакции. Проверка суточного лимита и проводка
- * одного клиента идут по очереди, иначе параллельные переводы проходят проверку одновременно.
- */
+// Блокирует строку пользователя до конца транзакции. Проверка суточного лимита и проводка
+// одного клиента идут по очереди, иначе параллельные переводы проходят проверку одновременно.
 export async function lockUser(db, userId) {
   await db.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
 }
 
-/**
- * Переводы клиента другим лицам за банковскую дату, в BYN - проведённые переводы клиентам банка,
- * задержанные на проверку, а также переводы в другие банки, которые ждут клиринга или уже отправлены сегодня.
- */
+// Переводы клиента другим лицам за банковскую дату, в BYN - проведённые переводы клиентам банка,
+// задержанные на проверку, а также переводы в другие банки, которые ждут клиринга или уже отправлены сегодня.
 export async function sentTodayByn(userId, db = { query }) {
   const { rows } = await db.query(
     `SELECT
@@ -79,7 +73,7 @@ export async function sentTodayByn(userId, db = { query }) {
   return Number(rows[0].total);
 }
 
-/** Подтверждён ли уже хотя бы один перевод этому получателю (правило антифрода «новый получатель»). */
+// Подтверждён ли уже хотя бы один перевод этому получателю (правило антифрода «новый получатель»).
 export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
   const { rowCount } = await db.query(
     "SELECT 1 FROM transfer_intents WHERE user_id = ? AND to_account_id = ? AND status = 'confirmed' LIMIT 1",
@@ -88,7 +82,7 @@ export async function hasConfirmedTo(userId, toAccountId, db = { query }) {
   return rowCount > 0;
 }
 
-/** Число переводов клиентам банка за последние minutes минут (правило антифрода «частые переводы»). */
+// Число переводов клиентам банка за последние minutes минут (правило антифрода «частые переводы»).
 export async function countRecent(userId, minutes, db = { query }) {
   const {
     rows: [r]
@@ -100,5 +94,5 @@ export async function countRecent(userId, minutes, db = { query }) {
   return Number(r.n);
 }
 
-/** Переход заявки, задержанной на проверку, по решению специалиста. Возвращает false, если её уже обработали. */
+// Переход заявки, задержанной на проверку, по решению специалиста. Возвращает false, если её уже обработали.
 export const transitionFromReview = (db, id, to) => transition(id, 'review', to, db);

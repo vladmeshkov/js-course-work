@@ -18,7 +18,7 @@ const len = (n) => {
   for (let v = n; v > 0; v >>= 8) bytes.unshift(v & 0xff);
   return Buffer.from([0x80 | bytes.length, ...bytes]);
 };
-/** Кодирование DER - тег, длина, содержимое. */
+// Кодирование DER - тег, длина, содержимое.
 const tlv = (tag, ...parts) => {
   const body = Buffer.concat(parts);
   return Buffer.concat([Buffer.from([tag]), len(body.length), body]);
@@ -38,7 +38,7 @@ const octets = (buf) => tlv(0x04, buf);
 const bits = (buf, unused = 0) => tlv(0x03, Buffer.from([unused]), buf);
 const utf8 = (s) => tlv(0x0c, Buffer.from(s, 'utf8'));
 const NULL = Buffer.from([0x05, 0x00]);
-/** Идентификатор объекта (OID) в DER. */
+// Идентификатор объекта (OID) в DER.
 function oid(text) {
   const [a, b, ...rest] = text.split('.').map(Number);
   const out = [40 * a + b];
@@ -54,7 +54,7 @@ function time(d) {
   const iso = d.toISOString().replace(/[-:T]/g, '').slice(0, 14);
   return d.getUTCFullYear() < 2050 ? tlv(0x17, Buffer.from(iso.slice(2) + 'Z')) : tlv(0x18, Buffer.from(iso + 'Z'));
 }
-/** Имя владельца сертификата - страна, организация, имя. */
+// Имя владельца сертификата - страна, организация, имя.
 const name = (cn) =>
   seq(
     set(seq(oid('2.5.4.6'), tlv(0x13, Buffer.from('BY')))),
@@ -64,14 +64,14 @@ const name = (cn) =>
 const ext = (id, critical, value) => seq(oid(id), ...(critical ? [bool(true)] : []), octets(value));
 const SHA256_RSA = seq(oid('1.2.840.113549.1.1.11'), NULL);
 
-/** Идентификатор ключа - SHA-1 от открытого ключа (RFC 5280 допускает любой способ, лишь бы одинаковый). */
+// Идентификатор ключа - SHA-1 от открытого ключа (RFC 5280 допускает любой способ, лишь бы одинаковый).
 const keyId = (publicKey) =>
   crypto
     .createHash('sha1')
     .update(publicKey.export({ type: 'spki', format: 'der' }))
     .digest();
 
-/** Сертификат X.509 v3 в DER - тело (TBSCertificate по RFC 5280), алгоритм и подпись ключом издателя. */
+// Сертификат X.509 v3 в DER - тело (TBSCertificate по RFC 5280), алгоритм и подпись ключом издателя.
 function certificate({ subject, issuer, publicKey, signKey, issuerKeyId, days, ca, altNames = [] }) {
   // начало действия на минуту раньше - часы клиента могут немного отставать
   const now = new Date(Date.now() - 60 * 1000);
@@ -112,7 +112,7 @@ function certificate({ subject, issuer, publicKey, signKey, issuerKeyId, days, c
   return seq(tbs, SHA256_RSA, bits(signature));
 }
 
-/** Адрес IPv6 в 16 байт, сокращение :: раскрывается нулями. */
+// Адрес IPv6 в 16 байт, сокращение :: раскрывается нулями.
 function ipv6(text) {
   const [head, tail = ''] = text.split('::');
   const part = (s) => (s ? s.split(':').map((h) => parseInt(h, 16)) : []);
@@ -122,7 +122,7 @@ function ipv6(text) {
   return Buffer.from(words.flatMap((w) => [w >> 8, w & 0xff]));
 }
 
-/** Ключ или сертификат в текстовом виде PEM. */
+// Ключ или сертификат в текстовом виде PEM.
 const pem = (label, der) =>
   `-----BEGIN ${label}-----\n${der
     .toString('base64')

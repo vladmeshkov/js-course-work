@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { bindPrint } from '../../../lib/ui.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 
-/** Квитанция об оплате - печать и PDF. */
+// Квитанция об оплате - печать и PDF.
 export default async function page({ params }) {
   const [{ receipt: r }, v] = await Promise.all([
     api.get(`/payments/${params.id}/receipt`),

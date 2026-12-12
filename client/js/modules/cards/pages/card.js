@@ -8,7 +8,7 @@ import { takeSecret } from '../card-secret.js';
 
 const STATUS_TEXT = { active: 'Активна', closed: 'Закрыта', blocked: 'Заблокирована' };
 
-/** Карточка карты - статус, лимиты, учебная покупка и операции. Номер и CVV показываются один раз после выпуска. */
+// Карточка карты - статус, лимиты, учебная покупка и операции. Номер и CVV показываются один раз после выпуска.
 export default async function page({ params, navigate }) {
   const [{ card, operations, systems, cards }, v, face] = await Promise.all([
     api.get(`/cards/${params.id}`),

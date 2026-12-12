@@ -41,7 +41,7 @@ const APPLY_NOTICE = {
   rejected: ['Отказ по заявке на кредит', null]
 };
 
-/** Полных лет на дату (даты строками «ГГГГ-ММ-ДД»). */
+// Полных лет на дату (даты строками «ГГГГ-ММ-ДД»).
 function ageOn(birthDate, date) {
   const birth = String(birthDate).slice(0, 10);
   const age = Number(date.slice(0, 4)) - Number(birth.slice(0, 4));
@@ -49,7 +49,7 @@ function ageOn(birthDate, date) {
   return hadBirthday ? age : age - 1;
 }
 
-/** График платежей с первым платежом через месяц от даты. */
+// График платежей с первым платежом через месяц от даты.
 function scheduleFrom(date, { amount, rate, termMonths, type }) {
   return buildSchedule({
     principal: amount,
@@ -59,7 +59,7 @@ function scheduleFrom(date, { amount, rate, termMonths, type }) {
   });
 }
 
-/** График по параметрам из калькулятора, ещё без заявки. */
+// График по параметрам из калькулятора, ещё без заявки.
 export async function previewSchedule({ productId, amount, termMonths, type }) {
   const product = await loanModel.findProduct(productId);
   if (!product) throw new ValidationError({ productId: 'Выберите кредит' });
@@ -71,7 +71,7 @@ export async function previewSchedule({ productId, amount, termMonths, type }) {
   return { product, rows, startDate: date, total, overpay: total - principal };
 }
 
-/** Подходят ли сумма, срок и вид платежей под условия продукта. Ошибки по полям формы. */
+// Подходят ли сумма, срок и вид платежей под условия продукта. Ошибки по полям формы.
 function termsErrors(product, amount, termMonths, type) {
   const errors = {};
   if (!Number.isSafeInteger(amount) || amount < product.min_amount || amount > product.max_amount) {
@@ -84,13 +84,13 @@ function termsErrors(product, amount, termMonths, type) {
   return errors;
 }
 
-/** Сумма, срок и тип графика должны подходить продукту. */
+// Сумма, срок и тип графика должны подходить продукту.
 function checkTerms(product, amount, termMonths, type) {
   const errors = termsErrors(product, amount, termMonths, type);
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
-/** Пороги скоринга из настроек банка. */
+// Пороги скоринга из настроек банка.
 async function limits() {
   return {
     maxDti: await settingsModel.getNumber('loan.max_dti_percent'),
@@ -100,12 +100,9 @@ async function limits() {
   };
 }
 
-/**
- * Клиент подаёт заявку. Скоринг идёт сразу, и заявка тут же получает статус:
- * «одобрена», «ручное рассмотрение» или «отказ».
- * @param {number} userId
- * @param {{productId:number, amount:number, termMonths:number, scheduleType:string, targetAccountId:number, income:number, obligations:number, experienceMonths:number, dependents:number}} input
- */
+// Клиент подаёт заявку. Скоринг идёт сразу, и заявка тут же получает статус:
+// «одобрена», «ручное рассмотрение» или «отказ».
+// input - { productId, amount, termMonths, scheduleType, targetAccountId, income, obligations, experienceMonths, dependents }
 export async function apply(userId, input) {
   const client = await verifiedClient(userId);
   const product = await loanModel.findProduct(input.productId);
@@ -182,7 +179,7 @@ export async function apply(userId, input) {
   });
 }
 
-/** Проверяет анкету заявки целиком. Возвращает счёт, на который придут деньги. */
+// Проверяет анкету заявки целиком. Возвращает счёт, на который придут деньги.
 async function checkApplicationForm(client, product, input) {
   const errors = termsErrors(product, input.amount, input.termMonths, input.scheduleType);
   if (!Number.isSafeInteger(input.income) || input.income <= 0) errors.income = 'Укажите ежемесячный доход';
@@ -205,10 +202,8 @@ async function checkApplicationForm(client, product, input) {
   return target;
 }
 
-/**
- * Скоринг заявки. Если обученная регрессионная модель включена в настройках, решает она,
- * иначе работает балльная карта. Возвращает результат и причину отказа (для отказа).
- */
+// Скоринг заявки. Если обученная регрессионная модель включена в настройках, решает она,
+// иначе работает балльная карта. Возвращает результат и причину отказа (для отказа).
 async function score(input) {
   const card = scoreApplication(input);
   const useModel = (await settingsModel.getNumber('loan.scoring_regression')) === 1;
@@ -217,7 +212,7 @@ async function score(input) {
   return { result, comment: rejectReason(result, input.limits.maxDti, Boolean(model)) };
 }
 
-/** Понятная клиенту причина отказа или null, если отказа нет. */
+// Понятная клиенту причина отказа или null, если отказа нет.
 function rejectReason(result, maxDti, byModel) {
   if (result.decision !== 'reject') return null;
   if (result.dti > maxDti)
@@ -226,7 +221,7 @@ function rejectReason(result, maxDti, byModel) {
   return 'Низкий скоринговый балл';
 }
 
-/** Кредитный специалист решил судьбу заявки, которая ушла на ручное рассмотрение. */
+// Кредитный специалист решил судьбу заявки, которая ушла на ручное рассмотрение.
 export function decide(officerId, applicationId, { approve, comment }) {
   return withTransaction(async (db) => {
     const application = await loanModel.lockApplication(db, applicationId);
@@ -265,17 +260,15 @@ export function decide(officerId, applicationId, { approve, comment }) {
 
 export const listProducts = () => loanModel.listProducts();
 
-/** Кредит для формы заявки - выбранный (id) или первый из каталога. */
+// Кредит для формы заявки - выбранный (id) или первый из каталога.
 export async function productForForm(id) {
   const product = id ? await loanModel.findProduct(id) : (await listProducts())[0];
   if (!product) throw new NotFoundError('Кредит не найден');
   return product;
 }
 
-/**
- * Пороги из настроек банка, по которым интерфейс показывает риск и долговую нагрузку.
- * Те же, по которым решает скоринг - экраны не держат своих копий чисел.
- */
+// Пороги из настроек банка, по которым интерфейс показывает риск и долговую нагрузку.
+// Те же, по которым решает скоринг - экраны не держат своих копий чисел.
 export async function riskLimits() {
   return {
     pdApprove: await settingsModel.getNumber('loan.pd_approve'),
@@ -286,7 +279,7 @@ export async function riskLimits() {
   };
 }
 
-/** Очередь специалиста - заявки на ручном рассмотрении и последние принятые решения. */
+// Очередь специалиста - заявки на ручном рассмотрении и последние принятые решения.
 export async function queue() {
   return {
     applications: await loanModel.listByStatus('manual_review'),
@@ -295,10 +288,8 @@ export async function queue() {
   };
 }
 
-/**
- * Заявка для рассмотрения - анкета, скоринг, кредитная история клиента в банке и пороги, по которым
- * интерфейс рисует шкалу риска и долговой нагрузки.
- */
+// Заявка для рассмотрения - анкета, скоринг, кредитная история клиента в банке и пороги, по которым
+// интерфейс рисует шкалу риска и долговой нагрузки.
 export async function reviewApplication(id) {
   const application = await loanModel.findApplication(id);
   if (!application) throw new NotFoundError('Заявка не найдена');
@@ -309,7 +300,7 @@ export async function reviewApplication(id) {
   };
 }
 
-/** Заявка клиента. Чужая заявка выглядит как несуществующая. */
+// Заявка клиента. Чужая заявка выглядит как несуществующая.
 export async function applicationForClient(userId, id) {
   const client = await clientOf(userId);
   const application = await loanModel.findApplication(id);
@@ -317,14 +308,14 @@ export async function applicationForClient(userId, id) {
   return application;
 }
 
-/** Присылает код, которым клиент подпишет договор. */
+// Присылает код, которым клиент подпишет договор.
 export async function requestSignCode(userId, applicationId) {
   const application = await applicationForClient(userId, applicationId);
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
   return otpService.issue(userId, `loan:${applicationId}`);
 }
 
-/** Клиент подписал договор кодом - открываем ссудный счёт, строим график и выдаём деньги. */
+// Клиент подписал договор кодом - открываем ссудный счёт, строим график и выдаём деньги.
 export async function sign(userId, applicationId, code) {
   const application = await applicationForClient(userId, applicationId);
   if (application.status !== 'approved') throw new BusinessError('Подписать можно только одобренную заявку');
@@ -395,7 +386,7 @@ export async function listForClient(userId) {
   };
 }
 
-/** Кредит для страницы клиента - график, дни просрочки, ближайший платёж и сумма полного погашения. */
+// Кредит для страницы клиента - график, дни просрочки, ближайший платёж и сумма полного погашения.
 export async function getLoan(userId, id) {
   const client = await clientOf(userId);
   const loan = await loanModel.findLoanForClient(id, client.id);

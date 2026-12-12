@@ -3,7 +3,7 @@ import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js'
 import * as accountService from '../accounts/account.service.js';
 import * as transferService from './transfer.service.js';
 
-/** Данные формы перевода - счета клиента, выбранный вид перевода и счёт списания из ссылки. */
+// Данные формы перевода - счета клиента, выбранный вид перевода и счёт списания из ссылки.
 export async function showForm(req, res) {
   // вклад и ссудный счёт в переводах не участвуют, их в списке нет
   const accounts = await accountService.formAccounts(req.user.id);
@@ -11,10 +11,8 @@ export async function showForm(req, res) {
   res.json({ kind, accounts, fromAccountId: req.query.from ? Number(req.query.from) : null });
 }
 
-/**
- * Создание перевода. Ответ говорит клиенту, куда идти дальше:
- * review (на проверке) и executed (выполнен) ведут на страницу счёта, иначе на экран подтверждения кодом.
- */
+// Создание перевода. Ответ говорит клиенту, куда идти дальше:
+// review (на проверке) и executed (выполнен) ведут на страницу счёта, иначе на экран подтверждения кодом.
 export async function submit(req, res) {
   const kind = req.body.kind === 'own' ? 'own' : 'client';
   const amount = parseAmount(req.body.amount);
@@ -44,7 +42,7 @@ export async function submit(req, res) {
 
 const loadIntent = (req) => transferService.getIntent(req.user.id, req.params.id);
 
-/** Данные экрана подтверждения. Если перевод уже обработан, клиент уходит на страницу счёта (status != new). */
+// Данные экрана подтверждения. Если перевод уже обработан, клиент уходит на страницу счёта (status != new).
 export async function showConfirm(req, res) {
   const { intent, from, to } = await loadIntent(req);
   res.json({
@@ -63,7 +61,7 @@ export async function showConfirm(req, res) {
   });
 }
 
-/** Подтверждение кодом. После него деньги проводятся. */
+// Подтверждение кодом. После него деньги проводятся.
 export async function confirm(req, res) {
   const { intent } = await loadIntent(req);
   await transferService.confirmTransfer(req.user.id, intent.id, req.body.code);
@@ -71,7 +69,7 @@ export async function confirm(req, res) {
   res.json({ status: 'ok', fromAccountId: intent.from_account_id, message: 'Перевод выполнен' });
 }
 
-/** Отмена неподтверждённого перевода. */
+// Отмена неподтверждённого перевода.
 export async function cancel(req, res) {
   await transferService.cancelTransfer(req.user.id, req.params.id);
   clearDemoCode(req, req.params.id);

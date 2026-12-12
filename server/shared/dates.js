@@ -1,9 +1,9 @@
-/** Работа с датами вида «ГГГГ-ММ-ДД» без часовых поясов. */
+// Работа с датами вида «ГГГГ-ММ-ДД» без часовых поясов.
 import { ValidationError } from './errors.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Даты хранятся строками 'ГГГГ-ММ-ДД', считаем в UTC, чтобы не мешал часовой пояс. */
+// Даты хранятся строками 'ГГГГ-ММ-ДД', считаем в UTC, чтобы не мешал часовой пояс.
 function parse(date) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d));
@@ -21,19 +21,19 @@ export function daysInYear(year) {
   return isLeapYear(year) ? 366 : 365;
 }
 
-/** Число дней между датами (to минус from). */
+// Число дней между датами (to минус from).
 export function daysBetween(from, to) {
   return Math.round((parse(to) - parse(from)) / DAY_MS);
 }
 
-/** Дата плюс days дней. */
+// Дата плюс days дней.
 export function addDays(date, days) {
   const d = parse(date);
   d.setUTCDate(d.getUTCDate() + days);
   return format(d);
 }
 
-/** Прибавляет месяцы; если в нужном месяце нет такого числа, берётся последний день месяца. */
+// Прибавляет месяцы; если в нужном месяце нет такого числа, берётся последний день месяца.
 export function addMonths(date, months) {
   const d = parse(date);
   const day = d.getUTCDate();
@@ -44,7 +44,7 @@ export function addMonths(date, months) {
   return format(d);
 }
 
-/** Разбивает период [from, to) по календарным годам - [{year, days}]. */
+// Разбивает период [from, to) по календарным годам - [{year, days}].
 export function splitByYear(from, to) {
   const parts = [];
   let cursor = from;
@@ -58,28 +58,24 @@ export function splitByYear(from, to) {
   return parts;
 }
 
-/**
- * Дата для текста уведомлений и списков - ДД.ММ.ГГГГ.
- * @param {string|Date} value дата ГГГГ-ММ-ДД или момент времени
- */
+// Дата для текста уведомлений и списков - ДД.ММ.ГГГГ.
+// value - дата ГГГГ-ММ-ДД или момент времени
 export function formatDate(value) {
   const iso = value instanceof Date ? value.toISOString() : String(value);
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}.${m}.${y}`;
 }
 
-/** Настоящая ли дата вида ГГГГ-ММ-ДД (2026-13-45 не проходит). */
+// Настоящая ли дата вида ГГГГ-ММ-ДД (2026-13-45 не проходит).
 export function isDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && format(parse(value)) === value;
 }
 
-/**
- * Период отчёта или выписки из запроса - пустые границы берутся по умолчанию, даты проверяются на существование,
- * начало не позже конца, длина не больше maxDays.
- * @param {{from?: unknown, to?: unknown}} period
- * @param {{ to: string, from: (to: string) => string, maxDays: number }} defaults
- * @returns {{from: string, to: string}}
- */
+// Период отчёта или выписки из запроса - пустые границы берутся по умолчанию, даты проверяются на существование,
+// начало не позже конца, длина не больше maxDays.
+// period - { from, to }
+// defaults - { to, from }
+// -> { from, to }
 export function parsePeriod(period, { to: defaultTo, from: defaultFrom, maxDays }) {
   const to = period.to || defaultTo;
   const from = period.from || defaultFrom(to);

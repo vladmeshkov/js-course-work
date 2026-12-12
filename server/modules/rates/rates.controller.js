@@ -2,12 +2,12 @@ import { parseAmount } from '../../shared/money.js';
 import { isCurrency } from '../../shared/currencies.js';
 import * as ratesService from './rates.service.js';
 
-/** Курсы банка. */
+// Курсы банка.
 export async function index(req, res) {
   res.json({ rates: await ratesService.bankRates() });
 }
 
-/** Расчёт для конвертера на странице курсов. */
+// Расчёт для конвертера на странице курсов.
 export async function convert(req, res) {
   const { from, to } = req.query;
   const amount = parseAmount(req.query.amount);

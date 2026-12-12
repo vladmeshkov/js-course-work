@@ -6,7 +6,7 @@ import { encrypt, lookupHash } from '../server/shared/crypto.js';
 
 let counter = 0;
 
-/** Создаёт проверенного клиента с текущим счётом (по умолчанию в BYN) и заданным остатком (взнос через кассу). */
+// Создаёт проверенного клиента с текущим счётом (по умолчанию в BYN) и заданным остатком (взнос через кассу).
 export async function createClientWithAccount(startBalance = 0, currency = 'BYN', passwordHash = 'x') {
   const n = ++counter + Math.floor(Math.random() * 1e6);
   return withTransaction(async (db) => {
@@ -35,7 +35,7 @@ export async function createClientWithAccount(startBalance = 0, currency = 'BYN'
   });
 }
 
-/** Текущий остаток счёта из базы. */
+// Текущий остаток счёта из базы.
 export async function accountBalance(id) {
   const { rows } = await pool.query('SELECT balance FROM accounts WHERE id = ?', [id]);
   return rows[0].balance;
@@ -45,7 +45,7 @@ export async function closePool() {
   await pool.end();
 }
 
-/** Открывает клиенту ещё один счёт и кладёт на него деньги через кассу. */
+// Открывает клиенту ещё один счёт и кладёт на него деньги через кассу.
 export async function addAccount(clientId, currency, startBalance = 0, kind = 'current') {
   return withTransaction(async (db) => {
     const account = await openClientAccount(db, { clientId, kind, currency });

@@ -3,10 +3,8 @@ import { api } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { keepCodes } from '../recovery-codes.js';
 
-/**
- * Настройка двухфакторной защиты - QR-код и подтверждение кодом.
- * Сюда же попадает сотрудник, которому защита обязательна.
- */
+// Настройка двухфакторной защиты - QR-код и подтверждение кодом.
+// Сюда же попадает сотрудник, которому защита обязательна.
 export default async function page({ navigate, refreshSession, session }) {
   if (session.user.totpEnabled) return { redirect: '/security' };
   const [setup, v] = await Promise.all([api.get('/security/2fa/setup'), view(import.meta.url, 'security-setup.html')]);

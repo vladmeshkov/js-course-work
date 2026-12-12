@@ -10,7 +10,7 @@ const NOTES = {
   savings: 'Накопительный счёт нужен для откладывания денег: платежи и карты к нему не привязываются.'
 };
 
-/** Открытие счёта - валюта, вид счёта и талон с реквизитами. */
+// Открытие счёта - валюта, вид счёта и талон с реквизитами.
 export default async function page({ navigate }) {
   const v = await view(import.meta.url, 'account-new.html');
   return {

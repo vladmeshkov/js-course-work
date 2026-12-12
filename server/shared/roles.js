@@ -3,5 +3,5 @@
 
 export const CLIENT_ROLE = 'client';
 
-/** Клиент ли пользователь (строка пользователя с полем role_code). Гость (null) - не клиент. */
+// Клиент ли пользователь (строка пользователя с полем role_code). Гость (null) - не клиент.
 export const isClient = (user) => user?.role_code === CLIENT_ROLE;

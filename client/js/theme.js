@@ -9,7 +9,7 @@
   try {
     saved = localStorage.getItem('theme');
   } catch {
-    /* хранилище недоступно - останется тема системы */
+    // хранилище недоступно - останется тема системы
   }
   const dark = saved
     ? saved === 'dark'
@@ -33,7 +33,7 @@
     try {
       localStorage.setItem('theme', next ? 'dark' : 'light');
     } catch {
-      /* без сохранения */
+      // без сохранения
     }
     sync();
   }

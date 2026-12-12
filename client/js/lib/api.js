@@ -6,19 +6,19 @@ let csrfToken = '';
 // Был ли успешный запрос, который меняет данные. Тогда у колокольчика в шапке нужно обновить счётчик.
 let changed = false;
 
-/** Менялись ли данные с прошлой проверки. Флаг при этом сбрасывается. */
+// Менялись ли данные с прошлой проверки. Флаг при этом сбрасывается.
 export function takeChanged() {
   const value = changed;
   changed = false;
   return value;
 }
 
-/** Токен CSRF приходит с сессией и уходит в заголовке каждого изменяющего запроса. */
+// Токен CSRF приходит с сессией и уходит в заголовке каждого изменяющего запроса.
 export function setCsrfToken(token) {
   csrfToken = token;
 }
 
-/** Ошибка API - status, code и fields (сообщения по полям формы). */
+// Ошибка API - status, code и fields (сообщения по полям формы).
 export class ApiError extends Error {
   constructor(status, body) {
     super(body?.error?.message ?? 'Не удалось выполнить запрос');
@@ -29,7 +29,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Общий запрос к API. Ошибку сервера превращает в ApiError. */
+// Общий запрос к API. Ошибку сервера превращает в ApiError.
 async function request(method, url, body) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -52,14 +52,14 @@ async function request(method, url, body) {
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    /* ответ не JSON */
+    // ответ не JSON
   }
   if (!response.ok) throw new ApiError(response.status, data);
   if (method !== 'GET') changed = true;
   return data;
 }
 
-/** Строка запроса из объекта параметров (пустые значения пропускаются). */
+// Строка запроса из объекта параметров (пустые значения пропускаются).
 export function query(params = {}) {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(params))
@@ -75,11 +75,9 @@ export const api = {
   delete: (url) => request('DELETE', `/api${url}`)
 };
 
-/**
- * Ключ повтора для денежной формы. Если после сбоя сети форму отправят ещё раз с тем же ключом,
- * сервер узнает операцию и не проведёт её дважды.
- * crypto.getRandomValues работает и по HTTP, а randomUUID - только по HTTPS.
- */
+// Ключ повтора для денежной формы. Если после сбоя сети форму отправят ещё раз с тем же ключом,
+// сервер узнает операцию и не проведёт её дважды.
+// crypto.getRandomValues работает и по HTTP, а randomUUID - только по HTTPS.
 export function requestKey() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');

@@ -72,7 +72,7 @@ export async function lock(db, id) {
   return rows[0];
 }
 
-/** Сохраняет, по какую дату начислены проценты. */
+// Сохраняет, по какую дату начислены проценты.
 export async function saveProgress(db, id, { paidUntil, periodsDone, interestTotal }) {
   await db.query('UPDATE deposits SET paid_until = ?, periods_done = ?, interest_total = ? WHERE id = ?', [
     paidUntil,
@@ -82,7 +82,7 @@ export async function saveProgress(db, id, { paidUntil, periodsDone, interestTot
   ]);
 }
 
-/** Закрывает вклад (по сроку или досрочно). */
+// Закрывает вклад (по сроку или досрочно).
 export async function close(db, id, status, closedDate, interestTotal) {
   await db.query('UPDATE deposits SET status = ?, closed_date = ?, interest_total = ? WHERE id = ?', [
     status,

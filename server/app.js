@@ -15,11 +15,9 @@ const publicDir = path.join(root, 'client');
 // браузер запоминает, что сайт работает только по HTTPS, на полгода
 const HSTS_MAX_AGE_S = 180 * 24 * 60 * 60;
 
-/**
- * Создаёт приложение Express. Сервер запускается отдельно в server.js.
- * Бизнес-логика доступна как JSON API по адресу /api, интерфейс (HTML, CSS, JavaScript) отдаётся как статические файлы:
- * любой другой GET-запрос получает index.html, дальше страницу выбирает клиентский маршрутизатор.
- */
+// Создаёт приложение Express. Сервер запускается отдельно в server.js.
+// Бизнес-логика доступна как JSON API по адресу /api, интерфейс (HTML, CSS, JavaScript) отдаётся как статические файлы:
+// любой другой GET-запрос получает index.html, дальше страницу выбирает клиентский маршрутизатор.
 export function createApp() {
   const app = express();
   app.set('trust proxy', config.trustProxy);

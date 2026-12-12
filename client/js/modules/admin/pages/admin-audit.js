@@ -12,14 +12,14 @@ const PERIODS = [
   [7, 'Неделя']
 ];
 
-/** Объект записи - длинный идентификатор (UUID) сокращается до последних символов, полный виден в подсказке. */
+// Объект записи - длинный идентификатор (UUID) сокращается до последних символов, полный виден в подсказке.
 const objectLabel = (r) => {
   if (!r.entity) return '';
   const id = String(r.entity_id ?? '');
   return `${entityLabel(r.entity)} ${id.length > 12 ? '…' + id.slice(-6) : `№ ${id}`}`;
 };
 
-/** Строки журнала для шаблона table - строка раскрывается и показывает адрес и подробности. */
+// Строки журнала для шаблона table - строка раскрывается и показывает адрес и подробности.
 const tableData = (pager, { rows, ...paging }) => ({
   pager: pager(paging, { label: 'Страницы журнала' }),
   rows: rows.map((r) => ({
@@ -37,7 +37,7 @@ const tableData = (pager, { rows, ...paging }) => ({
   }))
 });
 
-/** Журнал аудита - фильтры, раскрываемые строки и страницы по 50 записей без перезагрузки. */
+// Журнал аудита - фильтры, раскрываемые строки и страницы по 50 записей без перезагрузки.
 export default async function page({ query: params }) {
   const [log, v, pager] = await Promise.all([
     api.get('/admin/audit', params),

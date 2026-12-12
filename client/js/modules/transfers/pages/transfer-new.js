@@ -5,7 +5,7 @@ import { formatAmount } from '../../../lib/format.js';
 import { accountOptions } from '../../../lib/account-ui.js';
 import { headData, loadXfer } from '../xfer-ui.js';
 
-/** Перевод клиенту банка по IBAN или между своими счетами (вид берётся из ?kind=). */
+// Перевод клиенту банка по IBAN или между своими счетами (вид берётся из ?kind=).
 export default async function page({ query, navigate, refreshSession }) {
   const [{ kind, accounts, fromAccountId }, v, xv] = await Promise.all([
     api.get('/transfers/new', { kind: query.kind, from: query.from }),

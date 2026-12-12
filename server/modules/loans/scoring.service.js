@@ -4,10 +4,8 @@ import * as scoringModel from './scoring.model.js';
 import { FEATURES, featuresOf, predict, train, evaluate, syntheticHistory } from './regression.js';
 import * as settingsModel from '../settings/settings.model.js';
 
-/*
- * Регрессионный скоринг заявок. Активная модель хранится в таблице scoring_models. Если модели нет
- * (база только что создана), заявки оценивает балльная карта из scoring-card.js.
- */
+// Регрессионный скоринг заявок. Активная модель хранится в таблице scoring_models. Если модели нет
+// (база только что создана), заявки оценивает балльная карта из scoring-card.js.
 
 // 80 % выборки идёт на обучение, остальное - на проверку
 const TRAIN_SHARE = 0.8;
@@ -17,10 +15,8 @@ const ACCURACY_PD_THRESHOLD = 0.15;
 
 export const activeModel = (db) => scoringModel.findActive(db);
 
-/**
- * Обучает новую модель на синтетической истории, проверяет её на отложенной выборке и делает активной.
- * @returns {Promise<{version:number, metrics:object}>}
- */
+// Обучает новую модель на синтетической истории, проверяет её на отложенной выборке и делает активной.
+// -> { version, metrics }
 export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   const { x, y } = syntheticHistory(samples, seed);
   const cut = Math.floor(samples * TRAIN_SHARE);
@@ -35,14 +31,14 @@ export async function trainAndActivate({ samples = 6000, seed = 2026 } = {}) {
   return { version, metrics, model };
 }
 
-/** Создаёт модель, если её ещё нет (начальная настройка). */
+// Создаёт модель, если её ещё нет (начальная настройка).
 export async function ensureModel() {
   return (await activeModel()) ? null : trainAndActivate();
 }
 
 const pct = (v) => decimalComma(Math.round(v * 10) / 10);
 
-/** «1 год», «3 года», «31 год», «25 лет»; дробное число лет - «2,5 года». */
+// «1 год», «3 года», «31 год», «25 лет»; дробное число лет - «2,5 года».
 export function yearsWord(n) {
   if (!Number.isInteger(n)) return 'года';
   const d = n % 10,
@@ -61,10 +57,8 @@ const FEATURE_TEXT = {
   loanToIncome: (v) => `${pct(v * 100)} % годового дохода`
 };
 
-/**
- * Пояснения по признакам для специалиста. Вклад признака в PD - разница между вероятностью с реальным значением
- * и со средним значением этого признака (в процентных пунктах).
- */
+// Пояснения по признакам для специалиста. Вклад признака в PD - разница между вероятностью с реальным значением
+// и со средним значением этого признака (в процентных пунктах).
 function featureNotes(coefficients, features, pd) {
   return FEATURES.map((f, j) => {
     const atMean = features.map((v, k) => (k === j ? coefficients.mean[j] : v));
@@ -73,14 +67,12 @@ function featureNotes(coefficients, features, pd) {
   });
 }
 
-/**
- * Оценка заявки моделью. Нагрузка выше предела - всегда отказ.
- * Дальше решает PD. До порога одобрения (и сумма в пределах автолимита) - одобрение,
- * до порога рассмотрения - к специалисту, выше - отказ.
- * @param {{coefficients:object, version:number}} model
- * @param {{age:number, income:number, dti:number, experienceMonths:number, dependents:number, amount:number}} application
- * @param {{maxDti:number, autoLimit:number}} limits
- */
+// Оценка заявки моделью. Нагрузка выше предела - всегда отказ.
+// Дальше решает PD. До порога одобрения (и сумма в пределах автолимита) - одобрение,
+// до порога рассмотрения - к специалисту, выше - отказ.
+// model - { coefficients, version }
+// application - { age, income, dti, experienceMonths, dependents, amount }
+// limits - { maxDti, autoLimit }
 export async function assess(model, application, limits) {
   const features = featuresOf(application);
   const { pd } = predict(model.coefficients, features);

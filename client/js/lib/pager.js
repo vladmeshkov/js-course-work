@@ -2,7 +2,7 @@
 // Кнопки несут data-page с номером страницы - страница ловит нажатие делегированием и загружает нужную часть.
 import { view } from './view.js';
 
-/** Номера страниц - первая, последняя и соседние с текущей, пропуски заменяет многоточие. */
+// Номера страниц - первая, последняя и соседние с текущей, пропуски заменяет многоточие.
 function pageItems(page, pages) {
   const shown = [...new Set([1, page - 1, page, page + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)
@@ -15,11 +15,8 @@ function pageItems(page, pages) {
   return items;
 }
 
-/**
- * Загружает разметку и возвращает функцию, которая собирает переключатель по сведениям о странице.
- * Если страница всего одна, функция вернёт пустую строку.
- * @returns {Promise<(p: {page:number, pages:number, pageSize:number, total:number}, opts?: {label?:string, noun?:string}) => Node|string>}
- */
+// Загружает разметку и возвращает функцию, которая собирает переключатель по сведениям о странице.
+// Если страница всего одна, функция вернёт пустую строку.
 export async function loadPager() {
   const v = await view(import.meta.url, 'pager.html');
   return ({ page, pages, pageSize, total }, { label = 'Страницы списка', noun = 'Записи' } = {}) => {
@@ -37,7 +34,7 @@ export async function loadPager() {
   };
 }
 
-/** Срез массива для страницы page (выписка уже загружена целиком). */
+// Срез массива для страницы page (выписка уже загружена целиком).
 export function slicePage(list, page, pageSize) {
   const pages = Math.max(1, Math.ceil(list.length / pageSize));
   const current = Math.min(Math.max(1, Math.trunc(Number(page)) || 1), pages);

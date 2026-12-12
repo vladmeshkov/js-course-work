@@ -4,7 +4,7 @@ import * as accounts from './accounts.controller.js';
 import * as documents from './document.controller.js';
 import { idParam } from '../../shared/validate.js';
 
-/** Счета и документы (выписки, справки, PDF). Только для клиента банка. Подключается под /api. */
+// Счета и документы (выписки, справки, PDF). Только для клиента банка. Подключается под /api.
 const router = Router();
 router.param('id', idParam);
 

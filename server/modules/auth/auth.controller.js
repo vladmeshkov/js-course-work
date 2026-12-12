@@ -4,10 +4,8 @@ import * as auditService from '../audit/audit.service.js';
 import * as twoFactorService from './two-factor.service.js';
 import { newCsrfToken } from '../../shared/middleware/csrf.js';
 
-/**
- * Завершает вход - новый идентификатор сессии защищает от фиксации сессии.
- * Клиент попадает на главную кабинета, сотрудник на рабочее место.
- */
+// Завершает вход - новый идентификатор сессии защищает от фиксации сессии.
+// Клиент попадает на главную кабинета, сотрудник на рабочее место.
 async function completeLogin(req, res, user) {
   await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
   req.session.userId = user.id;
@@ -19,7 +17,7 @@ async function completeLogin(req, res, user) {
   res.json({ status: 'ok', home });
 }
 
-/** Вход по логину и паролю. Если включена 2FA, сессия ждёт код. */
+// Вход по логину и паролю. Если включена 2FA, сессия ждёт код.
 export async function login(req, res) {
   const user = await authService.login(req.body.login, req.body.password, req.ip);
   if (user.totp_enabled) {
@@ -34,7 +32,7 @@ export async function login(req, res) {
 const PENDING_MINUTES = 5;
 const MAX_2FA_ATTEMPTS = 5;
 
-/** Незавершённый вход, ждущий кода 2FA; через PENDING_MINUTES он забывается. */
+// Незавершённый вход, ждущий кода 2FA; через PENDING_MINUTES он забывается.
 function pending(req) {
   const p = req.session.pending2fa;
   if (!p || Date.now() - p.at > PENDING_MINUTES * 60 * 1000) {
@@ -44,7 +42,7 @@ function pending(req) {
   return p;
 }
 
-/** Второй шаг входа - код из приложения или резервный код. */
+// Второй шаг входа - код из приложения или резервный код.
 export async function verify2fa(req, res) {
   const p = pending(req);
   if (!p) throw new AppError('Время подтверждения истекло. Войдите заново', 401, 'login_expired');
@@ -70,12 +68,12 @@ export async function verify2fa(req, res) {
   throw new AppError(`Неверный код. Осталось попыток: ${MAX_2FA_ATTEMPTS - p.attempts}`, 401, 'otp_wrong');
 }
 
-/** Есть ли незавершённый вход с вводом кода (клиент решает, показывать ли страницу ввода кода). */
+// Есть ли незавершённый вход с вводом кода (клиент решает, показывать ли страницу ввода кода).
 export function pending2fa(req, res) {
   res.json({ pending: Boolean(pending(req)) });
 }
 
-/** Выход. Сессия удаляется из базы, cookie стирается. */
+// Выход. Сессия удаляется из базы, cookie стирается.
 export async function logout(req, res) {
   const userId = req.session.userId;
   // выход без входа (истёкшая сессия, повторное нажатие) в журнал не пишется
@@ -85,7 +83,7 @@ export async function logout(req, res) {
   res.json({ status: 'ok' });
 }
 
-/** Регистрация клиента. Анкета уходит на проверку. */
+// Регистрация клиента. Анкета уходит на проверку.
 export async function register(req, res) {
   await authService.register(req.body, req.ip);
   res.status(201).json({

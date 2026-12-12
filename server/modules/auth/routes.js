@@ -6,7 +6,7 @@ import * as security from './security.controller.js';
 import * as session from './session.controller.js';
 import * as profile from './profile.controller.js';
 
-/** Сессия, вход, регистрация, личный кабинет и безопасность (2FA, почта). Подключается под /api. */
+// Сессия, вход, регистрация, личный кабинет и безопасность (2FA, почта). Подключается под /api.
 const router = Router();
 
 const MINUTE_MS = 60 * 1000;

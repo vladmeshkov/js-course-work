@@ -19,18 +19,16 @@ import { post } from './ledger.service.js';
 
 const FOREIGN = Object.keys(FOREIGN_CURRENCIES);
 
-/** Стартовые средства банка, копейки - уставный фонд, покупка валюты, наличные в кассе. */
+// Стартовые средства банка, копейки - уставный фонд, покупка валюты, наличные в кассе.
 export const START = {
   capital: 2_000_000_000,
   fx: { USD: 15_000_000, EUR: 10_000_000, RUB: 1_500_000_000, CNY: 50_000_000 },
   cash: { BYN: 50_000_000, USD: 3_000_000, EUR: 2_000_000, RUB: 300_000_000, CNY: 10_000_000 }
 };
 
-/**
- * Зачисляет стартовые средства банка, если их ещё нет. Безопасно вызывать повторно - каждый документ
- * имеет ключ идемпотентности. Без курсов валют (первый запуск офлайн) покупка валюты откладывается.
- * @returns {Promise<string[]>} что зачислено сейчас
- */
+// Зачисляет стартовые средства банка, если их ещё нет. Безопасно вызывать повторно - каждый документ
+// имеет ключ идемпотентности. Без курсов валют (первый запуск офлайн) покупка валюты откладывается.
+// -> что зачислено сейчас
 export async function ensureFunded() {
   const done = [];
   await withTransaction((db) => fundCapital(db, done));
@@ -46,7 +44,7 @@ export async function ensureFunded() {
   return done;
 }
 
-/** Уставный фонд на корсчёт BYN и наличные BYN в кассу. */
+// Уставный фонд на корсчёт BYN и наличные BYN в кассу.
 async function fundCapital(db, done) {
   const corrByn = await ensureInternalAccount(db, 'correspondent', 'BYN');
   const capital = await ensureInternalAccount(db, 'capital', 'BYN');
@@ -74,7 +72,7 @@ async function fundCapital(db, done) {
   if (!reinforce.duplicate) done.push('касса BYN');
 }
 
-/** Покупка стартового запаса валюты за BYN и подкрепление валютной кассы. */
+// Покупка стартового запаса валюты за BYN и подкрепление валютной кассы.
 async function buyCurrency(db, currency, byn, done) {
   const corrByn = await ensureInternalAccount(db, 'correspondent', 'BYN');
   const convByn = await ensureInternalAccount(db, 'conversion', 'BYN');
@@ -105,11 +103,9 @@ async function buyCurrency(db, currency, byn, done) {
   );
 }
 
-/**
- * Проверка лимита открытой валютной позиции перед конвертацией.
- * @param {{query: Function}} db транзакция операции
- * @param {Array<{currency:string, change:number}>} changes изменение остатка счёта конверсии по валютам
- */
+// Проверка лимита открытой валютной позиции перед конвертацией.
+// db - транзакция операции
+// changes - изменение остатка счёта конверсии по валютам
 export async function checkFxPosition(db, changes) {
   const limit = await settingsModel.getNumber('fx.position_limit', db);
   const toByn = await ratesService.officialConverter(db);
@@ -130,10 +126,8 @@ export async function checkFxPosition(db, changes) {
   }
 }
 
-/**
- * Деньги банка по валютам для экрана администратора - корсчёт, касса, валютная позиция и её лимит.
- * Суммы в копейках, положительное число = деньги есть.
- */
+// Деньги банка по валютам для экрана администратора - корсчёт, касса, валютная позиция и её лимит.
+// Суммы в копейках, положительное число = деньги есть.
 export async function overview(db = pool) {
   const limit = await settingsModel.getNumber('fx.position_limit', db);
   const toByn = await ratesService.officialConverter(db);
@@ -156,7 +150,7 @@ export async function overview(db = pool) {
   return rows;
 }
 
-/** Пересчёт в BYN или null, если курса этой валюты ещё нет. */
+// Пересчёт в BYN или null, если курса этой валюты ещё нет.
 function bynOrNull(toByn, currency, amount) {
   try {
     return toByn(currency, amount);

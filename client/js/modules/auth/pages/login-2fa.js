@@ -3,7 +3,7 @@ import { api } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { takeReturn } from '../../../lib/router.js';
 
-/** Второй шаг входа - код из приложения-аутентификатора или резервный код. */
+// Второй шаг входа - код из приложения-аутентификатора или резервный код.
 export default async function page({ navigate, refreshSession }) {
   const { pending } = await api.get('/login/2fa');
   if (!pending) return { redirect: '/login' };

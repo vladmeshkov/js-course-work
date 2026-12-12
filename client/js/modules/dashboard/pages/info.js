@@ -11,7 +11,7 @@ const PAGES = [
   ['/info/help', 'Помощь', 'Ответы на частые вопросы']
 ];
 
-/** Статические страницы /info/:slug и /forgot. Тексты приходят с сервера. */
+// Статические страницы /info/:slug и /forgot. Тексты приходят с сервера.
 export default async function page({ params }) {
   const [{ title, blocks }, v] = await Promise.all([
     api.get(`/info/${params.slug ?? 'forgot'}`),

@@ -4,7 +4,7 @@ import { formatAmount, formatIban } from '../../../lib/format.js';
 import { flash } from '../../../lib/ui.js';
 import { bindChoiceForm } from '../choice-form.js';
 
-/** Поиск счетов клиента и блокировка или разблокировка счёта с указанием причины. */
+// Поиск счетов клиента и блокировка или разблокировка счёта с указанием причины.
 export default async function page({ query, navigate }) {
   const q = String(query.q ?? '').trim();
   const [{ accounts }, v] = await Promise.all([

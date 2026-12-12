@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Случаи антифрода - задержанные и отмеченные переводы клиентам банка и в другие банки. */
+// Случаи антифрода - задержанные и отмеченные переводы клиентам банка и в другие банки.
 
 // случай связан либо с переводом клиенту банка (intent_id), либо с переводом в другой банк (interbank_id)
 const CASE_SELECT = `
@@ -11,15 +11,12 @@ const CASE_SELECT = `
   LEFT JOIN transfer_intents t ON t.id = f.intent_id LEFT JOIN accounts fa ON fa.id = t.from_account_id LEFT JOIN accounts ta ON ta.id = t.to_account_id
   LEFT JOIN interbank_transfers ib ON ib.id = f.interbank_id LEFT JOIN accounts iba ON iba.id = ib.account_id`;
 
-/** MySQL отдаёт boolean как 0/1 */
+// MySQL отдаёт boolean как 0/1
 const withFlag = (r) => r && { ...r, interbank: Boolean(r.interbank) };
 
-/**
- * Новый случай антифрода.
- * @param {{query: Function}} db
- * @param {{intentId?:string, interbankId?:number, userId:number, amountByn:number}} target
- * @param {{score:number, reasons:any[], decision:string, status:string, special:boolean}} risk
- */
+// Новый случай антифрода.
+// target - { intentId, interbankId, userId, amountByn }
+// risk - { score, reasons, decision, status, special }
 export async function insertCase(db, target, risk) {
   const { insertId } = await db.query(
     `INSERT INTO fraud_cases (intent_id, interbank_id, user_id, score, reasons, decision, status, special_control, amount_byn)
@@ -39,7 +36,7 @@ export async function insertCase(db, target, risk) {
   return (await db.query('SELECT * FROM fraud_cases WHERE id = ?', [insertId])).rows[0];
 }
 
-/** Открытые случаи, очередь специалиста. */
+// Открытые случаи, очередь специалиста.
 export async function listOpen(db = { query }) {
   const { rows } = await db.query(`${CASE_SELECT} WHERE f.status = 'open' ORDER BY f.id`);
   return rows.map(withFlag);
@@ -54,7 +51,7 @@ export async function lockCase(db, id) {
   return (await db.query('SELECT * FROM fraud_cases WHERE id = ? FOR UPDATE', [id])).rows[0];
 }
 
-/** Закрывает случай с решением и комментарием специалиста. */
+// Закрывает случай с решением и комментарием специалиста.
 export async function closeCase(db, id, { status, officerId, comment }) {
   await db.query(
     'UPDATE fraud_cases SET status = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(3), comment = ? WHERE id = ?',
@@ -62,7 +59,7 @@ export async function closeCase(db, id, { status, officerId, comment }) {
   );
 }
 
-/** Операции особого контроля, последние сначала. */
+// Операции особого контроля, последние сначала.
 export async function listSpecialControl(limit) {
   const { rows } = await query(
     `SELECT f.id, f.created_at, f.amount_byn, f.score, f.status, u.login

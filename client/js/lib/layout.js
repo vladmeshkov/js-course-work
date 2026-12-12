@@ -10,12 +10,12 @@ import { view } from './view.js';
 
 let headerView = null;
 
-/** Загружает разметку шапки (layout.html) один раз при запуске приложения. */
+// Загружает разметку шапки (layout.html) один раз при запуске приложения.
 export async function loadHeader() {
   headerView = await view(import.meta.url, 'layout.html');
 }
 
-/** Шапка по состоянию сессии и текущему пути (узел для вставки в #site-header). */
+// Шапка по состоянию сессии и текущему пути (узел для вставки в #site-header).
 export function headerNode(session, path) {
   const { user, nav, unread } = session;
   return headerView.render({
@@ -44,7 +44,7 @@ let category = 'Все';
 // Сколько пунктов показываем - длиннее список уже никто не читает, лучше уточнить запрос.
 const MAX_RESULTS = 40;
 
-/** Пункты индекса, подходящие под выбранную категорию и введённый текст. */
+// Пункты индекса, подходящие под выбранную категорию и введённый текст.
 function found(q) {
   return (index ?? []).filter(
     (it) =>
@@ -53,7 +53,7 @@ function found(q) {
   );
 }
 
-/** Найденное по группам. i - номер пункта для лесенки появления, после 12-го задержка уже не растёт. */
+// Найденное по группам. i - номер пункта для лесенки появления, после 12-го задержка уже не растёт.
 function groupsOf(list) {
   const groups = new Map();
   list.slice(0, MAX_RESULTS).forEach((it, n) => {
@@ -67,7 +67,7 @@ function groupsOf(list) {
   return [...groups].map(([name, items]) => ({ name, items }));
 }
 
-/** Рисует результаты поиска с фильтром по разделам. */
+// Рисует результаты поиска с фильтром по разделам.
 function renderSearch() {
   const input = document.getElementById('search-q');
   if (!input) return;
@@ -85,7 +85,7 @@ function renderSearch() {
   results.querySelectorAll('[data-i]').forEach((a) => a.style.setProperty('--i', a.dataset.i));
 }
 
-/** Открывает панель поиска. Индекс страниц грузится при первом открытии. */
+// Открывает панель поиска. Индекс страниц грузится при первом открытии.
 async function openSearch() {
   const panel = document.getElementById('search-panel');
   if (!panel) return;
@@ -107,7 +107,7 @@ async function openSearch() {
   renderSearch();
 }
 
-/** Закрывает панель поиска. */
+// Закрывает панель поиска.
 function closeSearch() {
   const panel = document.getElementById('search-panel');
   if (!panel || panel.hidden || panel.classList.contains('is-closing')) return;
@@ -130,13 +130,13 @@ function closeSearch() {
   toggle.focus();
 }
 
-/** Сбрасывает кэш индекса поиска (после входа и выхода меняются доступные пункты). */
+// Сбрасывает кэш индекса поиска (после входа и выхода меняются доступные пункты).
 export function resetSearch() {
   index = null;
   category = 'Все';
 }
 
-/** Один раз подключает обработчики шапки - поиск, выход и переключатель темы (саму тему меняет theme.js). */
+// Один раз подключает обработчики шапки - поиск, выход и переключатель темы (саму тему меняет theme.js).
 export function bindHeader(root, { onLogout }) {
   root.addEventListener('click', (event) => {
     const t = event.target;

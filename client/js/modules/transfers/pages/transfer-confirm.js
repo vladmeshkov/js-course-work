@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { formatAmount, formatIban } from '../../../lib/format.js';
 import { confirmPage } from '../xfer-ui.js';
 
-/** Подтверждение перевода клиенту банка или между своими счетами. */
+// Подтверждение перевода клиенту банка или между своими счетами.
 export default async function page({ params, navigate, refreshSession }) {
   const { intent, from, to, code, demoCode } = await api.get(`/transfers/${params.id}/confirm`);
   // перевод уже обработан - показывать код нечего, открываем счёт

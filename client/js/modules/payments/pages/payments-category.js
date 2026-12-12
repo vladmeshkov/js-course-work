@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { feeNote, servicesWord } from '../payments-ui.js';
 
-/** Поставщики одной категории каталога. */
+// Поставщики одной категории каталога.
 export default async function page({ params, query }) {
   const [{ category, providers }, v] = await Promise.all([
     api.get(`/payments/catalog/${params.id}`, { city: query.city }),

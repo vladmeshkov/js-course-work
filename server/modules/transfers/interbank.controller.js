@@ -4,10 +4,10 @@ import { clearDemoCode, deliverCode, demoCodeFor } from '../auth/otp.session.js'
 import * as accountService from '../accounts/account.service.js';
 import * as interbankService from './interbank.service.js';
 
-/** Числовой идентификатор из адреса; иначе 404. */
+// Числовой идентификатор из адреса; иначе 404.
 const idOf = (req) => parseId(req.params.id, 'Перевод не найден');
 
-/** Перевод для списка клиента - без оценки риска, она внутренняя. */
+// Перевод для списка клиента - без оценки риска, она внутренняя.
 const transferView = (t) => ({
   id: t.id,
   status: t.status,
@@ -19,7 +19,7 @@ const transferView = (t) => ({
   reject_reason: t.reject_reason ?? null
 });
 
-/** Данные формы - счета в BYN, банки клиринга и история переводов. */
+// Данные формы - счета в BYN, банки клиринга и история переводов.
 export async function showForm(req, res) {
   res.json({
     accounts: await accountService.formAccounts(req.user.id, { currency: 'BYN' }),
@@ -28,7 +28,7 @@ export async function showForm(req, res) {
   });
 }
 
-/** Новый перевод в другой банк. Дальше нужно подтвердить кодом. */
+// Новый перевод в другой банк. Дальше нужно подтвердить кодом.
 export async function create(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
@@ -47,7 +47,7 @@ export async function create(req, res) {
   res.status(201).json({ id: r.transfer.id, sentTo, demoCode });
 }
 
-/** Данные экрана подтверждения. Если перевод уже не ждёт кода (status не pending_otp), клиент уходит к списку переводов. */
+// Данные экрана подтверждения. Если перевод уже не ждёт кода (status не pending_otp), клиент уходит к списку переводов.
 export async function showConfirm(req, res) {
   const transfer = await interbankService.getForUser(req.user.id, idOf(req));
   res.json({
@@ -57,7 +57,7 @@ export async function showConfirm(req, res) {
   });
 }
 
-/** Подтверждение кодом. Перевод встаёт в очередь клиринга. */
+// Подтверждение кодом. Перевод встаёт в очередь клиринга.
 export async function confirm(req, res) {
   const id = idOf(req);
   await interbankService.confirm(req.user.id, id, req.body.code);
@@ -68,7 +68,7 @@ export async function confirm(req, res) {
   });
 }
 
-/** Отмена до отправки, холд снимается. */
+// Отмена до отправки, холд снимается.
 export async function cancel(req, res) {
   const id = idOf(req);
   await interbankService.cancel(req.user.id, id);

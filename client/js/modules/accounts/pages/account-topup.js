@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, formatIban, parseAmount } from '../../../lib/format.js';
 
-/** Учебное пополнение счёта - счёт, способ и сумма. Реквизиты карты не запрашиваются. */
+// Учебное пополнение счёта - счёт, способ и сумма. Реквизиты карты не запрашиваются.
 export default async function page({ query, navigate }) {
   const [{ accounts }, v] = await Promise.all([api.get('/accounts'), view(import.meta.url, 'account-topup.html')]);
   const own = accounts.filter((a) => ['current', 'savings'].includes(a.kind) && a.status !== 'closed');

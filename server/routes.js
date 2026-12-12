@@ -13,7 +13,7 @@ import rates from './modules/rates/routes.js';
 import staff from './modules/staff/routes.js';
 import transfers from './modules/transfers/routes.js';
 
-/** Маршруты API (подключаются под /api) - по одному файлу routes.js в каждом модуле. */
+// Маршруты API (подключаются под /api) - по одному файлу routes.js в каждом модуле.
 const router = Router();
 
 router.get('/health', (req, res) => res.json({ status: 'ok' }));

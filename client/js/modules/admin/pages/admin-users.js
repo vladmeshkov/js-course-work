@@ -5,14 +5,14 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { avatarOf } from '../../../lib/avatar.js';
 import { CLIENT_ROLE } from '../../../lib/session.js';
 
-/** Состояние учётной записи. Временная блокировка после неудачных входов снимается сама, поэтому показываем срок. */
+// Состояние учётной записи. Временная блокировка после неудачных входов снимается сама, поэтому показываем срок.
 function stateText(u) {
   if (u.status !== 'active') return 'Заблокирован';
   if (u.locked_until) return `Вход закрыт до ${dateTime(u.locked_until)}`;
   return 'Активен';
 }
 
-/** Строка списка пользователей - состояние, меню роли и подтверждение блокировки. */
+// Строка списка пользователей - состояние, меню роли и подтверждение блокировки.
 function userRow(u, me, staffRoles) {
   const active = u.status === 'active' && !u.locked_until;
   return {
@@ -43,7 +43,7 @@ function userRow(u, me, staffRoles) {
   };
 }
 
-/** Пользователи - поиск, фильтр по роли, смена роли сотрудника, блокировка и создание учётной записи. */
+// Пользователи - поиск, фильтр по роли, смена роли сотрудника, блокировка и создание учётной записи.
 export default async function page({ session, query: params, navigate }) {
   const q = params.q ?? '';
   const role = params.role ?? '';

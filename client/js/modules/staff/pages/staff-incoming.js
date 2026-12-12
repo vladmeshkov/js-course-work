@@ -2,7 +2,7 @@ import { view } from '../../../lib/view.js';
 import { api, requestKey } from '../../../lib/api.js';
 import { bindForm, flash } from '../../../lib/ui.js';
 
-/** Ввод входящего платежа из другого банка на счёт клиента. */
+// Ввод входящего платежа из другого банка на счёт клиента.
 export default async function page({ navigate }) {
   const [{ banks }, v] = await Promise.all([api.get('/staff/incoming'), view(import.meta.url, 'staff-incoming.html')]);
   return {

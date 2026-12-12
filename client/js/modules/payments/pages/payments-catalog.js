@@ -3,7 +3,7 @@ import { view } from '../../../lib/view.js';
 import { formatAmount } from '../../../lib/format.js';
 import { servicesWord } from '../payments-ui.js';
 
-/** Каталог платежей - поиск по поставщикам, категории, популярные услуги и шаблоны клиента. */
+// Каталог платежей - поиск по поставщикам, категории, популярные услуги и шаблоны клиента.
 export default async function page({ query, navigate }) {
   const [{ categories, found, q, popular, templates, autopayments }, v] = await Promise.all([
     api.get('/payments/catalog', { q: query.q, city: query.city }),

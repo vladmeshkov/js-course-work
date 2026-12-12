@@ -18,7 +18,7 @@ let session = null;
 let current = null;
 let renderId = 0;
 
-/** Подключает список маршрутов модуля вида [{ path: '/accounts/:id', load: () => import(...), access: 'client' }]. */
+// Подключает список маршрутов модуля вида [{ path: '/accounts/:id', load: () => import(...), access: 'client' }].
 export function register(list) {
   for (const r of list) {
     const names = [];
@@ -30,7 +30,7 @@ export function register(list) {
   }
 }
 
-/** Загружает с сервера состояние сессии - кто вошёл, его меню, токен CSRF. */
+// Загружает с сервера состояние сессии - кто вошёл, его меню, токен CSRF.
 export async function refreshSession() {
   session = await api.get('/session');
   setCsrfToken(session.csrfToken);
@@ -38,7 +38,7 @@ export async function refreshSession() {
   return session;
 }
 
-/** Первый подходящий маршрут, поэтому '/accounts/new' должен стоять в списке раньше '/accounts/:id'. */
+// Первый подходящий маршрут, поэтому '/accounts/new' должен стоять в списке раньше '/accounts/:id'.
 function match(pathname) {
   for (const r of routes) {
     const m = r.regex.exec(pathname);
@@ -47,7 +47,7 @@ function match(pathname) {
   return null;
 }
 
-/** Доступ к маршруту по роли - public, auth, client, staff или { permission }. */
+// Доступ к маршруту по роли - public, auth, client, staff или { permission }.
 function allowed(access = 'public') {
   const u = session.user;
   if (access === 'public') return true;
@@ -65,7 +65,7 @@ const ERROR_PAGES = {
   other: { title: 'Ошибка', heading: 'Что-то пошло не так', img: 'bell' }
 };
 
-/** Страница ошибки (404, 403 и прочие) вместо обычной страницы. */
+// Страница ошибки (404, 403 и прочие) вместо обычной страницы.
 async function errorPage(status, message) {
   const v = await view(import.meta.url, 'error.html');
   const kind = ERROR_PAGES[status] ?? ERROR_PAGES.other;
@@ -76,7 +76,7 @@ async function errorPage(status, message) {
   };
 }
 
-/** Шапка зависит от того, кто вошёл, поэтому перерисовывается при каждом переходе. */
+// Шапка зависит от того, кто вошёл, поэтому перерисовывается при каждом переходе.
 function renderHeader(path) {
   document.getElementById('site-header').replaceChildren(headerNode(session, path));
   // Класс staff прячет в подвале рекламные ссылки на продукты - сотруднику они не нужны.
@@ -84,23 +84,23 @@ function renderHeader(path) {
   window.talerTheme?.sync();
 }
 
-/** Открывает адрес без перезагрузки страницы. */
+// Открывает адрес без перезагрузки страницы.
 export function navigate(url, { replace = false } = {}) {
   if (replace) history.replaceState(null, '', url);
   else history.pushState(null, '', url);
   return render();
 }
 
-/** После входа возвращает на страницу, которую пользователь открывал до перехода на вход. */
+// После входа возвращает на страницу, которую пользователь открывал до перехода на вход.
 function rememberReturn(path) {
   try {
     sessionStorage.setItem('returnTo', path);
   } catch {
-    /* без возврата */
+    // без возврата
   }
 }
 
-/** Адрес, куда вернуть после входа. Читается один раз. */
+// Адрес, куда вернуть после входа. Читается один раз.
 export function takeReturn() {
   try {
     const value = sessionStorage.getItem('returnTo');
@@ -117,11 +117,9 @@ let first = true;
 // Специальный «результат» loadPage - вместо страницы нужно перейти по другому адресу.
 const redirectTo = (url) => ({ redirect: url });
 
-/**
- * Загружает страницу для адреса. Возвращает страницу или { redirect } - куда перейти вместо неё.
- * Ошибки API превращаются в страницу ошибки, кроме двух особых - сессия истекла (на вход)
- * и сотруднику нужно включить двухфакторную защиту (на её настройку).
- */
+// Загружает страницу для адреса. Возвращает страницу или { redirect } - куда перейти вместо неё.
+// Ошибки API превращаются в страницу ошибки, кроме двух особых - сессия истекла (на вход)
+// и сотруднику нужно включить двухфакторную защиту (на её настройку).
 async function loadPage(url) {
   const found = match(url.pathname);
   const backHere = url.pathname + url.search;
@@ -156,7 +154,7 @@ async function loadPage(url) {
   }
 }
 
-/** Показывает загруженную страницу - шапка, метаданные, содержимое, обработчики, анимации, фокус. */
+// Показывает загруженную страницу - шапка, метаданные, содержимое, обработчики, анимации, фокус.
 function showPage(page, url) {
   const main = document.getElementById('content');
   // Шапку рисуем после загрузки страницы - страница могла поменять сессию (вход, выход, уведомления).
@@ -176,7 +174,7 @@ function showPage(page, url) {
   first = false;
 }
 
-/** Рисует страницу для текущего адреса. */
+// Рисует страницу для текущего адреса.
 async function render() {
   // Если пользователь успел перейти дальше, пока грузилась эта страница, её результат выбрасываем.
   const id = ++renderId;
@@ -201,10 +199,8 @@ async function render() {
   else showPage(page, url);
 }
 
-/**
- * Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно,
- * а клик с Ctrl, Shift и т. п. оставляем браузеру - человек хочет открыть ссылку в новой вкладке.
- */
+// Перехватывает клики по внутренним ссылкам. Внешние адреса, файлы и /api/... открываются как обычно,
+// а клик с Ctrl, Shift и т. п. оставляем браузеру - человек хочет открыть ссылку в новой вкладке.
 function onClick(event) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
     return;
@@ -216,7 +212,7 @@ function onClick(event) {
   if (href !== location.pathname + location.search) navigate(href);
 }
 
-/** Запуск приложения - сессия, шапка, первый экран. */
+// Запуск приложения - сессия, шапка, первый экран.
 export async function start() {
   motion.setup();
   await Promise.all([refreshSession(), loadHeader()]);
@@ -226,7 +222,7 @@ export async function start() {
       try {
         await api.post('/logout');
       } catch {
-        /* сервер уже забыл сессию */
+        // сервер уже забыл сессию
       }
       await refreshSession();
       navigate('/');

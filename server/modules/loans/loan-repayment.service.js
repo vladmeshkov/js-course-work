@@ -20,10 +20,10 @@ import { canPay, chargeInstallment, penaltyOn } from './loan-servicing.service.j
 
 const verifiedClient = (userId) => requireVerified(userId, 'Кредиты доступны после проверки анкеты сотрудником банка');
 
-/** платёж ещё не оплачен (в срок или с просрочкой) */
+// платёж ещё не оплачен (в срок или с просрочкой)
 const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
 
-/** Блокирует кредит клиента до конца транзакции. Чужой или уже закрытый кредит - ошибка. */
+// Блокирует кредит клиента до конца транзакции. Чужой или уже закрытый кредит - ошибка.
 async function lockActiveLoan(db, client, loanId) {
   const loan = await loanModel.lockLoan(db, loanId);
   if (!loan || loan.client_id !== client.id) throw new NotFoundError('Кредит не найден');
@@ -31,11 +31,9 @@ async function lockActiveLoan(db, client, loanId) {
   return loan;
 }
 
-/**
- * Сколько нужно, чтобы закрыть кредит сегодня - остаток долга, проценты с даты последней оплаты
- * и пеня по просрочкам. Если клиент заранее оплатил очередной платёж, часть процентов за ещё
- * не прошедшие дни возвращается.
- */
+// Сколько нужно, чтобы закрыть кредит сегодня - остаток долга, проценты с даты последней оплаты
+// и пеня по просрочкам. Если клиент заранее оплатил очередной платёж, часть процентов за ещё
+// не прошедшие дни возвращается.
 export function quoteFull(loan, schedule, today) {
   const interest = interestForPeriod(loan.principal_balance, Number(loan.rate_percent), loan.last_paid_date, today);
   const penalty = schedule.filter((r) => r.status === 'overdue').reduce((sum, r) => sum + r.penalty, 0);
@@ -44,11 +42,9 @@ export function quoteFull(loan, schedule, today) {
   return { principal: loan.principal_balance, interest, penalty, refund, total };
 }
 
-/**
- * Проценты, оплаченные вперёд. Платёж по графику включает проценты по дату платежа. Если его внесли раньше,
- * а потом закрывают кредит до этой даты, проценты за оставшиеся дни клиенту не нужны:
- * считаем их долю пропорционально дням.
- */
+// Проценты, оплаченные вперёд. Платёж по графику включает проценты по дату платежа. Если его внесли раньше,
+// а потом закрывают кредит до этой даты, проценты за оставшиеся дни клиенту не нужны:
+// считаем их долю пропорционально дням.
 function unusedInterest(loan, schedule, today) {
   const paidUntil = loan.last_paid_date;
   if (paidUntil <= today) return 0;
@@ -60,13 +56,9 @@ function unusedInterest(loan, schedule, today) {
   return Math.round((schedule[i].interest * daysBetween(today, paidUntil)) / periodDays);
 }
 
-/**
- * «Очередной платёж» - ближайший неоплаченный платёж графика списывается сегодня (просроченный - вместе с пеней)
- * и считается оплаченным, а следующий платёж будет уже в следующем месяце графика.
- * Проценты в платеже начислены по его дату, поэтому оплачено «по» дату платежа, а не по сегодня.
- * @param {number} userId
- * @param {number} loanId
- */
+// «Очередной платёж» - ближайший неоплаченный платёж графика списывается сегодня (просроченный - вместе с пеней)
+// и считается оплаченным, а следующий платёж будет уже в следующем месяце графика.
+// Проценты в платеже начислены по его дату, поэтому оплачено «по» дату платежа, а не по сегодня.
 export async function payNext(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
@@ -117,7 +109,7 @@ export async function payNext(userId, loanId) {
   });
 }
 
-/** Полное досрочное погашение - списываем всё по quoteFull, отменяем будущие платежи и закрываем ссудный счёт. */
+// Полное досрочное погашение - списываем всё по quoteFull, отменяем будущие платежи и закрываем ссудный счёт.
 export async function repayFull(userId, loanId) {
   const client = await verifiedClient(userId);
   return withTransaction(async (db) => {
@@ -170,13 +162,9 @@ export async function repayFull(userId, loanId) {
   });
 }
 
-/**
- * Частичное досрочное погашение - гасим часть долга и проценты за прошедшие дни, потом пересчитываем график.
- * Клиент выбирает, что уменьшить - срок (mode 'term', платёж прежний) или платёж (mode 'payment', срок прежний).
- * @param {number} userId
- * @param {number} loanId
- * @param {{amount:number, mode:'term'|'payment'}} p amount - сколько направить в погашение долга, копейки
- */
+// Частичное досрочное погашение - гасим часть долга и проценты за прошедшие дни, потом пересчитываем график.
+// Клиент выбирает, что уменьшить - срок (mode 'term', платёж прежний) или платёж (mode 'payment', срок прежний).
+// p - amount - сколько направить в погашение долга, копейки
 export async function repayPartial(userId, loanId, { amount, mode }) {
   const client = await verifiedClient(userId);
   if (!['term', 'payment'].includes(mode))
@@ -235,7 +223,7 @@ export async function repayPartial(userId, loanId, { amount, mode }) {
   });
 }
 
-/** Оставшиеся платежи после частичного погашения - те же даты, но меньший долг. */
+// Оставшиеся платежи после частичного погашения - те же даты, но меньший долг.
 function newSchedule(loan, schedule, { newBalance, mode, paidThrough }) {
   const remaining = schedule.filter((r) => r.status === 'planned');
   const [first] = remaining;

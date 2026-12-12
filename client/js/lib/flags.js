@@ -9,14 +9,14 @@ const NAMES = {
   byn: 'Флаг Беларуси'
 };
 
-/** Адрес и подпись флага валюты; round - круглый значок для списков. Для неизвестной валюты null. */
+// Адрес и подпись флага валюты; round - круглый значок для списков. Для неизвестной валюты null.
 export function flagOf(code, { round = false } = {}) {
   const key = String(code ?? '').toLowerCase();
   if (!NAMES[key]) return null;
   return { src: `/img/flags/${key}${round ? '-round' : ''}.svg`, alt: NAMES[key] };
 }
 
-/** Флаг как узел DOM (для списков, которые строит код). */
+// Флаг как узел DOM (для списков, которые строит код).
 export function flagNode(code, w = 40, { round = false } = {}) {
   const f = flagOf(code, { round });
   if (!f) return document.createTextNode('');

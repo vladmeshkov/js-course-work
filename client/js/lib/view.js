@@ -17,12 +17,12 @@
 const cache = new Map();
 const SELECTOR = '[data-text], [data-attr], [data-class], [data-svg]';
 
-/** Значение по ключу. Данные внешних уровней находятся через цепочку прототипов (см. child). */
+// Значение по ключу. Данные внешних уровней находятся через цепочку прототипов (см. child).
 function get(scope, key) {
   return key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), scope);
 }
 
-/** Вложенный уровень данных - элемент списка видит и свои поля, и поля страницы. */
+// Вложенный уровень данных - элемент списка видит и свои поля, и поля страницы.
 function child(scope, item) {
   const inner = Object.create(scope ?? null);
   if (item !== null && typeof item === 'object') Object.assign(inner, item);
@@ -30,7 +30,7 @@ function child(scope, item) {
   return inner;
 }
 
-/** Разбирает «имя атрибута поле; ...» из data-attr в пары. */
+// Разбирает «имя атрибута поле; ...» из data-attr в пары.
 function pairs(spec) {
   return spec
     .split(';')
@@ -42,14 +42,14 @@ function pairs(spec) {
     });
 }
 
-/** Разбирает доверенную строку разметки в фрагмент. */
+// Разбирает доверенную строку разметки в фрагмент.
 export function markup(text) {
   const t = document.createElement('template');
   t.innerHTML = String(text ?? '');
   return t.content;
 }
 
-/** Любое значение -> список узлов. Строки вставляются как текст, а не как HTML. */
+// Любое значение -> список узлов. Строки вставляются как текст, а не как HTML.
 function nodesOf(value) {
   if (value == null || value === false) return [];
   if (Array.isArray(value)) return value.flatMap(nodesOf);
@@ -57,7 +57,7 @@ function nodesOf(value) {
   return [document.createTextNode(String(value))];
 }
 
-/** Подставляет данные во фрагмент или элемент. Возвращает тот же узел. */
+// Подставляет данные во фрагмент или элемент. Возвращает тот же узел.
 export function fill(root, data) {
   const scope = data ?? {};
   // querySelectorAll не заглядывает внутрь <template>, поэтому вложенные шаблоны
@@ -109,10 +109,8 @@ export function fill(root, data) {
   return root;
 }
 
-/**
- * Загружает файл разметки (путь относительно модуля - view(import.meta.url, 'page.html')).
- * Возвращает объект, где render(данные) - основная разметка, part(имя, данные) - именованный шаблон.
- */
+// Загружает файл разметки (путь относительно модуля - view(import.meta.url, 'page.html')).
+// Возвращает объект, где render(данные) - основная разметка, part(имя, данные) - именованный шаблон.
 export async function view(base, file) {
   const url = new URL(file, base).href;
   if (!cache.has(url)) {

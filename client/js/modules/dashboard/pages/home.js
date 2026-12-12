@@ -5,7 +5,7 @@ import { loadRatesBlock, mountConverter } from '../../../lib/rates-block.js';
 import { NEWS } from '../../news/news-data.js';
 import { loadNewsCard } from '../../news/news-ui.js';
 
-/** Главная для гостя. Вошедший пользователь сразу попадает в свой кабинет. */
+// Главная для гостя. Вошедший пользователь сразу попадает в свой кабинет.
 export default async function page({ session }) {
   if (session.user) return { redirect: session.user.home };
   const [{ maxDepositRate, minLoanRate, rates }, v, ratesBlock, card] = await Promise.all([

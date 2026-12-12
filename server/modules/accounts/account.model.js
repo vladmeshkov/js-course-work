@@ -4,7 +4,7 @@ import { likePattern } from '../../shared/validate.js';
 
 const COLUMNS = `id, iban, owner_client_id, balance_code, kind, title, purpose, currency, status, balance, min_balance, opened_at`;
 
-/** Следующий номер для IBAN из счётчика в базе. */
+// Следующий номер для IBAN из счётчика в базе.
 export async function nextNumber(db) {
   const { insertId } = await db.query('INSERT INTO account_number_seq () VALUES ()');
   return insertId;
@@ -19,7 +19,7 @@ export async function insert(db, a) {
   return findById(insertId, db);
 }
 
-/** Открытые счета клиента вместе с суммой в холдах. */
+// Открытые счета клиента вместе с суммой в холдах.
 export async function listByClient(clientId, db = { query }) {
   const { rows } = await db.query(
     `SELECT ${COLUMNS},
@@ -35,7 +35,7 @@ export async function findByIban(iban) {
   return rows[0];
 }
 
-/** Внутренний счёт банка по назначению (касса, доходы и т. п.) в нужной валюте. */
+// Внутренний счёт банка по назначению (касса, доходы и т. п.) в нужной валюте.
 export async function findByPurpose(db, purpose, currency) {
   const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE purpose = ? AND currency = ?`, [
     purpose,
@@ -44,17 +44,14 @@ export async function findByPurpose(db, purpose, currency) {
   return rows[0];
 }
 
-/**
- * Блокирует строки счетов в порядке возрастания id (защита от взаимных блокировок).
- * @returns {Promise<Map<number, any>>}
- */
+// Блокирует строки счетов в порядке возрастания id (защита от взаимных блокировок).
 export async function lockAll(db, ids) {
   const sorted = [...new Set(ids)].sort((a, b) => a - b);
   const { rows } = await db.query(`SELECT ${COLUMNS} FROM accounts WHERE id IN (?) ORDER BY id FOR UPDATE`, [sorted]);
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-/** Сколько денег на счёте сейчас зарезервировано. */
+// Сколько денег на счёте сейчас зарезервировано.
 export async function heldAmount(db = { query }, accountId) {
   const { rows } = await db.query(
     "SELECT COALESCE(SUM(amount), 0) AS held FROM holds WHERE account_id = ? AND status = 'active'",
@@ -63,7 +60,7 @@ export async function heldAmount(db = { query }, accountId) {
   return Number(rows[0].held);
 }
 
-/** Меняет кэш остатка. Вызывается только из ledger вместе с проводками. */
+// Меняет кэш остатка. Вызывается только из ledger вместе с проводками.
 export async function addToBalance(db, accountId, delta) {
   await db.query('UPDATE accounts SET balance = balance + ? WHERE id = ?', [delta, accountId]);
 }
@@ -73,7 +70,7 @@ export async function findById(id, db = { query }) {
   return rows[0];
 }
 
-/** Последние операции по счёту - сумма со знаком относительно этого счёта. */
+// Последние операции по счёту - сумма со знаком относительно этого счёта.
 export async function operations(accountId, limit = 50) {
   const { rows } = await query(
     `SELECT p.id, p.currency, d.type, d.description, d.created_at, d.bank_date,
@@ -86,7 +83,7 @@ export async function operations(accountId, limit = 50) {
   return rows;
 }
 
-/** Поиск клиентских счетов по части IBAN или логина владельца (text уже без пробелов, в нижнем регистре). */
+// Поиск клиентских счетов по части IBAN или логина владельца (text уже без пробелов, в нижнем регистре).
 export async function search(text, limit = 30) {
   const like = likePattern(text);
   const { rows } = await query(
@@ -103,7 +100,7 @@ export async function setStatus(db, id, status) {
   await db.query('UPDATE accounts SET status = ? WHERE id = ?', [status, id]);
 }
 
-/** Блокирует строку счёта до конца транзакции. */
+// Блокирует строку счёта до конца транзакции.
 export async function lock(db, id) {
   return (await db.query(`SELECT ${COLUMNS} FROM accounts WHERE id = ? FOR UPDATE`, [id])).rows[0];
 }
@@ -124,13 +121,13 @@ const CLOSE_BLOCKERS = [
   ]
 ];
 
-/** Код причины, по которой счёт нельзя закрыть ('holds', 'card', 'deposit', 'loan', 'autopayment'), или null. */
+// Код причины, по которой счёт нельзя закрыть ('holds', 'card', 'deposit', 'loan', 'autopayment'), или null.
 export async function closeBlocker(db, id) {
   for (const [code, sql] of CLOSE_BLOCKERS) if ((await db.query(sql, [id])).rowCount) return code;
   return null;
 }
 
-/** Пользователь - владелец счёта клиента (null для внутренних счетов банка). */
+// Пользователь - владелец счёта клиента (null для внутренних счетов банка).
 export async function ownerUserId(accountId, db = { query }) {
   const { rows } = await db.query(
     'SELECT c.user_id FROM accounts a JOIN clients c ON c.id = a.owner_client_id WHERE a.id = ?',

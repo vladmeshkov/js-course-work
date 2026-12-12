@@ -2,7 +2,7 @@ import { view } from '../../../lib/view.js';
 import { dmy } from '../../../lib/format.js';
 import { NEWS } from '../news-data.js';
 
-/** Одна новость, справа ещё три свежие. */
+// Одна новость, справа ещё три свежие.
 export default async function page({ params }) {
   const n = NEWS.find((x) => x.slug === params.slug);
   if (!n) return { redirect: '/news' };

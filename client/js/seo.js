@@ -9,15 +9,12 @@ export const AUTHOR = 'Мешков В.Д.';
 export const DEFAULT_DESCRIPTION =
   'Интернет-банк ТалерБанка для физических лиц: счета в разных валютах, переводы, оплата услуг, вклады, кредиты и карты онлайн.';
 
-/** Общие ключевые слова сайта; у публичной страницы к ним добавляются свои. */
+// Общие ключевые слова сайта; у публичной страницы к ним добавляются свои.
 export const DEFAULT_KEYWORDS = ['интернет-банк', 'ТалерБанк', 'банк онлайн', 'физическим лицам', 'Беларусь'];
 
-/**
- * Публичные страницы, которые можно индексировать. Остальные адреса (кабинет, рабочее место сотрудника)
- * закрыты от индексации - meta robots noindex и заголовок X-Robots-Tag.
- * priority - вес страницы для sitemap.xml, от 0 до 1.
- * @type {Record<string, {title:string, description:string, keywords?:string[], priority:number}>}
- */
+// Публичные страницы, которые можно индексировать. Остальные адреса (кабинет, рабочее место сотрудника)
+// закрыты от индексации - meta robots noindex и заголовок X-Robots-Tag.
+// priority - вес страницы для sitemap.xml, от 0 до 1.
 export const PUBLIC_PAGES = {
   '/': {
     title: 'Интернет-банк для физических лиц',
@@ -95,15 +92,12 @@ export const PUBLIC_PAGES = {
   }
 };
 
-/** Адрес без завершающей косой черты (кроме корня). */
+// Адрес без завершающей косой черты (кроме корня).
 export const normalizePath = (path) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 
-/**
- * Метаданные адреса - заголовок, описание и можно ли его индексировать.
- * @param {string} path
- * @param {string} [title] заголовок, который выбрала сама страница (для непубличных адресов)
- * @returns {{title:string, fullTitle:string, description:string, keywords:string, indexable:boolean}}
- */
+// Метаданные адреса - заголовок, описание и можно ли его индексировать.
+// title - заголовок, который выбрала сама страница (для непубличных адресов)
+// -> { title, fullTitle, description, keywords, indexable }
 export function metaFor(path, title) {
   const page = PUBLIC_PAGES[normalizePath(path)];
   // у публичной страницы заголовок из справочника (тот же, что подставил сервер), у остальных свой

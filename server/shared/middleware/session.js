@@ -7,10 +7,10 @@ const MAX_AGE_MS = config.session.absoluteMs;
 // как часто удалять из таблицы истёкшие сессии
 const PRUNE_SECONDS = 15 * 60;
 
-/** Срок хранения записи берётся из cookie сессии, а если его нет - максимальный срок от текущего момента. */
+// Срок хранения записи берётся из cookie сессии, а если его нет - максимальный срок от текущего момента.
 const expiresOf = (data) => (data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + MAX_AGE_MS));
 
-/** Хранилище сессий express-session в таблице sessions базы данных. */
+// Хранилище сессий express-session в таблице sessions базы данных.
 class MysqlStore extends session.Store {
   constructor(pruneSeconds) {
     super();
@@ -60,7 +60,7 @@ class MysqlStore extends session.Store {
   }
 }
 
-/** Сессии хранятся в MySQL, в cookie лежит только идентификатор. */
+// Сессии хранятся в MySQL, в cookie лежит только идентификатор.
 export function sessionMiddleware() {
   return session({
     store: new MysqlStore(config.isTest ? 0 : PRUNE_SECONDS),

@@ -3,7 +3,7 @@ import { requireClient, requireStaff } from '../../shared/middleware/auth.js';
 import * as cabinet from './cabinet.controller.js';
 import * as home from './home.controller.js';
 
-/** Главные страницы гостя, клиента и сотрудника, статические страницы и поиск. Подключается под /api. */
+// Главные страницы гостя, клиента и сотрудника, статические страницы и поиск. Подключается под /api.
 const router = Router();
 
 router.get('/home', home.home);

@@ -5,7 +5,7 @@ import { formatAmount, percent, decimalComma } from '../../../lib/format.js';
 
 const ALERT_TYPE = { rejected: 'error', manual_review: 'info' };
 
-/** Что сказать клиенту по статусу заявки. */
+// Что сказать клиенту по статусу заявки.
 function statusText(a) {
   if (a.status === 'approved') return 'Кредит одобрен. Подпишите договор, чтобы получить деньги.';
   if (a.status === 'manual_review') return 'Заявка передана кредитному специалисту. Решение появится здесь.';
@@ -13,7 +13,7 @@ function statusText(a) {
   return 'Договор подписан, кредит выдан.';
 }
 
-/** Заявка клиента - решение по скорингу, условия, подписание договора кодом и пояснение балла. */
+// Заявка клиента - решение по скорингу, условия, подписание договора кодом и пояснение балла.
 export default async function page({ params, navigate }) {
   const [{ application: a, demoCode }, v] = await Promise.all([
     api.get(`/loans/applications/${params.id}`),

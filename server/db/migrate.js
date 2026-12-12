@@ -10,7 +10,7 @@ const sqlDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..
 
 const sqlFiles = async () => (await readdir(sqlDir)).filter((f) => f.endsWith('.sql')).sort();
 
-/** SQL-файлы из db/sql, ещё не применённые к базе. Сервер по ним понимает, что база отстала от кода. */
+// SQL-файлы из db/sql, ещё не применённые к базе. Сервер по ним понимает, что база отстала от кода.
 export async function pendingMigrations() {
   const done = await pool
     .query('SELECT file_name FROM schema_migrations')
@@ -19,12 +19,10 @@ export async function pendingMigrations() {
   return (await sqlFiles()).filter((f) => !done.has(f));
 }
 
-/**
- * Применяет по порядку SQL-файлы из db/sql, которые ещё не применялись.
- * В MySQL команды определения схемы (DDL) не откатываются транзакцией.
- * Поэтому файл отмечается применённым только после того, как выполнился целиком.
- * @returns {Promise<string[]>} имена применённых файлов
- */
+// Применяет по порядку SQL-файлы из db/sql, которые ещё не применялись.
+// В MySQL команды определения схемы (DDL) не откатываются транзакцией.
+// Поэтому файл отмечается применённым только после того, как выполнился целиком.
+// -> имена применённых файлов
 export async function migrate() {
   await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
     file_name VARCHAR(120) NOT NULL PRIMARY KEY,

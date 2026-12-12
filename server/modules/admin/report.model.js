@@ -1,8 +1,8 @@
 import { query } from '../../db/pool.js';
 
-/* Запросы отчётов администратора - оборотно-сальдовая ведомость и показатели портфеля. Только чтение. */
+// Запросы отчётов администратора - оборотно-сальдовая ведомость и показатели портфеля. Только чтение.
 
-/** Остаток на начало и обороты по Дт и Кт за период по балансовым счетам в одной валюте. */
+// Остаток на начало и обороты по Дт и Кт за период по балансовым счетам в одной валюте.
 export async function turnoversByBalanceCode({ from, to, currency }) {
   const { rows } = await query(
     `WITH moves AS (
@@ -26,7 +26,7 @@ export async function turnoversByBalanceCode({ from, to, currency }) {
   }));
 }
 
-/** Число действующих кредитов и остаток основного долга. */
+// Число действующих кредитов и остаток основного долга.
 export async function activeLoansTotal() {
   const {
     rows: [r]
@@ -36,7 +36,7 @@ export async function activeLoansTotal() {
   return { count: r.cnt, principal: Number(r.principal) };
 }
 
-/** Кредиты с просрочкой - остаток долга и дата самого раннего просроченного платежа. */
+// Кредиты с просрочкой - остаток долга и дата самого раннего просроченного платежа.
 export async function overdueLoans() {
   const { rows } = await query(
     `SELECT l.id, l.principal_balance, min(s.due_date) AS first_due
@@ -49,7 +49,7 @@ export async function overdueLoans() {
   }));
 }
 
-/** Действующие вклады по валютам. */
+// Действующие вклады по валютам.
 export async function activeDepositsByCurrency() {
   const { rows } = await query(
     `SELECT d.currency, count(*) AS cnt, COALESCE(sum(a.balance), 0) AS total
@@ -58,7 +58,7 @@ export async function activeDepositsByCurrency() {
   return rows.map((d) => ({ currency: d.currency, count: d.cnt, total: Number(d.total) }));
 }
 
-/** Число клиентских операций (переводы, платежи, покупки) с даты since. */
+// Число клиентских операций (переводы, платежи, покупки) с даты since.
 export async function clientOperationsSince(since) {
   const {
     rows: [r]
@@ -69,7 +69,7 @@ export async function clientOperationsSince(since) {
   return r.cnt;
 }
 
-/** Документы по видам с даты since - количество и оборот в BYN. */
+// Документы по видам с даты since - количество и оборот в BYN.
 export async function documentsByType(since) {
   const { rows } = await query(
     `SELECT d.type, count(*) AS cnt, COALESCE(sum(CASE WHEN p.currency = 'BYN' THEN p.amount END), 0) AS byn
@@ -79,7 +79,7 @@ export async function documentsByType(since) {
   return rows.map((t) => ({ type: t.type, count: t.cnt, byn: Number(t.byn) }));
 }
 
-/** Ненулевые остатки внутренних счетов банка с назначением purpose (income, expense) по валютам. */
+// Ненулевые остатки внутренних счетов банка с назначением purpose (income, expense) по валютам.
 export async function internalBalances(purpose) {
   const { rows } = await query(
     'SELECT currency, balance FROM accounts WHERE purpose = ? AND balance <> 0 ORDER BY currency',

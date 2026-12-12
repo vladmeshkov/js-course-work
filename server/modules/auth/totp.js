@@ -1,9 +1,7 @@
 import crypto from 'node:crypto';
 
-/*
- * TOTP по RFC 6238 - одноразовый код из общего секрета и времени.
- * HMAC-SHA1, шаг 30 секунд, 6 цифр - совместимо с Google Authenticator, Яндекс Ключом, Aegis и др.
- */
+// TOTP по RFC 6238 - одноразовый код из общего секрета и времени.
+// HMAC-SHA1, шаг 30 секунд, 6 цифр - совместимо с Google Authenticator, Яндекс Ключом, Aegis и др.
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_SECONDS = 30;
@@ -18,7 +16,7 @@ export function base32Encode(buffer) {
   return out;
 }
 
-/** Секрет в base32 -> байты. */
+// Секрет в base32 -> байты.
 export function base32Decode(text) {
   let bits = '';
   for (const ch of text.replace(/=+$/, '').toUpperCase()) {
@@ -31,12 +29,12 @@ export function base32Decode(text) {
   return Buffer.from(bytes);
 }
 
-/** Новый случайный секрет - 20 байт (160 бит) в кодировке base32. */
+// Новый случайный секрет - 20 байт (160 бит) в кодировке base32.
 export function generateSecret() {
   return base32Encode(crypto.randomBytes(20));
 }
 
-/** Код HOTP для номера интервала. */
+// Код HOTP для номера интервала.
 export function hotp(secret, counter, digits = 6) {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(counter));
@@ -48,19 +46,17 @@ export function hotp(secret, counter, digits = 6) {
   return String(binary % 10 ** digits).padStart(digits, '0');
 }
 
-/** Номер 30-секундного шага для момента времени. */
+// Номер 30-секундного шага для момента времени.
 export const stepOf = (timeMs) => Math.floor(timeMs / 1000 / STEP_SECONDS);
 
-/** Код для текущего шага. */
+// Код для текущего шага.
 export function totp(secret, timeMs = Date.now()) {
   return hotp(secret, stepOf(timeMs));
 }
 
-/**
- * Проверяет код с допуском на расхождение часов (по два интервала в обе стороны, то есть плюс-минус минута).
- * Интервалы не новее lastStep отклоняются - один и тот же код нельзя использовать дважды.
- * @returns {number | null} номер подошедшего интервала или null
- */
+// Проверяет код с допуском на расхождение часов (по два интервала в обе стороны, то есть плюс-минус минута).
+// Интервалы не новее lastStep отклоняются - один и тот же код нельзя использовать дважды.
+// -> номер подошедшего интервала или null
 export function verify(secret, token, { timeMs = Date.now(), window = 2, lastStep = null } = {}) {
   const code = String(token ?? '').replace(/\s/g, '');
   if (!/^\d{6}$/.test(code)) return null;
@@ -73,7 +69,7 @@ export function verify(secret, token, { timeMs = Date.now(), window = 2, lastSte
   return null;
 }
 
-/** Ссылка для приложения-аутентификатора (её кодирует QR). */
+// Ссылка для приложения-аутентификатора (её кодирует QR).
 export function otpauthUrl({ secret, account, issuer = 'ТалерБанк' }) {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;

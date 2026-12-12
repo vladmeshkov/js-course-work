@@ -4,12 +4,12 @@ import { dmy, dateTime, formatAmount } from '../../../lib/format.js';
 import { flagOf } from '../../../lib/flags.js';
 import { actionLabel } from '../../../lib/labels.js';
 
-/** С какой доли лимита валютной позиции строка подсвечивается как близкая к пределу. */
+// С какой доли лимита валютной позиции строка подсвечивается как близкая к пределу.
 const POSITION_WARN_PERCENT = 90;
 
 const money = (v) => ({ neg: v < 0, text: formatAmount(v) });
 
-/** Строки таблицы «Деньги банка» - корсчёт, касса и открытая валютная позиция с долей использованного лимита. */
+// Строки таблицы «Деньги банка» - корсчёт, касса и открытая валютная позиция с долей использованного лимита.
 const liquidityRows = (rows) =>
   rows.map((r) => ({
     flag: flagOf(r.currency, { round: true }),
@@ -25,10 +25,8 @@ const liquidityRows = (rows) =>
     used: `${r.positionUsed}%`
   }));
 
-/**
- * Рабочее место сотрудника. Показатели и очереди сервер собирает по правам роли,
- * у администратора к ним добавляются состояние системы и деньги банка.
- */
+// Рабочее место сотрудника. Показатели и очереди сервер собирает по правам роли,
+// у администратора к ним добавляются состояние системы и деньги банка.
 export default async function page({ session }) {
   const [{ bankDate, metrics, queues, admin, sections }, v] = await Promise.all([
     api.get('/workplace'),

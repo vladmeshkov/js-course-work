@@ -15,7 +15,7 @@ export async function category(id) {
   return (await query('SELECT * FROM payment_categories WHERE id = ?', [id])).rows[0];
 }
 
-/** Города для фильтра поставщиков. */
+// Города для фильтра поставщиков.
 export async function cities() {
   const { rows } = await query(
     'SELECT DISTINCT city FROM payment_providers WHERE city IS NOT NULL AND active ORDER BY city'
@@ -23,7 +23,7 @@ export async function cities() {
   return rows.map((r) => r.city);
 }
 
-/** Поставщики категории - по городу (если задан) и по части названия. Поставщики «во всех городах» видны всегда. */
+// Поставщики категории - по городу (если задан) и по части названия. Поставщики «во всех городах» видны всегда.
 export async function providers({ categoryId, city, q }) {
   const params = [];
   const where = ['p.active'];
@@ -56,7 +56,7 @@ export async function provider(id, db = { query }) {
   return rows[0];
 }
 
-/** Платёж поставщику, деньги уже проведены документом. */
+// Платёж поставщику, деньги уже проведены документом.
 export async function insertPayment(db, p) {
   const { insertId } = await db.query(
     `INSERT INTO payments (client_id, provider_id, from_account_id, amount, fee, requisite, document_id, source, bank_date)
@@ -66,7 +66,7 @@ export async function insertPayment(db, p) {
   return (await db.query('SELECT * FROM payments WHERE id = ?', [insertId])).rows[0];
 }
 
-/** Платежи клиента, новые первыми - страница limit записей с offset и общее число. */
+// Платежи клиента, новые первыми - страница limit записей с offset и общее число.
 export async function recent(clientId, { limit, offset }) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name FROM payments pay JOIN payment_providers pr ON pr.id = pay.provider_id
@@ -77,7 +77,7 @@ export async function recent(clientId, { limit, offset }) {
   return { rows, total: Number(count[0].total) };
 }
 
-/** Прошлые платежи клиента одному получателю (для правой колонки формы оплаты). */
+// Прошлые платежи клиента одному получателю (для правой колонки формы оплаты).
 export async function historyFor(clientId, providerId, limit = 3) {
   const { rows } = await query(
     'SELECT id, amount, fee, bank_date FROM payments WHERE client_id = ? AND provider_id = ? ORDER BY id DESC LIMIT ?',
@@ -86,7 +86,7 @@ export async function historyFor(clientId, providerId, limit = 3) {
   return rows;
 }
 
-/** Квитанция. Чужую клиент не увидит, отбор по client_id. */
+// Квитанция. Чужую клиент не увидит, отбор по client_id.
 export async function receipt(id, clientId) {
   const { rows } = await query(
     `SELECT pay.*, pr.name AS provider_name, pr.requisite_label, c.name AS category_name, a.iban
@@ -141,7 +141,7 @@ export async function insertAutopayment(db, a) {
 export const cancelAutopayment = (clientId, id) =>
   query('UPDATE autopayments SET active = false WHERE id = ? AND client_id = ?', [id, clientId]);
 
-/** Автоплатежи, у которых наступила дата. Блокируются на время закрытия дня. */
+// Автоплатежи, у которых наступила дата. Блокируются на время закрытия дня.
 export async function dueAutopayments(db, date) {
   const { rows } = await db.query(
     `SELECT a.*, t.provider_id, t.from_account_id, t.requisite, c.user_id
@@ -154,13 +154,13 @@ export async function dueAutopayments(db, date) {
 
 const AUTOPAYMENT_FIELDS = ['next_date', 'fail_count', 'last_result', 'active'];
 
-/** Итог автоплатежа - меняются только столбцы из AUTOPAYMENT_FIELDS. */
+// Итог автоплатежа - меняются только столбцы из AUTOPAYMENT_FIELDS.
 export async function saveAutopayment(db, id, fields) {
   const set = setClause(fields, AUTOPAYMENT_FIELDS);
   await db.query(`UPDATE autopayments SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
-/** Платёж по документу проводки (повтор оплаты с тем же ключом). */
+// Платёж по документу проводки (повтор оплаты с тем же ключом).
 export async function findByDocument(db, documentId) {
   const { rows } = await db.query('SELECT * FROM payments WHERE document_id = ?', [documentId]);
   return rows[0] ?? null;

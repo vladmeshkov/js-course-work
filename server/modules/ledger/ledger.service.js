@@ -12,31 +12,25 @@ import { currentBankDate } from '../../shared/bank-date.js';
 // Касса и корсчёт выше нуля подняться не могут - банк не отдаст денег больше, чем у него есть
 // (подробнее в liquidity.service.js).
 
-/** Что сказать, если денег не хватило у самого банка (по назначению внутреннего счёта). */
+// Что сказать, если денег не хватило у самого банка (по назначению внутреннего счёта).
 const BANK_MONEY = {
   cash: (currency) => `В кассе банка недостаточно наличных ${currency}. Обратитесь в другое отделение или позже`,
   correspondent: (currency) =>
     `Недостаточно средств на корреспондентском счёте банка в ${currency}. Операция не выполнена, попробуйте позже`
 };
 
-/**
- * @typedef {{debit:number, credit:number, amount:number, currency:string}} Entry
- * @typedef {{type:string, description?:string, initiatedBy?:number, idempotencyKey?:string, entries:Entry[], reversesId?:number, skipFundsCheck?:boolean}} PostRequest
- */
+// Entry - { debit, credit, amount, currency }
+// PostRequest - { type, description, initiatedBy, idempotencyKey, entries, reversesId, skipFundsCheck }
 
-/**
- * Проводит документ - несколько проводок, которые проходят только все вместе.
- * Если передан db, работаем в транзакции вызывающего кода, иначе открываем свою.
- * @param {PostRequest} request
- * @param {import('../../db/pool.js').Db} [db]
- * @returns {Promise<{documentId:number, duplicate:boolean}>}
- */
+// Проводит документ - несколько проводок, которые проходят только все вместе.
+// Если передан db, работаем в транзакции вызывающего кода, иначе открываем свою.
+// -> { documentId, duplicate }
 export function post(request, db) {
   if (db) return postInTransaction(db, request);
   return withTransaction((client) => postInTransaction(client, request));
 }
 
-/** Проводка документа внутри уже открытой транзакции. */
+// Проводка документа внутри уже открытой транзакции.
 async function postInTransaction(db, request) {
   const { type, description = '', initiatedBy = null, idempotencyKey = null, entries, reversesId = null } = request;
   checkEntries(entries);
@@ -79,7 +73,7 @@ async function postInTransaction(db, request) {
   return { documentId, duplicate: false };
 }
 
-/** Проводки сами по себе в порядке - суммы положительные, Дт и Кт разные. */
+// Проводки сами по себе в порядке - суммы положительные, Дт и Кт разные.
 function checkEntries(entries) {
   if (!entries?.length) throw new Error('Документ без проводок');
   for (const e of entries) {
@@ -88,11 +82,9 @@ function checkEntries(entries) {
   }
 }
 
-/**
- * На сколько изменится остаток каждого счёта (Кт увеличивает, Дт уменьшает).
- * Заодно проверяет, что счета существуют, открыты и валюта проводки совпадает с валютой счетов.
- * @returns {Map<number, number>} id счёта -> изменение остатка
- */
+// На сколько изменится остаток каждого счёта (Кт увеличивает, Дт уменьшает).
+// Заодно проверяет, что счета существуют, открыты и валюта проводки совпадает с валютой счетов.
+// -> id счёта -> изменение остатка
 function balanceChanges(entries, accounts) {
   const changes = new Map();
   // копим изменение остатка по каждому счёту
@@ -112,11 +104,9 @@ function balanceChanges(entries, accounts) {
   return changes;
 }
 
-/**
- * Хватает ли денег. У клиента остаток после списания минус резервы не должен опуститься ниже неснижаемого.
- * У кассы и корсчёта банка остаток не должен подняться выше нуля. Ссудные счета не проверяем:
- * их остаток и так отрицательный (долг клиента).
- */
+// Хватает ли денег. У клиента остаток после списания минус резервы не должен опуститься ниже неснижаемого.
+// У кассы и корсчёта банка остаток не должен подняться выше нуля. Ссудные счета не проверяем:
+// их остаток и так отрицательный (долг клиента).
 async function checkFunds(db, changes, accounts) {
   for (const [id, change] of changes) {
     const account = accounts.get(id);
@@ -133,12 +123,9 @@ async function checkFunds(db, changes, accounts) {
   }
 }
 
-/**
- * Сторно - отменяем документ, повторив его проводки наоборот (Дт и Кт меняются местами).
- * Сами проводки не удаляются и не меняются - их защищают триггеры в базе.
- * @param {number} documentId
- * @param {{userId?:number, reason?:string}} [options]
- */
+// Сторно - отменяем документ, повторив его проводки наоборот (Дт и Кт меняются местами).
+// Сами проводки не удаляются и не меняются - их защищают триггеры в базе.
+// options - { userId, reason }
 export function reverse(documentId, options = {}) {
   return withTransaction(async (db) => {
     const doc = await documentModel.lockDocument(db, documentId);
@@ -164,17 +151,11 @@ export function reverse(documentId, options = {}) {
   });
 }
 
-/**
- * Остаток, посчитанный честно по всем проводкам. Им сверяем быстрый остаток в accounts.balance.
- * @param {{query: Function}} db
- */
+// Остаток, посчитанный честно по всем проводкам. Им сверяем быстрый остаток в accounts.balance.
 export const balanceFromPostings = (db, accountId) => documentModel.balanceFromPostings(db, accountId);
 
-/**
- * Проверка двойной записи - в каждой валюте сумма остатков всех счетов должна быть нулём,
- * ведь каждая проводка уменьшает один счёт ровно на столько, на сколько увеличивает другой.
- * @returns {Promise<Array<{currency:string, net:number, ok:boolean}>>}
- */
+// Проверка двойной записи - в каждой валюте сумма остатков всех счетов должна быть нулём,
+// ведь каждая проводка уменьшает один счёт ровно на столько, на сколько увеличивает другой.
 export async function trialBalance(db = pool) {
   return (await documentModel.netByCurrency(db)).map((r) => ({ ...r, ok: r.net === 0 }));
 }

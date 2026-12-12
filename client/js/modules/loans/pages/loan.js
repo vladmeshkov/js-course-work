@@ -7,7 +7,7 @@ const STATUS_NAMES = { planned: 'ожидается', paid: 'оплачен', ov
 // полная сумма строки графика - долг, проценты и пеня
 const payment = (r) => r.principal + r.interest + r.penalty;
 
-/** Договор кредита - остаток, досрочное погашение (частичное и полное), ближайшие платежи и график. */
+// Договор кредита - остаток, досрочное погашение (частичное и полное), ближайшие платежи и график.
 export default async function page({ params, navigate }) {
   const [{ loan, schedule, dpd, next, quote }, v] = await Promise.all([
     api.get(`/loans/${params.id}`),

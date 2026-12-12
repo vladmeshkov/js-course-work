@@ -3,7 +3,7 @@ import { requireClient } from '../../shared/middleware/auth.js';
 import * as payments from './payment.controller.js';
 import { idParam } from '../../shared/validate.js';
 
-/** Платежи по каталогу, шаблоны, автоплатежи, квитанции. Статичные пути раньше «:id». Подключается под /api. */
+// Платежи по каталогу, шаблоны, автоплатежи, квитанции. Статичные пути раньше «:id». Подключается под /api.
 const router = Router();
 router.param('id', idParam);
 router.param('providerId', idParam);

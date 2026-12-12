@@ -9,10 +9,10 @@ import { documentLabel } from '../../../lib/labels.js';
 const fileHref = (trial, currency, ext) =>
   `/api/admin/reports/trial.${ext}${query({ from: trial.from, to: trial.to, currency })}`;
 
-/** Все суммы строки в «1 234,56». */
+// Все суммы строки в «1 234,56».
 const fmt = (row) => Object.fromEntries(Object.entries(row).map(([k, value]) => [k, formatAmount(value)]));
 
-/** Данные шаблона report - ведомость, показатели портфеля и операции, всё, что обновляется при смене периода. */
+// Данные шаблона report - ведомость, показатели портфеля и операции, всё, что обновляется при смене периода.
 function reportData({ trial, portfolio, currency }) {
   const { loans } = portfolio;
   return {
@@ -57,7 +57,7 @@ function reportData({ trial, portfolio, currency }) {
   };
 }
 
-/** Отчёты - оборотно-сальдовая ведомость за период и валюту, портфель кредитов и вкладов, обороты по видам операций. */
+// Отчёты - оборотно-сальдовая ведомость за период и валюту, портфель кредитов и вкладов, обороты по видам операций.
 export default async function page({ query: params }) {
   const v = await view(import.meta.url, 'admin-reports.html');
   let data;

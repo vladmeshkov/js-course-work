@@ -6,7 +6,7 @@ import { cardLink, loadCardFace } from '../../cards/card-face.js';
 
 const KIND_ICON = { current: 'wallet', savings: 'safe', deposit: 'coins', loan: 'percent' };
 
-/** Счета и карты - список счетов со значками и карты клиента лицевой стороной. */
+// Счета и карты - список счетов со значками и карты клиента лицевой стороной.
 export default async function page() {
   const [{ accounts }, { cards, systems }, v, face] = await Promise.all([
     api.get('/accounts'),

@@ -6,18 +6,16 @@ import { view } from './view.js';
 
 let blockView = null;
 
-/** Валюты конвертера - рубль и валюты из курсов. */
+// Валюты конвертера - рубль и валюты из курсов.
 function currencies(rates) {
   return [{ currency: 'BYN', code: 'byn', name: 'Белорусский рубль' }, ...rates];
 }
 
-/** Варианты выбора валюты - из списка, выбранная отмечена. */
+// Варианты выбора валюты - из списка, выбранная отмечена.
 const choices = (list, selected) => list.map((c) => ({ ...c, selected: c.currency === selected }));
 
-/**
- * Загружает разметку блока (rates-block.html) и возвращает функцию, которая собирает блок по курсам.
- * rates - список из GET /api/home или /api/rates, exchange - показывать ссылку на обмен (не для сотрудника).
- */
+// Загружает разметку блока (rates-block.html) и возвращает функцию, которая собирает блок по курсам.
+// rates - список из GET /api/home или /api/rates, exchange - показывать ссылку на обмен (не для сотрудника).
 export async function loadRatesBlock() {
   blockView = await view(import.meta.url, 'rates-block.html');
   return (rates, { exchange = true } = {}) => {
@@ -40,7 +38,7 @@ export async function loadRatesBlock() {
   };
 }
 
-/** Плавно меняет число в элементе от прежнего значения к новому (копейки). */
+// Плавно меняет число в элементе от прежнего значения к новому (копейки).
 function tween(el, to) {
   const from = Number(el.dataset.value ?? 0);
   el.dataset.value = String(to);
@@ -63,7 +61,7 @@ function tween(el, to) {
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Оживляет конвертер - расчёт делает сервер по курсам банка, формула одна на всю систему. */
+// Оживляет конвертер - расчёт делает сервер по курсам банка, формула одна на всю систему.
 export function mountConverter(root) {
   const amount = root.querySelector('#conv-amount');
   const result = root.querySelector('#conv-result');

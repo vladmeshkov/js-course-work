@@ -4,7 +4,7 @@ import { loadPager } from '../../../lib/pager.js';
 import { bindForm, flash, showAlert } from '../../../lib/ui.js';
 import { formatAmount, dmy } from '../../../lib/format.js';
 
-/** Строки платежей со ссылками на квитанции и переключатель страниц. */
+// Строки платежей со ссылками на квитанции и переключатель страниц.
 const receiptsData = (pager, { rows, ...paging }) => ({
   rows: rows.map((p) => ({
     href: `/payments/${p.id}/receipt`,
@@ -15,7 +15,7 @@ const receiptsData = (pager, { rows, ...paging }) => ({
   pager: pager(paging, { label: 'Страницы платежей', noun: 'Платежи' })
 });
 
-/** Шаблон платежа и привязанный к нему автоплатёж (если есть). */
+// Шаблон платежа и привязанный к нему автоплатёж (если есть).
 function templateRow(t, autopayments) {
   const auto = autopayments.find((a) => a.template_id === t.id);
   // Причину показываем, только если последний автоплатёж не прошёл.
@@ -34,7 +34,7 @@ function templateRow(t, autopayments) {
   };
 }
 
-/** Платежи - шаблоны с автоплатежами и последние оплаты с квитанциями (по 10 на страницу). */
+// Платежи - шаблоны с автоплатежами и последние оплаты с квитанциями (по 10 на страницу).
 export default async function page({ query, navigate, refreshSession }) {
   const [{ templates, autopayments, recent }, v, pager] = await Promise.all([
     api.get('/payments', { page: query.page }),

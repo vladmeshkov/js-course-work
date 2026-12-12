@@ -2,10 +2,8 @@
 // FormData не знает, какая кнопка нажата, поэтому выбор запоминается по клику - click приходит раньше submit.
 import { bindForm } from '../../lib/ui.js';
 
-/**
- * Подключает форму через bindForm; handler(data, choice, form) получает значение data-choice нажатой кнопки.
- * При отправке клавишей Enter браузер «нажимает» первую кнопку формы, поэтому выбор по умолчанию берётся с неё.
- */
+// Подключает форму через bindForm; handler(data, choice, form) получает значение data-choice нажатой кнопки.
+// При отправке клавишей Enter браузер «нажимает» первую кнопку формы, поэтому выбор по умолчанию берётся с неё.
 export function bindChoiceForm(form, handler) {
   if (!form) return;
   const buttons = [...form.querySelectorAll('button[data-choice]')];

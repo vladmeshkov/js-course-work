@@ -5,7 +5,7 @@ import { formatAmount, dmy } from '../../../lib/format.js';
 import { feeNote } from '../payments-ui.js';
 import { accountOptions } from '../../../lib/account-ui.js';
 
-/** Оплата услуги поставщика - реквизит, сумма и счёт. Из шаблона поля приходят заполненными. */
+// Оплата услуги поставщика - реквизит, сумма и счёт. Из шаблона поля приходят заполненными.
 export default async function page({ params, query, navigate, refreshSession }) {
   const [{ provider, icon, form, accounts, history }, v] = await Promise.all([
     api.get(`/payments/pay/${params.providerId}`, { template: query.template }),

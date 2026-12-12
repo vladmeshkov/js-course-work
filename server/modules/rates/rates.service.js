@@ -19,11 +19,8 @@ const FALLBACK = {
   CNY: { rate: 4.6, scale: 10 }
 };
 
-/**
- * Загружает официальные курсы с api.nbrb.by. Если API недоступен, записывает запасные значения.
- * @param {typeof fetch} [fetchFn] можно подменить в тестах
- * @returns {Promise<'nbrb' | 'fallback'>}
- */
+// Загружает официальные курсы с api.nbrb.by. Если API недоступен, записывает запасные значения.
+// fetchFn - можно подменить в тестах
 export async function refreshRates(fetchFn = fetch) {
   const official = await fetchNbrb(fetchFn);
   const used = official ?? FALLBACK;
@@ -31,7 +28,7 @@ export async function refreshRates(fetchFn = fetch) {
   return official ? 'nbrb' : 'fallback';
 }
 
-/** Курсы наших валют с сайта Нацбанка или null, если сайт недоступен или прислал не все валюты. */
+// Курсы наших валют с сайта Нацбанка или null, если сайт недоступен или прислал не все валюты.
 async function fetchNbrb(fetchFn) {
   try {
     const response = await fetchFn('https://api.nbrb.by/exrates/rates?periodicity=0', {
@@ -50,10 +47,8 @@ async function fetchNbrb(fetchFn) {
   }
 }
 
-/**
- * Последние курсы Нацбанка и спреды банка.
- * @returns {Promise<Map<string, {perUnit:number, buyPercent:number, sellPercent:number}>>} BYN за единицу валюты
- */
+// Последние курсы Нацбанка и спреды банка.
+// -> BYN за единицу валюты
 async function currentRates(db = pool) {
   const rows = await ratesModel.latestWithSpreads(db);
   const map = new Map([['BYN', { perUnit: 1, buyPercent: 0, sellPercent: 0 }]]);
@@ -67,26 +62,21 @@ async function currentRates(db = pool) {
   return map;
 }
 
-/** Курс валюты, а если его нет - ошибка. */
+// Курс валюты, а если его нет - ошибка.
 function need(rates, currency) {
   const entry = rates.get(currency);
   if (!entry) throw new BusinessError(`Нет курса для валюты ${currency}`);
   return entry;
 }
 
-/**
- * Эквивалент суммы в BYN по официальному курсу (без спреда). Используется для лимитов.
- * @param {number} amount копейки
- */
+// Эквивалент суммы в BYN по официальному курсу (без спреда). Используется для лимитов.
+// amount - копейки
 export async function toBynOfficial(currency, amount, db = pool) {
   const rates = await currentRates(db);
   return roundMinor(amount * need(rates, currency).perUnit);
 }
 
-/**
- * Пересчёт многих сумм в BYN по официальному курсу - курсы читаются один раз (сводки по всем счетам).
- * @returns {Promise<(currency: string, amount: number) => number>}
- */
+// Пересчёт многих сумм в BYN по официальному курсу - курсы читаются один раз (сводки по всем счетам).
 export async function officialConverter(db = pool) {
   const rates = await currentRates(db);
   return (currency, amount) => roundMinor(amount * need(rates, currency).perUnit);
@@ -95,15 +85,13 @@ export async function officialConverter(db = pool) {
 // Курс банка - курс Нацбанка со спредом. Банк покупает валюту дешевле, а продаёт дороже.
 // Одно правило и для показа курсов, и для конвертации сумм.
 const buyRate = (rate, percent) => rate * (1 - percent / 100);
-/** банк продаёт валюту дороже курса Нацбанка */
+// банк продаёт валюту дороже курса Нацбанка
 const sellRate = (rate, percent) => rate * (1 + percent / 100);
 
-/**
- * Конвертация по курсам банка - клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
- * Курс банка = курс Нацбанка со спредом. Округление один раз, в конце.
- * @param {{from:string, to:string, amount:number}} p amount в копейках валюты from
- * @returns {Promise<number>} копейки валюты to
- */
+// Конвертация по курсам банка - клиент продаёт валюту по курсу покупки, покупает по курсу продажи.
+// Курс банка = курс Нацбанка со спредом. Округление один раз, в конце.
+// p - amount в копейках валюты from
+// -> копейки валюты to
 export async function convert({ from, to, amount }, db = pool) {
   if (from === to) return amount;
   const rates = await currentRates(db);
@@ -113,7 +101,7 @@ export async function convert({ from, to, amount }, db = pool) {
   return roundMinor(byn / sellRate(target.perUnit, target.sellPercent));
 }
 
-/** Спред банка по валютам вместе с последним курсом Нацбанка (rate - BYN за scale единиц, null - курса ещё нет). */
+// Спред банка по валютам вместе с последним курсом Нацбанка (rate - BYN за scale единиц, null - курса ещё нет).
 export async function spreads() {
   const rows = await ratesModel.spreadsWithLatestRate();
   return rows.map((r) => {
@@ -131,10 +119,10 @@ export async function spreads() {
   });
 }
 
-/** Курс с четырьмя знаками и десятичной запятой. */
+// Курс с четырьмя знаками и десятичной запятой.
 const rateText = (value) => decimalComma(value.toFixed(4));
 
-/** Курсы банка для блока «Конвертер и курсы» - курс Нацбанка, скорректированный на спред, в порядке FOREIGN. */
+// Курсы банка для блока «Конвертер и курсы» - курс Нацбанка, скорректированный на спред, в порядке FOREIGN.
 export async function bankRates() {
   const rows = (await spreads()).filter((r) => r.rate !== null && Object.hasOwn(NAMES, r.currency));
   rows.sort((a, b) => FOREIGN.indexOf(a.currency) - FOREIGN.indexOf(b.currency));
@@ -149,10 +137,8 @@ export async function bankRates() {
   }));
 }
 
-/**
- * Спред банка по валютам (сотрудник, право на курсы и тарифы).
- * @param {Record<string,{buy:string, sell:string}>} values по валютам
- */
+// Спред банка по валютам (сотрудник, право на курсы и тарифы).
+// values - по валютам
 export async function updateSpreads(userId, values) {
   const errors = {};
   const parsed = [];
@@ -174,13 +160,13 @@ export async function updateSpreads(userId, values) {
   });
 }
 
-/** Спред в процентах, число от 0 до 20, запятая допускается. null - если введено что-то другое. */
+// Спред в процентах, число от 0 до 20, запятая допускается. null - если введено что-то другое.
 function parsePercent(value) {
   const n = Number(String(value).replace(',', '.'));
   return Number.isNaN(n) || n < 0 || n > 20 ? null : n;
 }
 
-/** Обновление курсов по команде сотрудника, с записью в журнал аудита. */
+// Обновление курсов по команде сотрудника, с записью в журнал аудита.
 export async function refreshFromNbrb(userId) {
   const source = await refreshRates();
   await auditService.log({ userId, action: 'rates.refresh', details: { source } });

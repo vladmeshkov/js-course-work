@@ -7,14 +7,11 @@ import * as paymentService from '../payments/payment.service.js';
 import { CLIENT_ACTIONS, GUEST_ITEMS, STAFF_ICONS } from './search.content.js';
 import { isClient } from '../../shared/roles.js';
 
-/** Линейный значок категории платежей. */
+// Линейный значок категории платежей.
 const payIcon = (name) => categoryIcons(name).line;
 
-/**
- * Индекс быстрого поиска из шапки - разделы, действия, каталог платежей, счета и карты клиента.
- * Индекс отдаётся целиком, отбор по введённому тексту делает браузер.
- * @returns {Promise<{group: string, cat: string, icon: string, currency?: string, title: string, sub: string, hint: string, href: string}[]>}
- */
+// Индекс быстрого поиска из шапки - разделы, действия, каталог платежей, счета и карты клиента.
+// Индекс отдаётся целиком, отбор по введённому тексту делает браузер.
 export async function buildIndex(user) {
   if (!user) return GUEST_ITEMS;
   if (!isClient(user)) {

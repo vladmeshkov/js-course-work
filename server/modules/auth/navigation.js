@@ -1,6 +1,6 @@
 import { isClient } from '../../shared/roles.js';
 
-/** Пункты верхнего меню в зависимости от роли. */
+// Пункты верхнего меню в зависимости от роли.
 
 const GUEST = [
   { label: 'Вклады', href: '/deposits' },
@@ -34,7 +34,7 @@ const STAFF_SECTIONS = [
   { permission: 'eod.run', label: 'Опердень', href: '/admin/eod' }
 ];
 
-/** Пункты меню по роли. Сотрудник видит только разделы, на которые есть права. */
+// Пункты меню по роли. Сотрудник видит только разделы, на которые есть права.
 export function navFor(user) {
   if (!user) return GUEST;
   if (isClient(user)) return CLIENT;

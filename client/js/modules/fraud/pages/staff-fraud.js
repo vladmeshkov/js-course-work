@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { view } from '../../../lib/view.js';
 import { formatAmount, dateTime, waiting } from '../../../lib/format.js';
 
-/** Очередь задержанных переводов и список клиентов на особом контроле. */
+// Очередь задержанных переводов и список клиентов на особом контроле.
 export default async function page() {
   const [{ cases, special }, v] = await Promise.all([
     api.get('/staff/fraud'),

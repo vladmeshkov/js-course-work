@@ -27,51 +27,48 @@ import * as fraudService from '../fraud/fraud.service.js';
 import * as otpService from '../auth/otp.service.js';
 import { requireVerified } from '../clients/client.service.js';
 
-/** код банка - 4 символа после контрольных цифр IBAN */
+// код банка - 4 символа после контрольных цифр IBAN
 export const bankCodeOf = (iban) => cleanIban(iban).slice(4, 8);
 
 export const banks = () => interbankModel.listBanks();
 
 const verifiedClient = (userId) => requireVerified(userId, 'Переводы доступны после проверки анкеты сотрудником банка');
 
-/** код подтверждения привязан к конкретному переводу */
+// код подтверждения привязан к конкретному переводу
 const otpPurpose = (id) => `interbank:${id}`;
 
 // Все уведомления про межбанк ведут на одну страницу.
 const notifyClient = (userId, title, body, db) =>
   notify(userId, { type: 'transfer', title, body, link: '/transfers/interbank' }, db);
 
-/** Комиссия - процент от суммы, но не меньше минимальной. */
+// Комиссия - процент от суммы, но не меньше минимальной.
 async function feeFor(amount, db = pool) {
   const percent = await settingsModel.getNumber('interbank.fee_percent', db);
   const min = await settingsModel.getNumber('interbank.min_fee', db);
   return Math.max(min, percentOf(amount, percent));
 }
 
-/** Хватает ли на счёте денег на сумму с комиссией, если не считать уже зарезервированное. */
+// Хватает ли на счёте денег на сумму с комиссией, если не считать уже зарезервированное.
 function ensureEnough(account, held, total) {
   if (account.balance - held - account.min_balance < total)
     throw new BusinessError('Недостаточно средств с учётом комиссии', 'insufficient_funds');
 }
 
-/** Имя отправителя или получателя - от 3 до 150 символов. Возвращает текст ошибки или null. */
+// Имя отправителя или получателя - от 3 до 150 символов. Возвращает текст ошибки или null.
 function nameError(name, emptyText) {
   if (name.length < 3) return emptyText;
   if (name.length > 150) return 'Не длиннее 150 символов';
   return null;
 }
 
-/** назначение и имя получателя обрезаем до размера поля */
+// назначение и имя получателя обрезаем до размера поля
 const shortText = (value) =>
   String(value ?? '')
     .trim()
     .slice(0, 140);
 
-/**
- * Оформляет перевод в другой банк. Возвращает перевод и код подтверждения.
- * @param {number} userId
- * @param {{fromAccountId:number, iban:string, name:string, amount:number, purpose?:string}} input
- */
+// Оформляет перевод в другой банк. Возвращает перевод и код подтверждения.
+// input - { fromAccountId, iban, name, amount, purpose }
 export async function createTransfer(userId, input) {
   const client = await verifiedClient(userId);
   const { iban, bank, name, from } = await checkForm(client, input);
@@ -102,7 +99,7 @@ export async function createTransfer(userId, input) {
   return { transfer, otpCode, bank };
 }
 
-/** Проверяет форму перевода целиком и возвращает разобранные данные. */
+// Проверяет форму перевода целиком и возвращает разобранные данные.
 async function checkForm(client, input) {
   const errors = {};
 
@@ -134,17 +131,17 @@ async function checkForm(client, input) {
 
 export const findForUser = (userId, id) => interbankModel.findForUser(userId, id);
 
-/** Перевод клиента. Чужой перевод выглядит так же, как несуществующий (404). */
+// Перевод клиента. Чужой перевод выглядит так же, как несуществующий (404).
 export async function getForUser(userId, id) {
   const transfer = await findForUser(userId, id);
   if (!transfer) throw new NotFoundError('Перевод не найден');
   return transfer;
 }
 
-/** Сколько ещё живёт код подтверждения и сколько попыток осталось. */
+// Сколько ещё живёт код подтверждения и сколько попыток осталось.
 export const codeStatus = (userId, id) => otpService.codeStatus(userId, otpPurpose(id));
 
-/** Клиент ввёл код - резервируем деньги и ставим платёж в очередь клиринга (или на проверку). */
+// Клиент ввёл код - резервируем деньги и ставим платёж в очередь клиринга (или на проверку).
 export async function confirm(userId, id, code) {
   const transfer = await getForUser(userId, id);
   if (transfer.status !== 'pending_otp') throw new BusinessError('Перевод уже обработан');
@@ -178,7 +175,7 @@ export async function confirm(userId, id, code) {
   });
 }
 
-/** Подозрительный платёж ждёт решения специалиста по мониторингу, деньги уже зарезервированы. */
+// Подозрительный платёж ждёт решения специалиста по мониторингу, деньги уже зарезервированы.
 async function sendToReview(db, userId, transfer, risk, holdId) {
   await interbankModel.setStatus(db, transfer.id, 'review', holdId);
   await fraudService.recordInterbankCase(db, transfer, risk);
@@ -195,7 +192,7 @@ async function sendToReview(db, userId, transfer, risk, holdId) {
   return { ...transfer, status: 'review', hold_id: holdId };
 }
 
-/** Обычный платёж встаёт в очередь и уйдёт при закрытии дня. */
+// Обычный платёж встаёт в очередь и уйдёт при закрытии дня.
 async function putInQueue(db, userId, transfer, risk, holdId) {
   // Особый контроль не задерживает платёж, но оставляет запись для специалиста.
   if (risk.special) await fraudService.recordInterbankCase(db, transfer, risk);
@@ -219,7 +216,7 @@ async function putInQueue(db, userId, transfer, risk, holdId) {
   return { ...transfer, status: 'queued', hold_id: holdId };
 }
 
-/** Пока платёж не ушёл в клиринг, клиент может его отозвать. */
+// Пока платёж не ушёл в клиринг, клиент может его отозвать.
 export async function cancel(userId, id) {
   return withTransaction(async (db) => {
     const transfer = await interbankModel.lock(db, id, userId);
@@ -232,12 +229,9 @@ export async function cancel(userId, id) {
   });
 }
 
-/**
- * Клиринг - при закрытии дня вся очередь уходит одним пакетом.
- * @param {{query: Function}} db
- * @param {string} date банковская дата пакета
- * @returns {Promise<{sent:number, rejected:number, total:number}>}
- */
+// Клиринг - при закрытии дня вся очередь уходит одним пакетом.
+// date - банковская дата пакета
+// -> { sent, rejected, total }
 export async function processClearing(db, date) {
   const queued = await interbankModel.lockQueued(db);
   if (!queued.length) return { sent: 0, rejected: 0, total: 0 };
@@ -286,7 +280,7 @@ export async function processClearing(db, date) {
   return stats;
 }
 
-/** Списывает один платёж пакета - резерв превращается в настоящее списание на корсчёт (и комиссию в доход). */
+// Списывает один платёж пакета - резерв превращается в настоящее списание на корсчёт (и комиссию в доход).
 async function sendOne(db, transfer, bank, batch, date, { correspondent, income }) {
   await holdModel.close(db, transfer.hold_id, 'captured');
   const entries = [{ debit: transfer.account_id, credit: correspondent.id, amount: transfer.amount, currency: 'BYN' }];
@@ -307,12 +301,9 @@ async function sendOne(db, transfer, bank, batch, date, { correspondent, income 
   await interbankModel.markSent(db, transfer.id, { documentId, batchId: batch.id, date });
 }
 
-/**
- * Входящий платёж из другого банка. Его вносит операционист.
- * @param {number} operatorId
- * @param {{iban:string, bankCode:string, name:string, amount:number, purpose?:string, key?:string}} p
- *   iban - счёт нашего клиента, key - ключ идемпотентности (защита от двойного нажатия)
- */
+// Входящий платёж из другого банка. Его вносит операционист.
+// p - { iban, bankCode, name, amount, purpose, key }
+// iban - счёт нашего клиента, key - ключ идемпотентности (защита от двойного нажатия)
 export async function registerIncoming(operatorId, { iban, bankCode, name, amount, purpose, key }) {
   const requestKey = idempotencyKey('incoming', operatorId, key);
   const errors = {};
@@ -389,7 +380,7 @@ export async function registerIncoming(operatorId, { iban, bankCode, name, amoun
 
 export const listForUser = (userId) => interbankModel.listForUser(userId);
 
-/** Всё для страницы клиринга у администратора - пакеты, очередь и список банков. */
+// Всё для страницы клиринга у администратора - пакеты, очередь и список банков.
 export async function clearingOverview() {
   const [batches, queue, banks] = await Promise.all([
     interbankModel.listBatches(),

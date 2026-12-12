@@ -12,7 +12,7 @@ export async function findProduct(id, db = { query }) {
   return rows[0];
 }
 
-/** Заявка вместе с анкетными данными и результатом скоринга. */
+// Заявка вместе с анкетными данными и результатом скоринга.
 export async function insertApplication(db, a) {
   const { insertId } = await db.query(
     `INSERT INTO loan_applications (client_id, product_id, target_account_id, amount, term_months, schedule_type, rate_percent,
@@ -52,7 +52,7 @@ export async function findApplication(id, db = { query }) {
   return rows[0];
 }
 
-/** Блокирует заявку, чтобы решение не приняли дважды. */
+// Блокирует заявку, чтобы решение не приняли дважды.
 export async function lockApplication(db, id) {
   const { rows } = await db.query('SELECT * FROM loan_applications WHERE id = ? FOR UPDATE', [id]);
   return rows[0];
@@ -63,13 +63,13 @@ export async function listApplicationsByClient(clientId) {
   return rows;
 }
 
-/** Заявки по статусу, для очереди специалиста. */
+// Заявки по статусу, для очереди специалиста.
 export async function listByStatus(status) {
   const { rows } = await query(`${APP_SELECT} WHERE a.status = ? ORDER BY a.id`, [status]);
   return rows;
 }
 
-/** Последние решения по заявкам (ручные и автоматические) с логином специалиста. */
+// Последние решения по заявкам (ручные и автоматические) с логином специалиста.
 export async function listDecided(limit = 30) {
   const { rows } = await query(
     `SELECT a.*, p.name AS product_name, c.last_name, c.first_name, c.patronymic, c.birth_date, u.login AS decided_login
@@ -82,7 +82,7 @@ export async function listDecided(limit = 30) {
   return rows;
 }
 
-/** Ежемесячные платежи клиента по действующим кредитам банка - ближайший неоплаченный платёж каждого кредита. */
+// Ежемесячные платежи клиента по действующим кредитам банка - ближайший неоплаченный платёж каждого кредита.
 export async function monthlyPaymentsInBank(clientId) {
   const { rows } = await query(
     `SELECT COALESCE(SUM(s.principal + s.interest), 0) AS total
@@ -94,7 +94,7 @@ export async function monthlyPaymentsInBank(clientId) {
   return Number(rows[0].total);
 }
 
-/** Кредитная история клиента в банке - заявки по статусам, действующие кредиты, долг и просроченные платежи. */
+// Кредитная история клиента в банке - заявки по статусам, действующие кредиты, долг и просроченные платежи.
 export async function clientCreditHistory(clientId, exceptApplicationId) {
   const apps = await query(
     'SELECT status, COUNT(*) AS n FROM loan_applications WHERE client_id = ? AND id <> ? GROUP BY status',
@@ -126,7 +126,7 @@ export async function clientCreditHistory(clientId, exceptApplicationId) {
   };
 }
 
-/** Решение специалиста по заявке. */
+// Решение специалиста по заявке.
 export async function decideApplication(db, id, { status, comment, userId }) {
   await db.query(
     'UPDATE loan_applications SET status = ?, decision_comment = ?, decided_by = ?, decided_at = UTC_TIMESTAMP(3) WHERE id = ?',
@@ -161,7 +161,7 @@ export async function insertLoan(db, l) {
   return (await db.query('SELECT * FROM loans WHERE id = ?', [insertId])).rows[0];
 }
 
-/** Строки графика платежей нового кредита. */
+// Строки графика платежей нового кредита.
 export async function insertInstallments(db, loanId, rows) {
   for (const r of rows) {
     await db.query('INSERT INTO loan_schedule (loan_id, no, due_date, principal, interest) VALUES (?, ?, ?, ?, ?)', [
@@ -174,7 +174,7 @@ export async function insertInstallments(db, loanId, rows) {
   }
 }
 
-/** Кредиты клиента с датой ближайшего платежа, активные сверху. */
+// Кредиты клиента с датой ближайшего платежа, активные сверху.
 export async function listLoansByClient(clientId) {
   const { rows } = await query(
     `SELECT l.*, (SELECT min(due_date) FROM loan_schedule s WHERE s.loan_id = l.id AND s.status IN ('planned', 'overdue')) AS next_due
@@ -194,7 +194,7 @@ export async function lockLoan(db, id) {
   return rows[0];
 }
 
-/** График платежей без отменённых строк. */
+// График платежей без отменённых строк.
 export async function schedule(loanId, db = { query }) {
   const { rows } = await db.query(
     "SELECT * FROM loan_schedule WHERE loan_id = ? AND status <> 'cancelled' ORDER BY no",
@@ -211,7 +211,7 @@ export async function lockActiveLoans(db) {
   return rows;
 }
 
-/** Платежи, срок которых наступил. Блокируются до конца закрытия дня. */
+// Платежи, срок которых наступил. Блокируются до конца закрытия дня.
 export async function dueInstallments(db, loanId, date) {
   const { rows } = await db.query(
     "SELECT * FROM loan_schedule WHERE loan_id = ? AND status IN ('planned', 'overdue') AND due_date <= ? ORDER BY no FOR UPDATE",
@@ -223,13 +223,13 @@ export async function dueInstallments(db, loanId, date) {
 const INSTALLMENT_FIELDS = ['status', 'paid_date', 'penalty', 'penalty_from'];
 const LOAN_FIELDS = ['principal_balance', 'last_paid_date', 'status', 'closed_date'];
 
-/** Отметка платежа графика - меняются только столбцы из INSTALLMENT_FIELDS. */
+// Отметка платежа графика - меняются только столбцы из INSTALLMENT_FIELDS.
 export async function markInstallment(db, id, fields) {
   const set = setClause(fields, INSTALLMENT_FIELDS);
   await db.query(`UPDATE loan_schedule SET ${set.sql} WHERE id = ?`, [...set.values, id]);
 }
 
-/** Изменение кредита - меняются только столбцы из LOAN_FIELDS. */
+// Изменение кредита - меняются только столбцы из LOAN_FIELDS.
 export async function updateLoan(db, id, fields) {
   const set = setClause(fields, LOAN_FIELDS);
   await db.query(`UPDATE loans SET ${set.sql} WHERE id = ?`, [...set.values, id]);
@@ -248,7 +248,7 @@ export async function deletePlanned(db, loanId) {
   await db.query("DELETE FROM loan_schedule WHERE loan_id = ? AND status = 'planned'", [loanId]);
 }
 
-/** Платежи, до даты которых осталось не больше 3 дней и о которых ещё не напоминали. */
+// Платежи, до даты которых осталось не больше 3 дней и о которых ещё не напоминали.
 export async function installmentsToRemind(db, date) {
   const { rows } = await db.query(
     `SELECT s.id, s.loan_id, s.due_date, s.principal, s.interest, c.user_id
@@ -260,7 +260,7 @@ export async function installmentsToRemind(db, date) {
   return rows;
 }
 
-/** Напоминание о платеже уже отправлено. */
+// Напоминание о платеже уже отправлено.
 export async function markReminded(db, installmentId) {
   await db.query('UPDATE loan_schedule SET reminded = true WHERE id = ?', [installmentId]);
 }

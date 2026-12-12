@@ -1,7 +1,7 @@
 // Русские подписи для внутренних кодов - виды документов (проводок) и события журнала аудита.
 // Код без подписи показывается как есть, чтобы новое событие не пропало из таблицы.
 
-/** Виды документов двойной записи. */
+// Виды документов двойной записи.
 const DOCUMENTS = {
   transfer_own: 'Перевод между своими счетами',
   transfer_client: 'Перевод клиенту банка',
@@ -26,7 +26,7 @@ const DOCUMENTS = {
   cash_reinforce: 'Подкрепление кассы'
 };
 
-/** События журнала аудита. */
+// События журнала аудита.
 const ACTIONS = {
   'auth.login': 'Вход',
   'auth.logout': 'Выход',
@@ -85,7 +85,7 @@ const ACTIONS = {
   'eod.close_day': 'Закрытие дня'
 };
 
-/** Объекты записей журнала. */
+// Объекты записей журнала.
 const ENTITIES = {
   account: 'Счёт',
   autopayment: 'Автоплатёж',
@@ -104,14 +104,14 @@ const ENTITIES = {
   user: 'Пользователь'
 };
 
-/** Подпись объекта журнала, например «Заявка № 26». */
+// Подпись объекта журнала, например «Заявка № 26».
 export const entityLabel = (entity) => (Object.hasOwn(ENTITIES, entity) ? ENTITIES[entity] : entity);
 
-/** События журнала для выбора в фильтре - [код, подпись] по алфавиту подписи. */
+// События журнала для выбора в фильтре - [код, подпись] по алфавиту подписи.
 export const actionChoices = () => Object.entries(ACTIONS).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
 
-/** Подпись вида документа, например «Перевод клиенту банка». */
+// Подпись вида документа, например «Перевод клиенту банка».
 export const documentLabel = (type) => (Object.hasOwn(DOCUMENTS, type) ? DOCUMENTS[type] : type);
 
-/** Подпись события журнала, например «Вход». */
+// Подпись события журнала, например «Вход».
 export const actionLabel = (action) => (Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : action);

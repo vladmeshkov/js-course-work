@@ -5,7 +5,7 @@ import { formatAmount, dmy, percent } from '../../../lib/format.js';
 // Приписка к названию вклада по его состоянию - у действующего её нет.
 const SUFFIX = { active: '', closed: ', закрыт по окончании срока' };
 
-/** Карточка вклада клиента. */
+// Карточка вклада клиента.
 export default async function page({ params }) {
   const [{ deposit, progress, daysLeft }, v] = await Promise.all([
     api.get(`/deposits/${params.id}`),

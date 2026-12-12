@@ -27,18 +27,16 @@ const FRAUD_KEYS = [
   'special_control'
 ];
 
-/** Баллы риска по правилам; сумма баллов сравнивается с порогами из настроек (fraud.*). */
+// Баллы риска по правилам; сумма баллов сравнивается с порогами из настроек (fraud.*).
 const RISK_POINTS = { large_amount: 40, new_recipient: 30, velocity: 30, new_client: 20 };
-/** Клиент считается новым столько дней после регистрации. */
+// Клиент считается новым столько дней после регистрации.
 const NEW_CLIENT_DAYS = 3;
 
-/**
- * Общие правила риска перевода - крупная сумма, новый получатель, частые переводы, новый клиент.
- * Сумма баллов сравнивается с порогами из настроек.
- * @param {{amountByn:number, clientId:number}} ctx
- * @param {{isKnownRecipient:() => Promise<boolean>, recentCount:(minutes:number) => Promise<number>}} history
- * @returns {Promise<{score:number, reasons:Array<{rule:string, points:number, text:string}>, decision:'allow'|'confirm'|'review', special:boolean}>}
- */
+// Общие правила риска перевода - крупная сумма, новый получатель, частые переводы, новый клиент.
+// Сумма баллов сравнивается с порогами из настроек.
+// ctx - { amountByn, clientId }
+// history - { isKnownRecipient }
+// -> { score, reasons, decision, special }
 async function assess(ctx, history, db) {
   const cfg = await settingsModel.getNumbers(
     FRAUD_KEYS.map((k) => `fraud.${k}`),
@@ -74,10 +72,8 @@ async function assess(ctx, history, db) {
   return { score, reasons, decision, special: ctx.amountByn >= s('fraud.special_control') };
 }
 
-/**
- * Риск перевода другому клиенту банка.
- * @param {{userId:number, clientId:number, toAccountId:number, amountByn:number}} ctx
- */
+// Риск перевода другому клиенту банка.
+// ctx - { userId, clientId, toAccountId, amountByn }
 export function evaluate(ctx, db = { query }) {
   return assess(
     ctx,
@@ -89,11 +85,9 @@ export function evaluate(ctx, db = { query }) {
   );
 }
 
-/**
- * Риск перевода в другой банк. Новый получатель - IBAN, на который клиент ещё не отправлял платежей.
- * Частоту считаем по всем переводам другим людям - и внутри банка, и в другие банки.
- * @param {{userId:number, clientId:number, counterpartyIban:string, amountByn:number}} ctx
- */
+// Риск перевода в другой банк. Новый получатель - IBAN, на который клиент ещё не отправлял платежей.
+// Частоту считаем по всем переводам другим людям - и внутри банка, и в другие банки.
+// ctx - { userId, clientId, counterpartyIban, amountByn }
 export function evaluateInterbank(ctx, db = { query }) {
   return assess(
     ctx,
@@ -107,18 +101,16 @@ export function evaluateInterbank(ctx, db = { query }) {
   );
 }
 
-/**
- * Как записать случай. Задержанный перевод попадает в очередь специалиста (open).
- * Остальные случаи только сохраняются (auto). Пропущенный перевод попадает сюда,
- * только если это операция особого контроля, поэтому его решение - special.
- */
+// Как записать случай. Задержанный перевод попадает в очередь специалиста (open).
+// Остальные случаи только сохраняются (auto). Пропущенный перевод попадает сюда,
+// только если это операция особого контроля, поэтому его решение - special.
 const caseRecord = (risk) => ({
   ...risk,
   decision: risk.decision === 'allow' ? 'special' : risk.decision,
   status: risk.decision === 'review' ? 'open' : 'auto'
 });
 
-/** Записывает случай по переводу клиенту банка. */
+// Записывает случай по переводу клиенту банка.
 export const recordCase = (db, intent, risk) =>
   fraudModel.insertCase(
     db,
@@ -126,7 +118,7 @@ export const recordCase = (db, intent, risk) =>
     caseRecord(risk)
   );
 
-/** Записывает случай по переводу в другой банк. */
+// Записывает случай по переводу в другой банк.
 export const recordInterbankCase = (db, transfer, risk) =>
   fraudModel.insertCase(
     db,
@@ -141,16 +133,13 @@ export async function findCase(id) {
   return fraudCase;
 }
 
-/** Отчёт по операциям особого контроля. */
+// Отчёт по операциям особого контроля.
 export const specialControlReport = (limit) => fraudModel.listSpecialControl(limit);
 
-/**
- * Решение специалиста по задержанному переводу. Всё решение идёт одной транзакцией:
- * случай блокируется (параллельные «одобрить» и «отклонить» обрабатываются по очереди).
- * Что сделать с самим переводом, решает модуль переводов - он передаёт функцию resolve.
- * Так антифрод не знает, как устроены переводы внутри банка и в другие банки.
- * @param {(db:{query:Function}, fraudCase:object, decision:{approve:boolean, comment:string}) => Promise<void>} resolve
- */
+// Решение специалиста по задержанному переводу. Всё решение идёт одной транзакцией:
+// случай блокируется (параллельные «одобрить» и «отклонить» обрабатываются по очереди).
+// Что сделать с самим переводом, решает модуль переводов - он передаёт функцию resolve.
+// Так антифрод не знает, как устроены переводы внутри банка и в другие банки.
 export async function review(officerId, caseId, { approve, comment }, resolve) {
   const text = String(comment ?? '').trim();
   await withTransaction(async (db) => {

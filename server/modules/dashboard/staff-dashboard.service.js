@@ -9,7 +9,7 @@ import * as interbankService from '../transfers/interbank.service.js';
 import * as ledgerService from '../ledger/ledger.service.js';
 import { navFor } from '../auth/navigation.js';
 
-/** Значок и подпись раздела на рабочем месте. */
+// Значок и подпись раздела на рабочем месте.
 const SECTIONS = {
   '/staff/kyc': ['check', 'Проверка анкет новых клиентов'],
   '/staff/cash': ['cash', 'Взнос и выдача наличных'],
@@ -26,13 +26,11 @@ const SECTIONS = {
   '/admin/eod': ['calendar', 'Закрытие операционного дня']
 };
 
-/** Плитка-показатель. hot - подсветить, если в очереди кто-то ждёт. */
+// Плитка-показатель. hot - подсветить, если в очереди кто-то ждёт.
 const metric = (label, value, href, icon, hot = false) => ({ label, value, href, icon, hot });
 
-/**
- * Блоки очередей (анкеты, кредиты, антифрод) - показатели и несколько ближайших задач.
- * forUser вызывает их только по правам роли.
- */
+// Блоки очередей (анкеты, кредиты, антифрод) - показатели и несколько ближайших задач.
+// forUser вызывает их только по правам роли.
 async function kycBlock() {
   const n = await staffModel.count('kycSubmitted');
   const rows = await staffModel.submittedKyc();
@@ -51,7 +49,7 @@ async function kycBlock() {
   };
 }
 
-/** Блок кредитного специалиста на рабочем месте. */
+// Блок кредитного специалиста на рабочем месте.
 async function loansBlock() {
   const n = await staffModel.count('loansToReview');
   const rows = await staffModel.loansToReview();
@@ -73,7 +71,7 @@ async function loansBlock() {
   };
 }
 
-/** Блок антифрода на рабочем месте. */
+// Блок антифрода на рабочем месте.
 async function fraudBlock() {
   const n = await staffModel.count('openFraudCases');
   const rows = await staffModel.openFraudCases();
@@ -92,7 +90,7 @@ async function fraudBlock() {
   };
 }
 
-/** Показатели администратора - пользователи и неудачные входы. */
+// Показатели администратора - пользователи и неудачные входы.
 async function adminMetrics(can) {
   const list = [];
   if (can('users.manage')) {
@@ -107,7 +105,7 @@ async function adminMetrics(can) {
   return list;
 }
 
-/** «Состояние системы» - сверка проводок по валютам, клиринг, деньги банка, резервные копии, последние события. */
+// «Состояние системы» - сверка проводок по валютам, клиринг, деньги банка, резервные копии, последние события.
 async function systemState(can) {
   const eod = can('eod.run');
   const trial = eod ? await ledgerService.trialBalance(pool) : [];
@@ -124,10 +122,8 @@ async function systemState(can) {
   };
 }
 
-/**
- * Главная сотрудника - показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
- * @param {{permissions:string[]}} user
- */
+// Главная сотрудника - показатели и ближайшие задачи только по тем разделам, на которые у роли есть права.
+// user - { permissions }
 export async function forUser(user) {
   // блоки собираются только по тем правам, что есть у сотрудника
   const can = (p) => user.permissions.includes(p);

@@ -2,7 +2,7 @@ import { api } from '../../../lib/api.js';
 import { formatAmount, formatIban } from '../../../lib/format.js';
 import { confirmPage } from '../xfer-ui.js';
 
-/** Подтверждение перевода в другой банк. */
+// Подтверждение перевода в другой банк.
 export default async function page({ params, navigate, refreshSession }) {
   const { transfer, code, demoCode } = await api.get(`/transfers/interbank/${params.id}/confirm`);
   // перевод уже не ждёт кода - возвращаем к списку переводов

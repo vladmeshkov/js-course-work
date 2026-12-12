@@ -16,7 +16,7 @@ const isUnpaid = (row) => row.status === 'planned' || row.status === 'overdue';
 const loanNotice = (loan, title, body, db) =>
   notify(loan.user_id, { type: 'loan', title, body, link: `/loans/${loan.id}` }, db);
 
-/** Списывает один платёж графика. Долг - на ссудный счёт, проценты и пеня - в доходы банка. */
+// Списывает один платёж графика. Долг - на ссудный счёт, проценты и пеня - в доходы банка.
 async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
   const income = await ensureInternalAccount(db, 'income', 'BYN');
   const entries = [];
@@ -30,17 +30,15 @@ async function chargeInstallment(db, loan, row, penalty, initiatedBy = null) {
   );
 }
 
-/**
- * Пеня по платежу на дату. К уже начисленной пене добавляется процент в день от суммы платежа
- * за каждый день просрочки с прошлого начисления (а если начислений ещё не было - с даты платежа).
- */
+// Пеня по платежу на дату. К уже начисленной пене добавляется процент в день от суммы платежа
+// за каждый день просрочки с прошлого начисления (а если начислений ещё не было - с даты платежа).
 export function penaltyOn(row, date, percentPerDay) {
   if (row.status !== 'overdue') return row.penalty;
   const days = daysBetween(row.penalty_from ?? row.due_date, date);
   return days > 0 ? row.penalty + percentOf((row.principal + row.interest) * days, percentPerDay) : row.penalty;
 }
 
-/** Хватит ли на счёте свободных денег (без резервов и неснижаемого остатка). */
+// Хватит ли на счёте свободных денег (без резервов и неснижаемого остатка).
 async function canPay(db, accountId, amount) {
   const account = await accountModel.findById(accountId, db);
   if (account.status !== 'open') return false;
@@ -48,14 +46,10 @@ async function canPay(db, accountId, amount) {
   return account.balance - held - account.min_balance >= amount;
 }
 
-/**
- * Обслуживание всех действующих кредитов при закрытии дня.
- * Наступил срок платежа - списываем его со счёта клиента. Денег не хватает - платёж становится просроченным,
- * каждый день по нему растёт пеня, а списать его пробуем снова при следующем закрытии дня.
- * @param {import('../../db/pool.js').Db} db
- * @param {string} date
- * @returns {Promise<{paid:number, overdue:number, closed:number, failed:number}>}
- */
+// Обслуживание всех действующих кредитов при закрытии дня.
+// Наступил срок платежа - списываем его со счёта клиента. Денег не хватает - платёж становится просроченным,
+// каждый день по нему растёт пеня, а списать его пробуем снова при следующем закрытии дня.
+// -> { paid, overdue, closed, failed }
 export async function processLoans(db, date) {
   const penaltyPercent = await settingsModel.getNumber('loan.penalty_percent_day', db);
   const stats = { paid: 0, overdue: 0, closed: 0, failed: 0 };
@@ -72,7 +66,7 @@ export async function processLoans(db, date) {
   return stats;
 }
 
-/** Списывает или переводит в просрочку платежи одного кредита, срок которых наступил. */
+// Списывает или переводит в просрочку платежи одного кредита, срок которых наступил.
 async function serviceLoan(db, loan, date, penaltyPercent) {
   const counts = { paid: 0, overdue: 0, closed: 0 };
   let balance = loan.principal_balance;
@@ -124,10 +118,8 @@ async function serviceLoan(db, loan, date, penaltyPercent) {
   return counts;
 }
 
-/**
- * Напоминания о платежах - за 3 дня до даты, по одному на каждый платёж.
- * @returns {Promise<number>} сколько напоминаний отправлено
- */
+// Напоминания о платежах - за 3 дня до даты, по одному на каждый платёж.
+// -> сколько напоминаний отправлено
 export async function sendReminders(db, date) {
   const rows = await loanModel.installmentsToRemind(db, date);
   for (const r of rows) {

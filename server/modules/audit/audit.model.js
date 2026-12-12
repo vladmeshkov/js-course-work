@@ -2,7 +2,7 @@
 import { query } from '../../db/pool.js';
 import { likePattern } from '../../shared/validate.js';
 
-/** Новая запись журнала. Без db пишет вне транзакции. */
+// Новая запись журнала. Без db пишет вне транзакции.
 export async function insert(db, e) {
   await (db ?? { query }).query(
     `INSERT INTO audit_log (user_id, action, entity, entity_id, result, ip, details)
@@ -19,10 +19,8 @@ export async function insert(db, e) {
   );
 }
 
-/**
- * Журнал аудита с фильтрами - логин, начало кода действия, результат, последние days дней.
- * Возвращает одну страницу (limit записей с offset) и общее число записей.
- */
+// Журнал аудита с фильтрами - логин, начало кода действия, результат, последние days дней.
+// Возвращает одну страницу (limit записей с offset) и общее число записей.
 export async function search({ login = '', action = '', result = '', days = 0 } = {}, { limit = 50, offset = 0 } = {}) {
   const params = [];
   const where = [];
@@ -52,7 +50,7 @@ export async function search({ login = '', action = '', result = '', days = 0 } 
   return { rows, total: Number(count[0].total) };
 }
 
-/** Последние события пользователя нужных видов (входы, смены пароля). */
+// Последние события пользователя нужных видов (входы, смены пароля).
 export async function recentForUser(userId, actions, limit = 5) {
   const { rows } = await query(
     `SELECT at, action, result, ip FROM audit_log

@@ -34,7 +34,7 @@ const FORM_FIELDS = [
 const ID_TAKEN = { idNumber: 'Клиент с таким идентификационным номером уже подавал заявку' };
 const LOGIN_TAKEN = { login: 'Этот логин уже занят' };
 
-/** Поля анкеты в едином виде - без лишних пробелов, логин строчными, документы прописными. */
+// Поля анкеты в едином виде - без лишних пробелов, логин строчными, документы прописными.
 function readForm(form) {
   const f = Object.fromEntries(FORM_FIELDS.map((k) => [k, text(form[k])]));
   return {
@@ -50,7 +50,7 @@ function readForm(form) {
   };
 }
 
-/** Проверка анкеты регистрации, ошибки собираются по всем полям сразу. */
+// Проверка анкеты регистрации, ошибки собираются по всем полям сразу.
 function checkForm(values) {
   const errors = check(values, {
     lastName: [rules.required, rules.personName, rules.maxLength(100)],
@@ -68,7 +68,7 @@ function checkForm(values) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
-/** Логин, идентификационный номер и телефон не должны повторяться у разных клиентов. */
+// Логин, идентификационный номер и телефон не должны повторяться у разных клиентов.
 async function ensureUnique(values, idHash) {
   if (await userModel.findByLogin(values.login)) throw new ValidationError(LOGIN_TAKEN);
   if (await clientModel.existsByIdHash(idHash)) throw new ValidationError(ID_TAKEN);
@@ -77,12 +77,8 @@ async function ensureUnique(values, idHash) {
   }
 }
 
-/**
- * Заявка гостя на подключение - создаёт пользователя-клиента и анкету со статусом «подана».
- * Счёт откроется после проверки анкеты операционистом.
- * @param {Record<string, string>} form
- * @param {string} [ip]
- */
+// Заявка гостя на подключение - создаёт пользователя-клиента и анкету со статусом «подана».
+// Счёт откроется после проверки анкеты операционистом.
 export async function register(form, ip) {
   const values = readForm(form);
   checkForm(values);
@@ -114,14 +110,11 @@ export async function register(form, ip) {
   });
 }
 
-/** Учётная запись временно заблокирована после серии неудачных входов. */
+// Учётная запись временно заблокирована после серии неудачных входов.
 const isLockedNow = (user) => Boolean(user.locked_until) && new Date(user.locked_until) > new Date();
 
-/**
- * Проверка логина и пароля с блокировкой после серии неудач.
- * Одинаковое сообщение для неверного логина и пароля, чтобы нельзя было перебирать логины.
- * @returns {Promise<import('./user.model.js').UserRow>}
- */
+// Проверка логина и пароля с блокировкой после серии неудач.
+// Одинаковое сообщение для неверного логина и пароля, чтобы нельзя было перебирать логины.
 export async function login(loginName, password, ip) {
   const generic = new AppError('Неверный логин или пароль', 401, 'bad_credentials');
   const name = text(loginName).trim().toLowerCase().slice(0, 64);
@@ -151,22 +144,20 @@ export async function login(loginName, password, ip) {
   return user;
 }
 
-/** Хэш пароля bcrypt. */
+// Хэш пароля bcrypt.
 export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
-/** Совпадает ли пароль с паролем пользователя. */
+// Совпадает ли пароль с паролем пользователя.
 export async function verifyPassword(userId, password) {
   const secrets = await userModel.findSecrets(userId);
   return Boolean(secrets) && bcrypt.compare(text(password), secrets.password_hash);
 }
 
-/**
- * Полный вход завершён (пароль и, если включён, второй фактор) - счётчик неудач сбрасывается,
- * запоминается время входа, пользователь получает уведомление.
- * @returns {{ home: string }} куда направить пользователя
- */
+// Полный вход завершён (пароль и, если включён, второй фактор) - счётчик неудач сбрасывается,
+// запоминается время входа, пользователь получает уведомление.
+// -> куда направить пользователя
 export async function completeLogin(user, ip) {
   await userModel.registerSuccessfulLogin(user.id);
   await notificationService.notify(user.id, {
@@ -178,24 +169,24 @@ export async function completeLogin(user, ip) {
   return { home: homeOf(user) };
 }
 
-/** Стартовая страница пользователя - кабинет клиента или рабочее место сотрудника. */
+// Стартовая страница пользователя - кабинет клиента или рабочее место сотрудника.
 export const homeOf = (user) => (isClient(user) ? '/cabinet' : '/workplace');
 
-/** Неверный второй фактор считается неудачным входом - после серии неудач учётная запись блокируется на время. */
+// Неверный второй фактор считается неудачным входом - после серии неудач учётная запись блокируется на время.
 export const recordFailedLogin = (userId) =>
   userModel.registerFailedLogin(userId, config.login.maxAttempts, config.login.lockMinutes);
 
-/** Пользователь, если он не заблокирован и не исчерпал попытки входа, иначе null. */
+// Пользователь, если он не заблокирован и не исчерпал попытки входа, иначе null.
 export async function findActiveUser(userId) {
   const user = await userModel.findById(userId);
   if (!user || user.status === 'blocked' || isLockedNow(user)) return null;
   return user;
 }
 
-/** Согласие дублировать уведомления на почту. */
+// Согласие дублировать уведомления на почту.
 export const setNotifyEmail = (userId, enabled) => userModel.setNotifyEmail(userId, enabled);
 
-/** Фамилия и имя клиента для шапки (у сотрудника анкеты нет). */
+// Фамилия и имя клиента для шапки (у сотрудника анкеты нет).
 export async function personOf(user) {
   if (!isClient(user)) return { lastName: '', firstName: '' };
   const client = await clientModel.findByUserId(user.id);

@@ -1,41 +1,32 @@
 import { addMonths } from '../../shared/dates.js';
 import { roundMinor } from '../../shared/money.js';
 
-/*
- * Графики платежей. Проценты считаются по месячной ставке - годовая / 12 / 100.
- * Аннуитет A = S * i / (1 - (1 + i)^(-n)).
- * Дифференцированный - платёж_k = S / n + остаток_k * i.
- * Округление до копейки в каждом периоде, последний платёж закрывает остаток.
- */
+// Графики платежей. Проценты считаются по месячной ставке - годовая / 12 / 100.
+// Аннуитет A = S * i / (1 - (1 + i)^(-n)).
+// Дифференцированный - платёж_k = S / n + остаток_k * i.
+// Округление до копейки в каждом периоде, последний платёж закрывает остаток.
 
-/** Месячная ставка в долях. */
+// Месячная ставка в долях.
 function monthlyRate(annualPercent) {
   return annualPercent / 12 / 100;
 }
 
-/** Аннуитетный платёж в копейках. */
+// Аннуитетный платёж в копейках.
 export function annuityPayment(principal, annualPercent, months) {
   const i = monthlyRate(annualPercent);
   if (i === 0) return roundMinor(principal / months);
   return roundMinor((principal * i) / (1 - Math.pow(1 + i, -months)));
 }
 
-/**
- * @typedef {{no:number, dueDate:string, principal:number, interest:number, total:number, balanceAfter:number}} Installment
- */
+// Installment - { no, dueDate, principal, interest, total, balanceAfter }
 
-/**
- * Строит график платежей.
- * @param {object} p
- * @param {number} p.principal остаток долга, копейки
- * @param {number} p.annualPercent годовая ставка, %
- * @param {'annuity'|'differentiated'} p.type
- * @param {string[]} p.dueDates даты платежей по порядку (определяют число платежей)
- * @param {number} [p.firstNo] номер первого платежа (по умолчанию 1)
- * @param {number} [p.firstInterest] проценты первого платежа, если период неполный
- * @param {number} [p.payment] аннуитетный платёж, если его нужно сохранить (иначе рассчитывается)
- * @returns {Installment[]}
- */
+// Строит график платежей.
+// p.principal - остаток долга, копейки
+// p.annualPercent - годовая ставка, %
+// p.dueDates - даты платежей по порядку (определяют число платежей)
+// p.firstNo - номер первого платежа (по умолчанию 1)
+// p.firstInterest - проценты первого платежа, если период неполный
+// p.payment - аннуитетный платёж, если его нужно сохранить (иначе рассчитывается)
 export function buildSchedule({ principal, annualPercent, type, dueDates, firstNo = 1, firstInterest, payment }) {
   const n = dueDates.length;
   const i = monthlyRate(annualPercent);
@@ -56,25 +47,17 @@ export function buildSchedule({ principal, annualPercent, type, dueDates, firstN
   return rows;
 }
 
-/** Даты платежей - через 1, 2, ... n месяцев от даты выдачи. */
+// Даты платежей - через 1, 2, ... n месяцев от даты выдачи.
 export function dueDatesFrom(startDate, months) {
   return Array.from({ length: months }, (_, k) => addMonths(startDate, k + 1));
 }
 
-/**
- * Пересчёт графика после частичного досрочного погашения.
- * mode 'term' - платёж остаётся прежним, срок сокращается.
- * mode 'payment' - срок остаётся прежним, платёж уменьшается.
- * @param {object} p
- * @param {number} p.balance остаток долга после погашения
- * @param {number} p.annualPercent
- * @param {'annuity'|'differentiated'} p.type
- * @param {'term'|'payment'} p.mode
- * @param {string[]} p.dueDates оставшиеся даты платежей (до пересчёта)
- * @param {number} p.currentPayment текущий платёж - у аннуитета постоянный, у дифференцированного часть долга
- * @param {number} p.firstNo
- * @param {number} [p.firstInterest]
- */
+// Пересчёт графика после частичного досрочного погашения.
+// mode 'term' - платёж остаётся прежним, срок сокращается.
+// mode 'payment' - срок остаётся прежним, платёж уменьшается.
+// p.balance - остаток долга после погашения
+// p.dueDates - оставшиеся даты платежей (до пересчёта)
+// p.currentPayment - текущий платёж - у аннуитета постоянный, у дифференцированного часть долга
 export function rebuildAfterPrepayment({
   balance,
   annualPercent,

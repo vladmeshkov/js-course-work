@@ -11,15 +11,10 @@ const MODES = [
   ['interbank', 'В другой банк', '/transfers/interbank', 'out']
 ];
 
-/** Разметка шапки и страницы подтверждения (xfer-ui.html). */
+// Разметка шапки и страницы подтверждения (xfer-ui.html).
 export const loadXfer = () => view(import.meta.url, 'xfer-ui.html');
 
-/**
- * Данные общей шапки страниц перевода для шаблона head.
- * @param {'client'|'own'|'interbank'} mode
- * @param {string} title
- * @param {string[]} perks
- */
+// Данные общей шапки страниц перевода для шаблона head.
 export function headData(mode, title, perks) {
   return {
     img: `/img/3d/${mode === 'interbank' ? 'two-banks' : 'phone-wifi'}.webp`,
@@ -34,16 +29,13 @@ export function headData(mode, title, perks) {
   };
 }
 
-/**
- * Страница подтверждения перевода кодом из письма - клиенту, между своими счетами и в другой банк.
- * Под полем кода идёт обратный отсчёт срока кода и число оставшихся попыток.
- * В p лежат details - строки описания перевода, base - адрес API перевода,
- * statusUrl - откуда перечитать срок и попытки, done - куда перейти после подтверждения,
- * cancelled - куда перейти после отмены.
- * @param {{amount:number, currency:string, details:string[], code:{secondsLeft:number, attemptsLeft:number}|null,
- *   demoCode?:string, base:string, statusUrl:string, done:(result:any) => string, cancelled:string}} p
- * @param {{navigate:Function, refreshSession:Function}} ctx
- */
+// Страница подтверждения перевода кодом из письма - клиенту, между своими счетами и в другой банк.
+// Под полем кода идёт обратный отсчёт срока кода и число оставшихся попыток.
+// В p лежат details - строки описания перевода, base - адрес API перевода,
+// statusUrl - откуда перечитать срок и попытки, done - куда перейти после подтверждения,
+// cancelled - куда перейти после отмены.
+// demoCode?:string, base:string, statusUrl:string, done:(result:any) => string, cancelled:string}} p
+// ctx - { navigate, refreshSession }
 export async function confirmPage(
   { amount, currency, details, code, demoCode, base, statusUrl, done, cancelled },
   { navigate, refreshSession }
@@ -85,13 +77,11 @@ export async function confirmPage(
   };
 }
 
-/** Минуты и секунды, например «4:05». */
+// Минуты и секунды, например «4:05».
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/**
- * Обратный отсчёт срока кода под полем ввода. Когда срок истёк или попытки кончились, кнопка «Подтвердить»
- * отключается и клиенту предлагается отменить перевод и оформить его заново.
- */
+// Обратный отсчёт срока кода под полем ввода. Когда срок истёк или попытки кончились, кнопка «Подтвердить»
+// отключается и клиенту предлагается отменить перевод и оформить его заново.
 function codeTimer(root, initial) {
   const out = root.querySelector('#code-timer');
   const submit = root.querySelector('#confirm-form button[type="submit"]');

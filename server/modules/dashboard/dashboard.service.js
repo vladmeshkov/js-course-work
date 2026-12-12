@@ -6,7 +6,7 @@ import * as depositService from '../deposits/deposit.service.js';
 import * as loanService from '../loans/loan.service.js';
 import { CURRENCIES } from '../../shared/currencies.js';
 
-/** Главная гостя - лучшая ставка по вкладам, самая низкая по кредитам и курсы банка. */
+// Главная гостя - лучшая ставка по вкладам, самая низкая по кредитам и курсы банка.
 export async function forGuest() {
   const deposits = await depositService.listProducts();
   const loans = await loanService.listProducts();
@@ -17,10 +17,8 @@ export async function forGuest() {
   };
 }
 
-/**
- * Данные главной страницы клиента - остатки, последние операции, сводки по продуктам, курсы.
- * Всё считается по базе в момент открытия страницы.
- */
+// Данные главной страницы клиента - остатки, последние операции, сводки по продуктам, курсы.
+// Всё считается по базе в момент открытия страницы.
 export async function forClient(userId) {
   const client = await clientModel.findByUserId(userId);
   if (!client) return { client: null };

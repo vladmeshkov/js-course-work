@@ -1,12 +1,12 @@
 import { AppError, NotFoundError } from '../errors.js';
 import { config } from '../../config/index.js';
 
-/** Неизвестный адрес API -> 404. */
+// Неизвестный адрес API -> 404.
 export function notFound(req, res, next) {
   next(new NotFoundError('Метод API не найден'));
 }
 
-/** Ошибки API отдаются как JSON вида { error: { message, code, fields? } }. */
+// Ошибки API отдаются как JSON вида { error: { message, code, fields? } }.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(error, req, res, next) {
   // ответ уже ушёл (например, сессия не сохранилась после res.json) - только записать ошибку

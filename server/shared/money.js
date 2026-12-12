@@ -1,12 +1,7 @@
-/**
- * Деньги хранятся целым числом копеек (минимальных единиц валюты). Float не используется.
- */
+// Деньги хранятся целым числом копеек (минимальных единиц валюты). Float не используется.
 
-/**
- * Разбирает строку «1 234,56» или «1234.5» в копейки.
- * @param {string} text
- * @returns {number | null} копейки или null, если строка не является суммой
- */
+// Разбирает строку «1 234,56» или «1234.5» в копейки.
+// -> копейки или null, если строка не является суммой
 export function parseAmount(text) {
   const clean = String(text ?? '')
     .replace(/\s/g, '')
@@ -17,10 +12,7 @@ export function parseAmount(text) {
   return Number.isSafeInteger(minor) ? minor : null;
 }
 
-/**
- * Форматирует копейки как «1 234,56».
- * @param {number} minor
- */
+// Форматирует копейки как «1 234,56».
 export function formatAmount(minor) {
   const sign = minor < 0 ? '−' : '';
   const abs = Math.abs(minor);
@@ -31,19 +23,14 @@ export function formatAmount(minor) {
   return `${sign}${whole},${frac}`;
 }
 
-/**
- * Единое правило округления для всей системы - до ближайшей копейки, половина вверх.
- * @param {number} value дробное значение в копейках
- */
+// Единое правило округления для всей системы - до ближайшей копейки, половина вверх.
+// value - дробное значение в копейках
 export function roundMinor(value) {
   return Math.sign(value) * Math.round(Math.abs(value));
 }
 
-/**
- * Процент от суммы в копейках.
- * @param {number} minor
- * @param {number} percent например 1.5
- */
+// Процент от суммы в копейках.
+// percent - например 1.5
 export function percentOf(minor, percent) {
   // считается в целых - процент переводится в десятитысячные доли (0,35 % = 3500), иначе двоичная дробь
   // даёт 38,4999... вместо 38,5 и округление «половина вверх» срабатывает не туда
@@ -53,23 +40,14 @@ export function percentOf(minor, percent) {
   return minor < 0 ? -rounded : rounded;
 }
 
-/**
- * Число с десятичной запятой без группировки разрядов, например «12,5».
- * @param {number | string} value
- */
+// Число с десятичной запятой без группировки разрядов, например «12,5».
 export const decimalComma = (value) => String(value).replace('.', ',');
 
-/**
- * Копейки в виде значения поля ввода, например «1234,5» (без пробелов, чтобы parseAmount принял его обратно).
- * @param {number} minor
- */
+// Копейки в виде значения поля ввода, например «1234,5» (без пробелов, чтобы parseAmount принял его обратно).
 export const amountForInput = (minor) => decimalComma(minor / 100);
 
-/**
- * Копейки с двумя знаками без группировки, например «1234,50» (CSV для Excel).
- * @param {number} minor
- */
+// Копейки с двумя знаками без группировки, например «1234,50» (CSV для Excel).
 export const amountPlain = (minor) => decimalComma((minor / 100).toFixed(2));
 
-/** Сумма с валютой для текстов уведомлений и сообщений, например «1 234,56 BYN». */
+// Сумма с валютой для текстов уведомлений и сообщений, например «1 234,56 BYN».
 export const money = (minor, currency = 'BYN') => `${formatAmount(minor)} ${currency}`;

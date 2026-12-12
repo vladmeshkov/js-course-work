@@ -9,11 +9,7 @@ export async function getNumber(key, db = { query }) {
   return Number(rows[0].value);
 }
 
-/**
- * Несколько числовых настроек одним запросом.
- * @param {string[]} keys
- * @returns {Promise<Record<string, number>>}
- */
+// Несколько числовых настроек одним запросом.
 export async function getNumbers(keys, db = { query }) {
   const { rows } = await db.query(`SELECT \`key\`, value FROM settings WHERE \`key\` IN (?)`, [keys]);
   const values = Object.fromEntries(rows.map((r) => [r.key, Number(r.value)]));
@@ -22,7 +18,7 @@ export async function getNumbers(keys, db = { query }) {
   return values;
 }
 
-/** Меняет настройку банка (лимит, комиссию, порог). */
+// Меняет настройку банка (лимит, комиссию, порог).
 export async function set(key, value, db = { query }) {
   await db.query('UPDATE settings SET value = ?, updated_at = UTC_TIMESTAMP(3) WHERE `key` = ?', [String(value), key]);
 }
@@ -31,7 +27,7 @@ export async function listAll() {
   return (await query('SELECT `key`, value FROM settings')).rows;
 }
 
-/** Значение настройки, заблокированное до конца транзакции. */
+// Значение настройки, заблокированное до конца транзакции.
 export async function lockValue(db, key) {
   const { rows } = await db.query('SELECT value FROM settings WHERE `key` = ? FOR UPDATE', [key]);
   return rows[0]?.value;

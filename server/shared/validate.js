@@ -1,12 +1,12 @@
 import { BusinessError, NotFoundError, ValidationError } from './errors.js';
 
-/** Простые проверки полей форм. Каждая возвращает текст ошибки или null. */
+// Простые проверки полей форм. Каждая возвращает текст ошибки или null.
 
 export const rules = {
-  /** Не длиннее n символов (под размер столбца в базе). */
+  // Не длиннее n символов (под размер столбца в базе).
   maxLength: (n) => (v) => (String(v ?? '').length <= n ? null : `Не длиннее ${n} символов`),
   required: (v) => (String(v ?? '').trim() ? null : 'Поле обязательно для заполнения'),
-  /** Фамилия, имя, отчество - буквы (кириллица или латиница), дефис, пробел, апостроф; не короче двух букв. */
+  // Фамилия, имя, отчество - буквы (кириллица или латиница), дефис, пробел, апостроф; не короче двух букв.
   personName: (v) => {
     const s = String(v ?? '').trim();
     if (!s) return null;
@@ -44,19 +44,15 @@ export const rules = {
   }
 };
 
-/** Строковое значение поля формы - массивы и объекты (подделанный JSON) превращаются в пустую строку. */
+// Строковое значение поля формы - массивы и объекты (подделанный JSON) превращаются в пустую строку.
 export function text(v) {
   if (typeof v === 'string') return v;
   if (typeof v === 'number') return String(v);
   return '';
 }
 
-/**
- * Прогоняет значения через правила.
- * @param {Record<string, any>} values
- * @param {Record<string, Array<(v:any)=>string|null>>} schema
- * @returns {Record<string, string>} ошибки по полям (пусто, если всё верно)
- */
+// Прогоняет значения через правила.
+// -> ошибки по полям (пусто, если всё верно)
 export function check(values, schema) {
   const errors = {};
   for (const [field, list] of Object.entries(schema)) {
@@ -71,48 +67,35 @@ export function check(values, schema) {
   return errors;
 }
 
-/**
- * Числовой идентификатор (из адреса или поля формы) - целое положительное число, иначе 404.
- * Не даёт нечисловым значениям (NaN, «abc») дойти до SQL.
- * @param {unknown} value
- * @param {string} [message]
- * @returns {number}
- */
+// Числовой идентификатор (из адреса или поля формы) - целое положительное число, иначе 404.
+// Не даёт нечисловым значениям (NaN, «abc») дойти до SQL.
 export function parseId(value, message = 'Страница или запись не найдена') {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError(message);
   return id;
 }
 
-/**
- * Обработчик router.param - проверяет числовой параметр адреса до вызова контроллера.
- * Подключение - router.param('id', idParam).
- */
+// Обработчик router.param - проверяет числовой параметр адреса до вызова контроллера.
+// Подключение - router.param('id', idParam).
 export function idParam(req, res, next, value) {
   parseId(value);
   next();
 }
 
-/**
- * Шаблон для LIKE «содержит текст». Символы % и _ из ввода ищутся буквально, а не как подстановка
- * (иначе запрос «%» нашёл бы все записи).
- * @param {string} value
- * @param {{prefix?: boolean}} [options] prefix: только начало строки
- */
+// Шаблон для LIKE «содержит текст». Символы % и _ из ввода ищутся буквально, а не как подстановка
+// (иначе запрос «%» нашёл бы все записи).
+// options - prefix: только начало строки
 export function likePattern(value, { prefix = false } = {}) {
   const escaped = String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`);
   return prefix ? `${escaped}%` : `%${escaped}%`;
 }
 
-/**
- * Ключ идемпотентности денежной операции - клиент присылает случайный ключ на каждую отправку формы,
- * повтор с тем же ключом не проводит операцию второй раз. Ключ без области (scope) и автора не уникален,
- * поэтому в документ пишется `${scope}:${actorId}:${key}` (столбец idempotency_key, 120 символов).
- * @param {string} scope вид операции, например 'payment'
- * @param {number} actorId пользователь, отправивший форму
- * @param {unknown} key значение из запроса; если ключа нет, операция проводится без защиты от повтора
- * @returns {string | undefined}
- */
+// Ключ идемпотентности денежной операции - клиент присылает случайный ключ на каждую отправку формы,
+// повтор с тем же ключом не проводит операцию второй раз. Ключ без области (scope) и автора не уникален,
+// поэтому в документ пишется `${scope}:${actorId}:${key}` (столбец idempotency_key, 120 символов).
+// scope - вид операции, например 'payment'
+// actorId - пользователь, отправивший форму
+// key - значение из запроса; если ключа нет, операция проводится без защиты от повтора
 export function idempotencyKey(scope, actorId, key) {
   if (key === undefined || key === null || key === '') return undefined;
   if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key))
@@ -120,16 +103,10 @@ export function idempotencyKey(scope, actorId, key) {
   return `${scope}:${actorId}:${key}`;
 }
 
-/**
- * Значение из списка допустимых (действие, решение) - иначе ошибка 422 с текстом для поля.
- * @template {string} T
- * @param {unknown} value
- * @param {readonly T[]} allowed
- * @param {string} field имя поля в ответе
- * @param {string} message текст ошибки
- * @returns {T}
- */
+// Значение из списка допустимых (действие, решение) - иначе ошибка 422 с текстом для поля.
+// field - имя поля в ответе
+// message - текст ошибки
 export function oneOf(value, allowed, field, message) {
-  if (!allowed.includes(/** @type {T} */ (value))) throw new ValidationError({ [field]: message });
-  return /** @type {T} */ (value);
+  if (!allowed.includes(value)) throw new ValidationError({ [field]: message });
+  return value;
 }

@@ -11,13 +11,10 @@ import * as mailService from '../notifications/mail.service.js';
 const TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 3;
 
-/**
- * Выдаёт одноразовый код для операции. Предыдущие неиспользованные коды той же операции аннулируются.
- * Отправляет код deliver, а функция только возвращает его - так его видят тесты и учебный режим без почты.
- * @param {number} userId
- * @param {string} purpose например "transfer:<id>"
- * @returns {Promise<string>} код
- */
+// Выдаёт одноразовый код для операции. Предыдущие неиспользованные коды той же операции аннулируются.
+// Отправляет код deliver, а функция только возвращает его - так его видят тесты и учебный режим без почты.
+// purpose - например "transfer:<id>"
+// -> код
 export async function issue(userId, purpose, db = { query }) {
   const code = randomCode(6);
   await otpModel.revoke(db, userId, purpose);
@@ -31,23 +28,17 @@ export async function issue(userId, purpose, db = { query }) {
   return code;
 }
 
-/**
- * Сколько ещё действует код операции и сколько попыток ввода осталось; null, если действующего кода нет.
- * @returns {Promise<{secondsLeft:number, attemptsLeft:number} | null>}
- */
+// Сколько ещё действует код операции и сколько попыток ввода осталось; null, если действующего кода нет.
+// -> { secondsLeft, attemptsLeft }
 export async function codeStatus(userId, purpose, db = { query }) {
   const row = await otpModel.findActive(db, userId, purpose);
   return row ? { secondsLeft: Number(row.seconds_left), attemptsLeft: MAX_ATTEMPTS - row.attempts } : null;
 }
 
-/**
- * Доставка кода подтверждения. Если почта настроена (SMTP_HOST) или это production, код уходит только письмом,
- * и сбой отправки - это ошибка. Без почты в учебной версии код показывается на странице (demo = true).
- * @param {number} userId
- * @param {string} code
- * @param {string} label для чего код, например «подтверждения перевода»
- * @returns {Promise<{ sentTo: string | null, demo: boolean }>}
- */
+// Доставка кода подтверждения. Если почта настроена (SMTP_HOST) или это production, код уходит только письмом,
+// и сбой отправки - это ошибка. Без почты в учебной версии код показывается на странице (demo = true).
+// label - для чего код, например «подтверждения перевода»
+// -> { sentTo, demo }
 export async function deliver(userId, code, label) {
   if (mailService.enabled() || config.isProd) {
     return { sentTo: await mailService.sendCode(userId, code, label, { required: true }), demo: false };
@@ -55,12 +46,10 @@ export async function deliver(userId, code, label) {
   return { sentTo: null, demo: true };
 }
 
-/**
- * Проверяет код. Верный код гасится, после MAX_ATTEMPTS неверных попыток тоже.
- * Строка кода блокируется в отдельной транзакции - параллельные запросы проверяются по очереди
- * и не получат лишних попыток. Неверная попытка сохраняется в базе до того, как уйдёт ответ с ошибкой.
- * @throws {AppError} если код неверный, просрочен или попытки исчерпаны
- */
+// Проверяет код. Верный код гасится, после MAX_ATTEMPTS неверных попыток тоже.
+// Строка кода блокируется в отдельной транзакции - параллельные запросы проверяются по очереди
+// и не получат лишних попыток. Неверная попытка сохраняется в базе до того, как уйдёт ответ с ошибкой.
+// ошибка, если код неверный, просрочен или попытки исчерпаны
 export async function verify(userId, purpose, code) {
   const typed = String(code ?? '').trim();
   // Опечатка в формате (буквы, не та длина) попытку не тратит.

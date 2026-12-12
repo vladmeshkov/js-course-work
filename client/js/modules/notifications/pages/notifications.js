@@ -12,7 +12,7 @@ const notesData = (items) => ({
   }))
 });
 
-/** Уведомления страницами по 20, «Показать ещё» догружает следующую страницу. */
+// Уведомления страницами по 20, «Показать ещё» догружает следующую страницу.
 export default async function page({ refreshSession }) {
   const [first, v] = await Promise.all([api.get('/notifications'), view(import.meta.url, 'notifications.html')]);
   await refreshSession(); // счётчик в шапке уменьшился на показанные

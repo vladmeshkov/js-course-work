@@ -1,12 +1,12 @@
 // Линейные значки 24 x 24 (контур цвета текста) лежат в спрайте /img/icons.svg. В разметке:
 // <svg class="ico" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#safe"></use></svg>
 
-/** Адрес значка в спрайте (для data-attr="href:..."). */
+// Адрес значка в спрайте (для data-attr="href:...").
 export function iconRef(name) {
   return `/img/icons.svg#${name}`;
 }
 
-/** Значок как узел DOM (для списков, которые строит код, например поиск в шапке). */
+// Значок как узел DOM (для списков, которые строит код, например поиск в шапке).
 export function iconNode(name, size = 22) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -20,7 +20,7 @@ export function iconNode(name, size = 22) {
   return svg;
 }
 
-/** Значок операции по виду документа и описанию - покупка в кафе, оплата связи, зарплата и т. д. */
+// Значок операции по виду документа и описанию - покупка в кафе, оплата связи, зарплата и т. д.
 export function opIconName(type, text = '') {
   const t = String(text);
   switch (type) {
@@ -62,10 +62,8 @@ export function opIconName(type, text = '') {
   }
 }
 
-/**
- * Кружок со значком операции для разметки; поступления отмечены зелёным:
- * <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
- */
+// Кружок со значком операции для разметки; поступления отмечены зелёным:
+// <span data-attr="class:op.cls"><svg class="ico" width="22" height="22" aria-hidden="true"><use data-attr="href:op.ref"></use></svg></span>
 export function opIconOf(type, text, incoming = false) {
   return { cls: `op-ico${incoming ? ' op-ico--in' : ''}`, ref: iconRef(opIconName(type, text)) };
 }

@@ -4,13 +4,11 @@ import { view } from '../../../lib/view.js';
 import { loadPager, slicePage } from '../../../lib/pager.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 
-/** Дата «ГГГГ-ММ-ДД» из года, месяца (с нуля) и дня; переполнение месяца и дня Date.UTC переносит сам. */
+// Дата «ГГГГ-ММ-ДД» из года, месяца (с нуля) и дня; переполнение месяца и дня Date.UTC переносит сам.
 const ymd = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
-/**
- * Быстрые периоды - этот и прошлый месяц, три месяца, год. Считаются от банковской даты (statement.today),
- * а не от часов компьютера - операции проводятся по банковской дате, она может уйти вперёд после закрытия дней.
- */
+// Быстрые периоды - этот и прошлый месяц, три месяца, год. Считаются от банковской даты (statement.today),
+// а не от часов компьютера - операции проводятся по банковской дате, она может уйти вперёд после закрытия дней.
 function presets(today) {
   const [y, m, d] = today.split('-').map(Number);
   const month = m - 1;
@@ -22,13 +20,13 @@ function presets(today) {
   ];
 }
 
-/** Часть адреса с видом операций - поступления или списания. */
+// Часть адреса с видом операций - поступления или списания.
 const kindParam = (kind) => (kind ? `&kind=${kind}` : '');
 
-/** Операций на странице выписки (итоги и файлы PDF и Excel - за весь период). */
+// Операций на странице выписки (итоги и файлы PDF и Excel - за весь период).
 const PAGE_SIZE = 50;
 
-/** Операции одной страницы, сгруппированные по дням. */
+// Операции одной страницы, сгруппированные по дням.
 function daysOf(ops) {
   const groups = [];
   for (const o of ops) {
@@ -52,7 +50,7 @@ function daysOf(ops) {
   }));
 }
 
-/** Выписка по счёту - фильтры (счёт, период, вид операций) и талон с операциями по дням. */
+// Выписка по счёту - фильтры (счёт, период, вид операций) и талон с операциями по дням.
 export default async function page({ params, query, navigate }) {
   const path = `/accounts/${params.id}/statement`;
   const [v, pager] = await Promise.all([view(import.meta.url, 'account-statement.html'), loadPager()]);

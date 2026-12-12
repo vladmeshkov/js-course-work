@@ -10,7 +10,7 @@ import { isClient, CLIENT_ROLE } from '../../shared/roles.js';
 export const listUsers = (filters) => userModel.search(filters);
 export const listRoles = () => userModel.listRoles();
 
-/** Блокировка и разблокировка. Себя заблокировать нельзя. */
+// Блокировка и разблокировка. Себя заблокировать нельзя.
 export async function setBlocked(adminId, userId, blocked) {
   if (adminId === userId) throw new BusinessError('Нельзя заблокировать собственную учётную запись');
   await withTransaction(async (db) => {
@@ -31,7 +31,7 @@ export async function setBlocked(adminId, userId, blocked) {
   });
 }
 
-/** Создание учётной записи сотрудника. Клиенты регистрируются сами. */
+// Создание учётной записи сотрудника. Клиенты регистрируются сами.
 export async function createStaff(adminId, { login, password, roleCode }) {
   const values = {
     login: text(login).trim().toLowerCase(),
@@ -65,7 +65,7 @@ export async function createStaff(adminId, { login, password, roleCode }) {
   }
 }
 
-/** Смена роли. Свою роль менять нельзя, чтобы не остаться без админа. */
+// Смена роли. Свою роль менять нельзя, чтобы не остаться без админа.
 export async function changeRole(adminId, userId, roleCode) {
   if (adminId === userId) throw new BusinessError('Нельзя менять собственную роль');
   const role = (await listRoles()).find((r) => r.code === roleCode);
@@ -90,5 +90,5 @@ export async function changeRole(adminId, userId, roleCode) {
   });
 }
 
-/** Журнал аудита с фильтрами. */
+// Журнал аудита с фильтрами.
 export const auditLog = (filters, page) => auditService.search(filters, page);

@@ -5,7 +5,7 @@ import { bindForm, flash } from '../../../lib/ui.js';
 import { formatAmount, formatIban, dmy } from '../../../lib/format.js';
 import { documentLabel } from '../../../lib/labels.js';
 
-/** Счёт - остаток, действия и последние операции. */
+// Счёт - остаток, действия и последние операции.
 export default async function page({ params, navigate }) {
   const [{ account, operations }, v] = await Promise.all([
     api.get(`/accounts/${params.id}`),

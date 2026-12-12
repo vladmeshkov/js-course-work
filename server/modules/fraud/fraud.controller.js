@@ -2,10 +2,10 @@ import { oneOf } from '../../shared/validate.js';
 import * as fraudService from './fraud.service.js';
 import * as reviewService from '../transfers/review.service.js';
 
-/** Сколько последних операций особого контроля показывать под очередью. */
+// Сколько последних операций особого контроля показывать под очередью.
 const SPECIAL_SHOWN = 30;
 
-/** Очередь задержанных переводов и операции особого контроля. */
+// Очередь задержанных переводов и операции особого контроля.
 export async function queue(req, res) {
   res.json({ cases: await fraudService.queue(), special: await fraudService.specialControlReport(SPECIAL_SHOWN) });
 }
@@ -15,7 +15,7 @@ export async function show(req, res) {
   res.json({ fraudCase });
 }
 
-/** Решение по случаю - decision = approve (перевод проводится) или reject (нужен комментарий, деньги разблокируются). */
+// Решение по случаю - decision = approve (перевод проводится) или reject (нужен комментарий, деньги разблокируются).
 export async function decide(req, res) {
   const approve =
     oneOf(req.body.decision, ['approve', 'reject'], 'decision', 'Выберите решение: одобрить или отклонить') ===

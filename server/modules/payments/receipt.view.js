@@ -3,7 +3,7 @@ import { formatIban } from '../../shared/iban.js';
 import { formatDate } from '../../shared/dates.js';
 import { createDocument, fact, footer } from '../../shared/pdf.js';
 
-/** Квитанция об оплате услуги (данные от paymentService.getReceipt). */
+// Квитанция об оплате услуги (данные от paymentService.getReceipt).
 export function receiptPdf(r) {
   const doc = createDocument(`Квитанция об оплате № ${r.id}`, `от ${formatDate(r.bank_date)}`);
   fact(doc, 'Получатель', r.provider_name);

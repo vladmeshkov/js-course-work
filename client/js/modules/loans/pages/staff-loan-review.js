@@ -6,7 +6,7 @@ import { iconRef } from '../../../lib/icons.js';
 import { formatAmount, dmy, percent, waiting, dateTime, decimalComma } from '../../../lib/format.js';
 import { riskOf, ageText, dtiHigh } from '../staff-ui.js';
 
-/** Шкала нагрузки идёт до 125 % предела банка, чтобы превышение было видно. */
+// Шкала нагрузки идёт до 125 % предела банка, чтобы превышение было видно.
 const DTI_SCALE = 1.25;
 
 const SCHEDULE = { annuity: 'аннуитетный', differentiated: 'дифференцированный' };
@@ -25,10 +25,8 @@ const REASONS = [
   'Недостоверные сведения в анкете'
 ];
 
-/**
- * Шкала вероятности дефолта (PD) и отметка заявки на ней.
- * Зелёная зона - автоодобрение, жёлтая - ручное рассмотрение, красная - отказ.
- */
+// Шкала вероятности дефолта (PD) и отметка заявки на ней.
+// Зелёная зона - автоодобрение, жёлтая - ручное рассмотрение, красная - отказ.
 function meterData(a, limits) {
   const pd = Number(a.pd_percent);
   // правый край шкалы с запасом, чтобы и порог, и сама заявка не упирались в край
@@ -52,7 +50,7 @@ const SIDE = {
   zero: 'muted2'
 };
 
-/** Куда тянет признак - в сторону риска или от него. */
+// Куда тянет признак - в сторону риска или от него.
 function sideOf(points) {
   if (points > 0) return 'up';
   if (points < 0) return 'down';
@@ -61,7 +59,7 @@ function sideOf(points) {
 
 const signed = (points) => `${points > 0 ? '+' : ''}${decimalComma(points)}`;
 
-/** Вклад каждого признака в риск. Полоска влево снижает его, вправо повышает, длина считается относительно самого сильного. */
+// Вклад каждого признака в риск. Полоска влево снижает его, вправо повышает, длина считается относительно самого сильного.
 function factorRows(notes) {
   const strongest = Math.max(0.1, ...notes.map((n) => Math.abs(n.points)));
   return notes.map((n) => {
@@ -78,7 +76,7 @@ function factorRows(notes) {
   });
 }
 
-/** Кредитная история клиента в нашем банке - прежние заявки, кредиты, долг и просрочки. */
+// Кредитная история клиента в нашем банке - прежние заявки, кредиты, долг и просрочки.
 function historyData(h) {
   const apps = h.applications;
   const total = Object.values(apps).reduce((sum, n) => sum + n, 0);
@@ -98,7 +96,7 @@ function historyData(h) {
   return { cls: tag.cls, tag: tag.text, rows: rows.map(([name, value]) => ({ name, value })) };
 }
 
-/** Долговая нагрузка (DTI) - какая доля дохода уйдёт на платежи. */
+// Долговая нагрузка (DTI) - какая доля дохода уйдёт на платежи.
 function dtiData(dti, maxDti) {
   return {
     over: dti > maxDti,
@@ -110,7 +108,7 @@ function dtiData(dti, maxDti) {
   };
 }
 
-/** Плашка с уже принятым решением (если заявку рассмотрели раньше). */
+// Плашка с уже принятым решением (если заявку рассмотрели раньше).
 function decisionData(a) {
   const rejected = a.status === 'rejected';
   return {
@@ -122,7 +120,7 @@ function decisionData(a) {
   };
 }
 
-/** Анкета заёмщика, оценка риска и решение кредитного специалиста. */
+// Анкета заёмщика, оценка риска и решение кредитного специалиста.
 export default async function page({ params, navigate }) {
   const [{ application: a, history, limits }, v] = await Promise.all([
     api.get(`/staff/loans/${params.id}`),

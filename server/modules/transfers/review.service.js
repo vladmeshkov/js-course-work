@@ -11,14 +11,14 @@ import * as transferModel from './transfer.model.js';
 import * as interbankModel from './interbank.model.js';
 import { executeIntentIn } from './transfer.service.js';
 
-/** Решение по задержанному переводу, approve - провести, reject - отклонить с причиной. */
+// Решение по задержанному переводу, approve - провести, reject - отклонить с причиной.
 export function reviewHeldTransfer(officerId, caseId, decision) {
   return fraudService.review(officerId, caseId, decision, (db, fraudCase, d) =>
     fraudCase.interbank_id ? resolveInterbank(db, fraudCase, d) : resolveInternal(db, fraudCase, d)
   );
 }
 
-/** Перевод внутри банка - при одобрении проводится в той же транзакции, при отказе снимается холд. */
+// Перевод внутри банка - при одобрении проводится в той же транзакции, при отказе снимается холд.
 async function resolveInternal(db, fraudCase, { approve, comment }) {
   if (!(await transferModel.transitionFromReview(db, fraudCase.intent_id, approve ? 'new' : 'rejected')))
     throw new BusinessError('Перевод уже обработан');
@@ -42,7 +42,7 @@ async function resolveInternal(db, fraudCase, { approve, comment }) {
   );
 }
 
-/** Перевод в другой банк - одобрение ставит платёж в очередь клиринга, отказ снимает резерв. */
+// Перевод в другой банк - одобрение ставит платёж в очередь клиринга, отказ снимает резерв.
 async function resolveInterbank(db, fraudCase, { approve, comment }) {
   const t = await interbankModel.lock(db, fraudCase.interbank_id);
   if (!t || t.status !== 'review') throw new BusinessError('Перевод уже обработан');

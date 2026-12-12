@@ -1,8 +1,8 @@
 import { query } from '../../db/pool.js';
 
-/* Сводные запросы главной страницы клиента. Только чтение. */
+// Сводные запросы главной страницы клиента. Только чтение.
 
-/** Последние операции по счетам клиента (без служебных переносов при открытии вклада и выдаче кредита). */
+// Последние операции по счетам клиента (без служебных переносов при открытии вклада и выдаче кредита).
 export async function recentOperations(accountIds, limit = 6) {
   // пустой список дал бы "IN ()" - ошибку синтаксиса MySQL, счёта с id 0 не бывает
   const ids = accountIds.length ? accountIds : [0];
@@ -23,7 +23,7 @@ export async function countCards(clientId) {
     .n;
 }
 
-/** Последние четыре цифры самой новой действующей карты клиента. */
+// Последние четыре цифры самой новой действующей карты клиента.
 export async function lastCard(clientId) {
   const { rows } = await query(
     "SELECT last4 FROM cards WHERE client_id = ? AND status <> 'closed' ORDER BY id DESC LIMIT 1",
@@ -32,7 +32,7 @@ export async function lastCard(clientId) {
   return rows[0]?.last4 ?? null;
 }
 
-/** Сколько вкладов и сколько на них денег. */
+// Сколько вкладов и сколько на них денег.
 export async function depositsSummary(clientId) {
   const {
     rows: [r]
@@ -44,7 +44,7 @@ export async function depositsSummary(clientId) {
   return { count: r.n, total: Number(r.total) };
 }
 
-/** Сколько кредитов и общий остаток долга. */
+// Сколько кредитов и общий остаток долга.
 export async function loansSummary(clientId) {
   const {
     rows: [r]
@@ -55,7 +55,7 @@ export async function loansSummary(clientId) {
   return { count: r.n, debt: Number(r.debt) };
 }
 
-/** Ближайший плановый или просроченный платёж по кредитам клиента. */
+// Ближайший плановый или просроченный платёж по кредитам клиента.
 export async function nextLoanPayment(clientId) {
   const {
     rows: [r]
@@ -68,7 +68,7 @@ export async function nextLoanPayment(clientId) {
   return r ? { dueDate: r.due_date, total: Number(r.total), overdue: r.status === 'overdue' } : null;
 }
 
-/** Лучшие ставки действующих продуктов - максимальная по вкладам и минимальная по кредитам. */
+// Лучшие ставки действующих продуктов - максимальная по вкладам и минимальная по кредитам.
 export async function bestRates() {
   const {
     rows: [d]

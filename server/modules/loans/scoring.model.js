@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Модели скоринга - коэффициенты логистической регрессии и метрики качества. Активна одна модель. */
+// Модели скоринга - коэффициенты логистической регрессии и метрики качества. Активна одна модель.
 
 export async function findActive(db = { query }) {
   const { rows } = await db.query(
@@ -9,7 +9,7 @@ export async function findActive(db = { query }) {
   return rows[0] ?? null;
 }
 
-/** Номер последней обученной модели. */
+// Номер последней обученной модели.
 export async function lastVersion(db) {
   const {
     rows: [r]
@@ -17,7 +17,7 @@ export async function lastVersion(db) {
   return r.v;
 }
 
-/** Новая модель становится единственной активной. */
+// Новая модель становится единственной активной.
 export async function insertActive(db, { version, model, metrics, samples }) {
   await db.query('UPDATE scoring_models SET active = false WHERE active');
   await db.query(

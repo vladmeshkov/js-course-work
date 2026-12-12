@@ -7,11 +7,11 @@ import { documentLabel } from '../../../lib/labels.js';
 
 const KIND_ICON = { current: 'wallet', savings: 'safe', deposit: 'coins', loan: 'percent' };
 
-/** Текст плашки о платеже по кредиту. */
+// Текст плашки о платеже по кредиту.
 const paymentText = (p) =>
   `${p.overdue ? 'Просроченный платёж по кредиту' : 'Платёж по кредиту'} ${formatAmount(p.total)} BYN до ${dmy(p.dueDate)}`;
 
-/** Главная клиента. Пока анкету не подтвердил сотрудник, вместо кабинета показывается плашка ожидания. */
+// Главная клиента. Пока анкету не подтвердил сотрудник, вместо кабинета показывается плашка ожидания.
 export default async function page() {
   const [d, v] = await Promise.all([api.get('/cabinet'), view(import.meta.url, 'cabinet.html')]);
   const { client } = d;

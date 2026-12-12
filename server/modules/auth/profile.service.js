@@ -12,11 +12,8 @@ import { isClient } from '../../shared/roles.js';
 // Личный кабинет - просмотр своих данных, смена контактов, логина и пароля.
 // Всё, что касается входа, подтверждается текущим паролем и попадает в журнал аудита.
 
-/**
- * Данные личного кабинета - учётная запись, анкета клиента (без паспорта и идентификационного номера),
- * состояние защиты и последние входы.
- * @param {import('./user.model.js').UserRow & {id:number}} user
- */
+// Данные личного кабинета - учётная запись, анкета клиента (без паспорта и идентификационного номера),
+// состояние защиты и последние входы.
 export async function view(user) {
   const client = isClient(user) ? await clientModel.findByUserId(user.id) : null;
   return {
@@ -43,14 +40,11 @@ export async function view(user) {
   };
 }
 
-/**
- * Смена пароля - нужен текущий пароль, новый проверяется по общим правилам и не совпадает со старым.
- * Прежние сессии пользователя на других устройствах завершаются.
- * @param {{id:number}} user
- * @param {{current?:string, password?:string, password2?:string}} form
- * @param {string} [ip]
- * @returns {Promise<number>} новая версия сессий (её получает текущая сессия)
- */
+// Смена пароля - нужен текущий пароль, новый проверяется по общим правилам и не совпадает со старым.
+// Прежние сессии пользователя на других устройствах завершаются.
+// user - { id }
+// form - { current, password, password2 }
+// -> новая версия сессий (её получает текущая сессия)
 export async function changePassword(user, form, ip) {
   const current = text(form.current);
   const password = text(form.password);
@@ -82,11 +76,8 @@ export async function changePassword(user, form, ip) {
   });
 }
 
-/**
- * Смена контактов клиента - телефон обязателен, почта может быть пустой.
- * @param {number} userId
- * @param {{phone?:string, email?:string}} form
- */
+// Смена контактов клиента - телефон обязателен, почта может быть пустой.
+// form - { phone, email }
 export async function updateContacts(userId, form) {
   const phone = text(form.phone).replace(/[\s()-]/g, '');
   const email = text(form.email).trim();
@@ -103,13 +94,10 @@ export async function updateContacts(userId, form) {
   });
 }
 
-/**
- * Смена логина (имени для входа) - нужен пароль, новый логин проверяется по правилам и должен быть свободен.
- * Сессия держится на id пользователя, поэтому вход не прерывается.
- * @param {{id:number, login:string}} user
- * @param {{login?:string, password?:string}} form
- * @param {string} [ip]
- */
+// Смена логина (имени для входа) - нужен пароль, новый логин проверяется по правилам и должен быть свободен.
+// Сессия держится на id пользователя, поэтому вход не прерывается.
+// user - { id, login }
+// form - { login, password }
 export async function changeLogin(user, form, ip) {
   const login = text(form.login).trim().toLowerCase();
   const password = text(form.password);

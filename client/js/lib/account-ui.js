@@ -3,12 +3,10 @@
 // disabled:disabled; selected:selected" data-text="label"></option></template></select>
 import { formatAmount } from './format.js';
 
-/**
- * Варианты списка счетов в виде «Название, 1 234,56 BYN».
- * Если на счёте есть удержанные суммы, показываем доступный остаток.
- * Заблокированный счёт виден в списке, но выбрать его нельзя.
- * skip - счёт, который не нужно выбирать по умолчанию (он уже выбран в другом списке).
- */
+// Варианты списка счетов в виде «Название, 1 234,56 BYN».
+// Если на счёте есть удержанные суммы, показываем доступный остаток.
+// Заблокированный счёт виден в списке, но выбрать его нельзя.
+// skip - счёт, который не нужно выбирать по умолчанию (он уже выбран в другом списке).
 export function accountOptions(accounts, selected, { withCurrency = false, skip = null } = {}) {
   const usable = accounts.filter((a) => a.status !== 'frozen' && String(a.id) !== String(skip));
   const chosen = usable.some((a) => String(a.id) === String(selected)) ? selected : usable[0]?.id;

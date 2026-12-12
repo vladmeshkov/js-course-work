@@ -2,20 +2,16 @@ import fs from 'node:fs';
 import { config } from '../config/index.js';
 import { PUBLIC_PAGES, metaFor, normalizePath } from '../../client/js/seo.js';
 
-/*
- * Оболочка интерфейса и файлы для поисковых систем.
- * index.html один на все адреса, но заголовок, описание, каноническая ссылка и правило индексации
- * подставляются сервером под конкретную страницу - поисковый робот и превью ссылки в мессенджере
- * видят их без выполнения JavaScript. Кабинет и рабочее место сотрудника закрыты от индексации.
- */
+// Оболочка интерфейса и файлы для поисковых систем.
+// index.html один на все адреса, но заголовок, описание, каноническая ссылка и правило индексации
+// подставляются сервером под конкретную страницу - поисковый робот и превью ссылки в мессенджере
+// видят их без выполнения JavaScript. Кабинет и рабочее место сотрудника закрыты от индексации.
 
 const escapeAttr = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/**
- * Меняет значение атрибута у тега, отмеченного атрибутом key (между атрибутами могут быть переносы строк).
- * Например, setAttr(html, 'meta', 'name="description"', 'content', 'текст').
- */
+// Меняет значение атрибута у тега, отмеченного атрибутом key (между атрибутами могут быть переносы строк).
+// Например, setAttr(html, 'meta', 'name="description"', 'content', 'текст').
 function setAttr(html, tag, key, value, text) {
   const pattern = new RegExp(`(<${tag}\\s+${key}\\s+${value}=")[^"]*`);
   return html.replace(pattern, (_, start) => start + escapeAttr(text));
@@ -23,18 +19,16 @@ function setAttr(html, tag, key, value, text) {
 
 let template = null;
 
-/** Шаблон читается один раз; в режиме разработки при каждом запросе, чтобы правки были видны сразу. */
+// Шаблон читается один раз; в режиме разработки при каждом запросе, чтобы правки были видны сразу.
 function loadTemplate(file) {
   if (!template || !config.isProd) template = fs.readFileSync(file, 'utf8');
   return template;
 }
 
-/**
- * index.html с метаданными адреса.
- * @param {string} file путь к client/index.html
- * @param {string} path адрес страницы
- * @returns {{html:string, indexable:boolean}}
- */
+// index.html с метаданными адреса.
+// file - путь к client/index.html
+// path - адрес страницы
+// -> { html, indexable }
 export function renderShell(file, path) {
   const meta = metaFor(path);
   const url = config.publicUrl + normalizePath(path);
@@ -59,7 +53,7 @@ export function renderShell(file, path) {
   return { html, indexable: meta.indexable };
 }
 
-/** robots.txt - публичные страницы открыты, API и личные разделы закрыты. */
+// robots.txt - публичные страницы открыты, API и личные разделы закрыты.
 export function robotsTxt() {
   return [
     'User-agent: *',
@@ -75,7 +69,7 @@ export function robotsTxt() {
   ].join('\n');
 }
 
-/** sitemap.xml со всеми публичными страницами. */
+// sitemap.xml со всеми публичными страницами.
 export function sitemapXml() {
   const urls = Object.entries(PUBLIC_PAGES).map(
     ([path, page]) =>

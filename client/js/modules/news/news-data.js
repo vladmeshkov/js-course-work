@@ -1,6 +1,5 @@
 // Новости банка - статичный список (учебный проект, без отдельной таблицы в БД). Самые новые первыми.
 
-/** @type {{slug:string, date:string, tag:string, img:string, title:string, lead:string, body:string[]}[]} */
 export const NEWS = [
   {
     slug: 'topup',

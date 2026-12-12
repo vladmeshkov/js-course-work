@@ -6,10 +6,10 @@ import * as accountService from '../accounts/account.service.js';
 import * as auditService from '../audit/audit.service.js';
 import { notify } from '../notifications/notification.service.js';
 
-/** Анкета ждёт решения - только такие анкеты можно смотреть с паспортными данными, подтверждать и отклонять. */
+// Анкета ждёт решения - только такие анкеты можно смотреть с паспортными данными, подтверждать и отклонять.
 const PENDING = ['submitted', 'in_review'];
 
-/** Блокирует анкету до конца транзакции и проверяет, что решение по ней ещё не принято. */
+// Блокирует анкету до конца транзакции и проверяет, что решение по ней ещё не принято.
 async function lockPending(db, clientId) {
   const client = await clientModel.lock(db, clientId);
   if (!client) throw new NotFoundError('Анкета не найдена');
@@ -17,10 +17,8 @@ async function lockPending(db, clientId) {
   return client;
 }
 
-/**
- * Операционист подтверждает анкету. Клиент становится верифицированным,
- * и ему автоматически открывается первый текущий счёт в BYN.
- */
+// Операционист подтверждает анкету. Клиент становится верифицированным,
+// и ему автоматически открывается первый текущий счёт в BYN.
 export function verifyClient(clientId, operatorId) {
   return withTransaction(async (db) => {
     const client = await lockPending(db, clientId);
@@ -46,7 +44,7 @@ export function verifyClient(clientId, operatorId) {
   });
 }
 
-/** Отказ по анкете. Отклонить можно только анкету, которая ждёт решения, а не действующего клиента. */
+// Отказ по анкете. Отклонить можно только анкету, которая ждёт решения, а не действующего клиента.
 export function rejectClient(clientId, operatorId, comment) {
   const reason = String(comment ?? '')
     .trim()
@@ -71,10 +69,8 @@ export function rejectClient(clientId, operatorId, comment) {
 
 export const queue = () => clientModel.listByKycStatus('submitted');
 
-/**
- * Анкета для проверки (только ожидающая решения). Паспорт и идентификационный номер расшифровываются,
- * а сам просмотр пишется в журнал аудита.
- */
+// Анкета для проверки (только ожидающая решения). Паспорт и идентификационный номер расшифровываются,
+// а сам просмотр пишется в журнал аудита.
 export async function getForReview(clientId, operatorId) {
   const client = await clientModel.findFull(clientId);
   if (!client) throw new NotFoundError('Анкета не найдена');

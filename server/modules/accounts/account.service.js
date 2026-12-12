@@ -1,7 +1,5 @@
-/*
- * Счета клиентов и внутренние счета банка - открытие, блокировка, закрытие.
- * Деньги здесь не двигаются - остаток меняют только проводки ledger.post.
- */
+// Счета клиентов и внутренние счета банка - открытие, блокировка, закрытие.
+// Деньги здесь не двигаются - остаток меняют только проводки ledger.post.
 import { config } from '../../config/index.js';
 import { isDuplicate, withTransaction } from '../../db/pool.js';
 import { buildIban } from '../../shared/iban.js';
@@ -14,7 +12,7 @@ import * as auditService from '../audit/audit.service.js';
 import { isCurrency } from '../../shared/currencies.js';
 import { notifyAccountOwner } from '../notifications/notification.service.js';
 
-/** Коды балансовых счетов (первые 4 символа номера счёта в IBAN). */
+// Коды балансовых счетов (первые 4 символа номера счёта в IBAN).
 export const BALANCE_CODES = {
   current: '2400',
   savings: '2420',
@@ -29,7 +27,7 @@ export const BALANCE_CODES = {
   provider: '3300'
 };
 
-/** Названия балансовых счетов для отчётов (оборотно-сальдовая ведомость). */
+// Названия балансовых счетов для отчётов (оборотно-сальдовая ведомость).
 export const BALANCE_NAMES = {
   [BALANCE_CODES.cash]: 'Касса',
   [BALANCE_CODES.correspondent]: 'Корреспондентский счёт, расчёты по картам',
@@ -52,11 +50,9 @@ const CLIENT_KINDS_LIST = Object.keys(CLIENT_KINDS);
 // Больше 10 текущих и накопительных счетов клиенту не нужно, а лимит защищает от случайных кликов.
 const MAX_CLIENT_ACCOUNTS = 10;
 
-/**
- * Открывает счёт клиента.
- * @param {import('../../db/pool.js').Db} db клиент транзакции
- * @param {{clientId:number, kind:'current'|'savings', currency:string, userId?:number}} p
- */
+// Открывает счёт клиента.
+// db - клиент транзакции
+// p - { clientId, kind, currency, userId }
 export async function openClientAccount(db, { clientId, kind, currency, userId }) {
   if (!Object.hasOwn(CLIENT_KINDS, String(kind))) throw new BusinessError('Неизвестный вид счёта');
   const number = await accountModel.nextNumber(db);
@@ -75,14 +71,11 @@ export async function openClientAccount(db, { clientId, kind, currency, userId }
   return account;
 }
 
-/**
- * Проверка счёта списания клиента - его собственный текущий или накопительный счёт, открыт, в нужной валюте.
- * Заблокированный банком счёт получает отдельный текст.
- * @param {{owner_client_id:number, status:string, currency:string, kind:string} | undefined} account
- * @param {number} clientId
- * @param {{ currency?: string, message?: string }} [options] message - текст, когда счёт не подходит
- * @returns {string | null} текст ошибки для поля формы или null
- */
+// Проверка счёта списания клиента - его собственный текущий или накопительный счёт, открыт, в нужной валюте.
+// Заблокированный банком счёт получает отдельный текст.
+// account - { owner_client_id, status, currency, kind }
+// options - message - текст, когда счёт не подходит
+// -> текст ошибки для поля формы или null
 export function debitAccountError(account, clientId, { currency, message } = {}) {
   const fallback = message ?? (currency ? `Выберите счёт в ${currency}` : 'Выберите счёт списания');
   if (!account || account.owner_client_id !== clientId || !CLIENT_KINDS_LIST.includes(account.kind)) return fallback;
@@ -91,12 +84,9 @@ export function debitAccountError(account, clientId, { currency, message } = {})
   return null;
 }
 
-/**
- * Открывает счёт продукта клиента (вклад, ссудный счёт) - номер по балансовому счёту вида, без записи в журнал
- * (её делает операция продукта).
- * @param {import('../../db/pool.js').Db} db
- * @param {{clientId:number, kind:'deposit'|'loan', title:string, currency:string}} p
- */
+// Открывает счёт продукта клиента (вклад, ссудный счёт) - номер по балансовому счёту вида, без записи в журнал
+// (её делает операция продукта).
+// p - { clientId, kind, title, currency }
 export async function openProductAccount(db, { clientId, kind, title, currency }) {
   const code = BALANCE_CODES[kind];
   if (!code || CLIENT_KINDS_LIST.includes(kind)) throw new Error(`Неизвестный вид счёта продукта: ${kind}`);
@@ -111,10 +101,8 @@ export async function openProductAccount(db, { clientId, kind, title, currency }
   });
 }
 
-/**
- * Открывает внутренний счёт банка (касса, доходы, расходы) для валюты.
- * Если такой счёт уже есть, возвращает его.
- */
+// Открывает внутренний счёт банка (касса, доходы, расходы) для валюты.
+// Если такой счёт уже есть, возвращает его.
 export async function ensureInternalAccount(db, purpose, currency) {
   const existing = await accountModel.findByPurpose(db, purpose, currency);
   if (existing) return existing;
@@ -144,12 +132,9 @@ export function listForClient(clientId) {
 
 export { clientOf };
 
-/**
- * Счета пользователя, с которых можно платить и переводить - текущие и накопительные.
- * Если задана валюта, только в ней.
- * @param {number} userId
- * @param {{currency?:string}} [filter]
- */
+// Счета пользователя, с которых можно платить и переводить - текущие и накопительные.
+// Если задана валюта, только в ней.
+// filter - { currency }
 export async function operationalAccounts(userId, { currency } = {}) {
   const client = await clientOf(userId);
   return (await listForClient(client.id)).filter(
@@ -157,11 +142,8 @@ export async function operationalAccounts(userId, { currency } = {}) {
   );
 }
 
-/**
- * Счета для выбора в формах (откуда списать, куда зачислить) - только поля, нужные странице.
- * @param {number} userId
- * @param {{currency?: string}} [filter]
- */
+// Счета для выбора в формах (откуда списать, куда зачислить) - только поля, нужные странице.
+// filter - { currency }
 export async function formAccounts(userId, filter) {
   return (await operationalAccounts(userId, filter)).map((a) => ({
     id: a.id,
@@ -174,7 +156,7 @@ export async function formAccounts(userId, filter) {
   }));
 }
 
-/** Счёт клиента с последними операциями. Чужой счёт выглядит как несуществующий. */
+// Счёт клиента с последними операциями. Чужой счёт выглядит как несуществующий.
 export async function getWithOperations(userId, accountId) {
   const client = await clientOf(userId);
   const account = await accountModel.findById(accountId);
@@ -183,14 +165,9 @@ export async function getWithOperations(userId, accountId) {
   return { account: { ...account, held }, operations: await accountModel.operations(account.id) };
 }
 
-/**
- * Операционист блокирует счёт (арест, подозрение) или снимает блокировку.
- * У заблокированного счёта нельзя списывать, но зачислять на него можно.
- * @param {number} operatorId
- * @param {number} accountId
- * @param {boolean} frozen
- * @param {string} reasonText основание, обязательно при блокировке
- */
+// Операционист блокирует счёт (арест, подозрение) или снимает блокировку.
+// У заблокированного счёта нельзя списывать, но зачислять на него можно.
+// reasonText - основание, обязательно при блокировке
 export async function setFrozen(operatorId, accountId, frozen, reasonText) {
   const reason = String(reasonText ?? '')
     .trim()
@@ -224,7 +201,7 @@ export async function setFrozen(operatorId, accountId, frozen, reasonText) {
   });
 }
 
-/** Поиск счетов сотрудником - пробелы в номере не важны, короче двух символов не ищем. */
+// Поиск счетов сотрудником - пробелы в номере не важны, короче двух символов не ищем.
 export function searchAccounts(text) {
   const clean = String(text ?? '')
     .replace(/\s/g, '')
@@ -232,11 +209,8 @@ export function searchAccounts(text) {
   return clean.length < 2 ? [] : accountModel.search(clean);
 }
 
-/**
- * Открытие дополнительного счёта по заявке клиента.
- * @param {number} userId
- * @param {{kind:string, currency:string}} p
- */
+// Открытие дополнительного счёта по заявке клиента.
+// p - { kind, currency }
 export async function openForUser(userId, { kind, currency }) {
   const client = await clientModel.findByUserId(userId);
   if (!client || client.kyc_status !== 'verified')
@@ -254,7 +228,7 @@ export async function openForUser(userId, { kind, currency }) {
   });
 }
 
-/** Тексты для клиента по коду причины, мешающей закрыть счёт (accountModel.closeBlocker). */
+// Тексты для клиента по коду причины, мешающей закрыть счёт (accountModel.closeBlocker).
 const CLOSE_BLOCKER_TEXT = {
   holds: 'На счёте есть зарезервированные суммы',
   card: 'К счёту привязана карта: сначала закройте её',
@@ -263,7 +237,7 @@ const CLOSE_BLOCKER_TEXT = {
   autopayment: 'К счёту привязан автоплатёж'
 };
 
-/** Закрытие счёта - только с нулевым остатком и без привязок (карты, вклады, кредиты, холды). */
+// Закрытие счёта - только с нулевым остатком и без привязок (карты, вклады, кредиты, холды).
 export async function closeForUser(userId, accountId) {
   const client = await clientModel.findByUserId(userId);
   return withTransaction(async (db) => {

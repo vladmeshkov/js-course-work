@@ -1,13 +1,11 @@
 import { deflateRawSync } from 'node:zlib';
 
-/*
- * Файл Excel (.xlsx) без сторонних библиотек - OOXML-пакет из нескольких XML-частей в ZIP-архиве.
- * Один лист - заголовок отчёта, подзаголовок, шапка таблицы (оранжевая заливка, закреплена, с автофильтром),
- * строки данных и строка «Итого». Суммы - числа с форматом «# ##0,00», отрицательные красным,
- * поэтому в Excel по ним работают сумма, сортировка и фильтр.
- */
+// Файл Excel (.xlsx) без сторонних библиотек - OOXML-пакет из нескольких XML-частей в ZIP-архиве.
+// Один лист - заголовок отчёта, подзаголовок, шапка таблицы (оранжевая заливка, закреплена, с автофильтром),
+// строки данных и строка «Итого». Суммы - числа с форматом «# ##0,00», отрицательные красным,
+// поэтому в Excel по ним работают сумма, сортировка и фильтр.
 
-/** @typedef {{header:string, width?:number, type?:'text'|'money'|'int'|'date'}} Column */
+// Column - { header, width, type }
 
 const esc = (v) =>
   String(v ?? '')
@@ -19,7 +17,7 @@ const esc = (v) =>
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
-/** Буквенное имя столбца - 0 -> A, 26 -> AA. */
+// Буквенное имя столбца - 0 -> A, 26 -> AA.
 function colName(i) {
   let s = '';
   for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
@@ -70,13 +68,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // номер дня 01.01.1970 в системе дат Excel 1900
 const EXCEL_UNIX_EPOCH = 25569;
 
-/** Дата 'ГГГГ-ММ-ДД' -> порядковый номер дня Excel (система 1900). */
+// Дата 'ГГГГ-ММ-ДД' -> порядковый номер дня Excel (система 1900).
 function excelDate(value) {
   const ms = Date.parse(`${String(value).slice(0, 10)}T00:00:00Z`);
   return Number.isNaN(ms) ? null : ms / DAY_MS + EXCEL_UNIX_EPOCH;
 }
 
-/** Ячейка листа. Деньги из копеек переводятся в рубли. */
+// Ячейка листа. Деньги из копеек переводятся в рубли.
 function cell(ref, value, type, style) {
   if (value === null || value === undefined || value === '') return `<c r="${ref}" s="${style}"/>`;
   if (type === 'money') return `<c r="${ref}" s="${style}"><v>${(Number(value) / 100).toFixed(2)}</v></c>`;
@@ -90,7 +88,7 @@ function cell(ref, value, type, style) {
 
 const STYLE_OF = { money: ST.money, int: ST.int, date: ST.date, text: ST.text };
 
-/** Строки листа - заголовок, подзаголовок, шапка, данные и «Итого». */
+// Строки листа - заголовок, подзаголовок, шапка, данные и «Итого».
 function sheetRows({ title, subtitle, columns, rows, total, headRow }) {
   const lines = [];
   lines.push(`<row r="1" ht="22" customHeight="1">${cell('A1', title, 'text', ST.title)}</row>`);
@@ -119,7 +117,7 @@ function sheetRows({ title, subtitle, columns, rows, total, headRow }) {
   return { xml: lines.join(''), lastData, lastRow: r };
 }
 
-/** XML листа - ширины столбцов, закреплённая шапка, автофильтр и печать по ширине страницы. */
+// XML листа - ширины столбцов, закреплённая шапка, автофильтр и печать по ширине страницы.
 function worksheetXml({ title, columns, hasRows, headRow, last, body }) {
   const cols = columns
     .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 16}" customWidth="1"/>`)
@@ -139,12 +137,9 @@ ${hasRows ? `<autoFilter ref="A${headRow}:${last}${body.lastData}"/>` : ''}
 </worksheet>`;
 }
 
-/**
- * Собирает книгу Excel с одним листом.
- * @param {{title:string, subtitle?:string, sheet?:string, columns:Column[], rows:Array<Array<unknown>>, total?:Array<unknown>|null}} p
- *   суммы (type 'money') в копейках, даты 'ГГГГ-ММ-ДД'
- * @returns {Buffer}
- */
+// Собирает книгу Excel с одним листом.
+// p - { title, subtitle, sheet, columns, rows, total }
+// суммы (type 'money') в копейках, даты 'ГГГГ-ММ-ДД'
 export function buildXlsx({ title, subtitle = '', sheet = 'Отчёт', columns, rows, total = null }) {
   const last = colName(columns.length - 1);
   const headRow = subtitle ? 4 : 3;
@@ -188,14 +183,14 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
-/** Контрольная сумма для zip-архива. */
+// Контрольная сумма для zip-архива.
 function crc32(buf) {
   let c = 0xffffffff;
   for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** @param {Record<string,string>} files имя -> текст */
+// files - имя -> текст
 function zip(files) {
   const local = [];
   const central = [];
@@ -241,5 +236,5 @@ function zip(files) {
   return Buffer.concat([...local, dirBuf, end]);
 }
 
-/** MIME-тип файла Excel. */
+// MIME-тип файла Excel.
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

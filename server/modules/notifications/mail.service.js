@@ -10,13 +10,13 @@ import * as mailModel from './mail.model.js';
 // Без SMTP_HOST работает учебный режим - код показывается прямо на странице, письма не отправляются.
 
 const MAX_ATTEMPTS = 5;
-/** Пауза перед повтором после 1-й, 2-й, ... неудачной попытки, минуты - сбой SMTP не забивает очередь. */
+// Пауза перед повтором после 1-й, 2-й, ... неудачной попытки, минуты - сбой SMTP не забивает очередь.
 const RETRY_MINUTES = [1, 5, 15, 60];
 let transport = null;
 
 export const enabled = () => Boolean(transport || config.mail.host);
 
-/** Библиотека nodemailer подключается только при включённой почте, поэтому без SMTP_HOST она серверу не нужна. */
+// Библиотека nodemailer подключается только при включённой почте, поэтому без SMTP_HOST она серверу не нужна.
 async function getTransport() {
   if (!transport) {
     const { default: nodemailer } = await import('nodemailer');
@@ -32,12 +32,12 @@ async function getTransport() {
   return transport;
 }
 
-/** Проверяет подключение и вход на SMTP-сервер. Бросает ошибку с причиной, если сервер недоступен или пароль неверный. */
+// Проверяет подключение и вход на SMTP-сервер. Бросает ошибку с причиной, если сервер недоступен или пароль неверный.
 export async function verify() {
   await (await getTransport()).verify();
 }
 
-/** Адрес для показа клиенту - a***@mail.by */
+// Адрес для показа клиенту - a***@mail.by
 export function maskEmail(email) {
   const [name, domain] = String(email).split('@');
   return `${name.slice(0, 1)}***@${domain}`;
@@ -70,7 +70,7 @@ ${codeBlock}
 </table></td></tr></table></body></html>`;
 }
 
-/** Отправка одного письма через SMTP. */
+// Отправка одного письма через SMTP.
 async function deliver({ to, subject, body, code }) {
   await (
     await getTransport()
@@ -84,7 +84,7 @@ async function deliver({ to, subject, body, code }) {
   });
 }
 
-/** Тестовое письмо с примером кода (команда npm run mail:test). */
+// Тестовое письмо с примером кода (команда npm run mail:test).
 export async function sendTest(to) {
   await deliver({
     to,
@@ -94,14 +94,12 @@ export async function sendTest(to) {
   });
 }
 
-/** Адрес электронной почты клиента по пользователю. */
+// Адрес электронной почты клиента по пользователю.
 export const emailOf = (userId, db) => mailModel.emailOf(userId, {}, db);
 
-/**
- * Отправляет код подтверждения письмом немедленно (код нужен сразу).
- * required - код можно получить только письмом (почта настроена) - вместо null бросается понятная клиенту ошибка.
- * @returns {Promise<string | null>} замаскированный адрес или null, если письмо не отправлено
- */
+// Отправляет код подтверждения письмом немедленно (код нужен сразу).
+// required - код можно получить только письмом (почта настроена) - вместо null бросается понятная клиенту ошибка.
+// -> замаскированный адрес или null, если письмо не отправлено
 export async function sendCode(userId, code, label, { required = false } = {}) {
   // Без обязательной почты (учебный режим) молча возвращаем null - код покажет страница.
   const fail = (error) => {
@@ -134,7 +132,7 @@ export async function sendCode(userId, code, label, { required = false } = {}) {
   }
 }
 
-/** Ставит письмо-уведомление в очередь (вызывается из notify в транзакции события). */
+// Ставит письмо-уведомление в очередь (вызывается из notify в транзакции события).
 export async function enqueue(userId, { title, body }, db = { query }) {
   if (!enabled() || !userId) return;
   const to = await mailModel.emailOf(userId, { onlySubscribed: true }, db);
@@ -144,10 +142,8 @@ export async function enqueue(userId, { title, body }, db = { query }) {
 // Идёт ли сейчас рассылка - медленный SMTP не должен получить одни и те же письма от двух запусков таймера.
 let processing = false;
 
-/**
- * Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой.
- * После MAX_ATTEMPTS попыток письмо помечается как неотправленное.
- */
+// Отправляет накопившиеся письма. Неудачные повторяются с растущей паузой.
+// После MAX_ATTEMPTS попыток письмо помечается как неотправленное.
 export async function processOutbox(limit = 20) {
   if (!enabled()) return { sent: 0, failed: 0 };
   if (processing) return { sent: 0, failed: 0 };
@@ -159,7 +155,7 @@ export async function processOutbox(limit = 20) {
   }
 }
 
-/** Отправляет пачку писем из очереди. Ошибочные откладываются на потом. */
+// Отправляет пачку писем из очереди. Ошибочные откладываются на потом.
 async function sendBatch(limit) {
   const rows = await mailModel.listPending(limit);
   let sent = 0;
@@ -179,7 +175,7 @@ async function sendBatch(limit) {
   return { sent, failed };
 }
 
-/** Периодическая отправка очереди. Возвращает true, если почта настроена и рассылка запущена. */
+// Периодическая отправка очереди. Возвращает true, если почта настроена и рассылка запущена.
 export function scheduleOutbox(intervalSeconds = 15) {
   if (!enabled()) return false;
   const timer = setInterval(

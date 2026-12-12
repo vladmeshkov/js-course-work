@@ -14,19 +14,19 @@ let loader = null;
 let loaderTimer = 0;
 let pending = 0;
 
-/** Целое число с пробелами между разрядами. */
+// Целое число с пробелами между разрядами.
 function format(n) {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
-/** Находит полосу и экран загрузки из index.html (один раз). */
+// Находит полосу и экран загрузки из index.html (один раз).
 export function setup() {
   if (bar) return;
   bar = document.getElementById('page-progress');
   loader = document.getElementById('page-loader');
 }
 
-/** Запрос начался - показываем полосу, а при долгом ожидании и экран загрузки. */
+// Запрос начался - показываем полосу, а при долгом ожидании и экран загрузки.
 export function busy() {
   setup();
   // Запросов может идти несколько сразу - полоса гаснет, когда закончится последний.
@@ -39,7 +39,7 @@ export function busy() {
   loaderTimer = setTimeout(() => loader.classList.add('is-on'), LOADER_DELAY_MS);
 }
 
-/** Запрос закончился. */
+// Запрос закончился.
 export function done() {
   pending = Math.max(0, pending - 1);
   if (pending) return;
@@ -48,7 +48,7 @@ export function done() {
   loader?.classList.remove('is-on');
 }
 
-/** Включает эффекты на только что показанной странице (root - контейнер страницы). */
+// Включает эффекты на только что показанной странице (root - контейнер страницы).
 export function init(root) {
   revealBlocks(root);
   countUp(root);
@@ -59,7 +59,7 @@ export function init(root) {
 // Блоки страницы, которые проявляются по очереди. Сами сетки не прячем - проявляются их дети.
 const REVEAL = ':scope > *:not(.crumbs):not(.alert), .tiles > *, .quad > *, .metrics > *, .card-row > *, .split > *';
 
-/** Блоки мягко проявляются, когда доходят до экрана, соседи - с небольшой задержкой друг за другом. */
+// Блоки мягко проявляются, когда доходят до экрана, соседи - с небольшой задержкой друг за другом.
 function revealBlocks(root) {
   observer?.disconnect();
   const targets = [...root.querySelectorAll(REVEAL)].filter((el) => !(el.matches(CONTAINERS) && el.children.length));
@@ -89,7 +89,7 @@ function revealBlocks(root) {
   hidden.forEach((el) => observer.observe(el));
 }
 
-/** Итоговая сумма [data-count] «набегает» от нуля, чтобы взгляд остановился на ней. */
+// Итоговая сумма [data-count] «набегает» от нуля, чтобы взгляд остановился на ней.
 function countUp(root) {
   if (calm) return;
   root.querySelectorAll('[data-count]').forEach((el) => {
@@ -107,7 +107,7 @@ function countUp(root) {
   });
 }
 
-/** Полосы прогресса [data-progress] растут от нуля до своего значения. */
+// Полосы прогресса [data-progress] растут от нуля до своего значения.
 function growProgress(root) {
   root.querySelectorAll('[data-progress]').forEach((el) => {
     const value = Math.max(0, Math.min(100, Number(el.dataset.progress)));
@@ -125,7 +125,7 @@ function growProgress(root) {
   });
 }
 
-/** Банковская карта слегка наклоняется за указателем мыши. */
+// Банковская карта слегка наклоняется за указателем мыши.
 function tiltCards(root) {
   if (calm || !window.matchMedia?.('(hover: hover)').matches) return;
   root.querySelectorAll('.bank-card:not(.bank-card--new)').forEach((card) => {

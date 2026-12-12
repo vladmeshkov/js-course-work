@@ -14,10 +14,7 @@ import * as ledgerService from '../ledger/ledger.service.js';
 // напоминания, пакет межбанковских платежей. В конце проверяем, что дебет и кредит по-прежнему сходятся.
 // Всё это одна транзакция - если хоть что-то не так, день не закрывается вовсе.
 
-/**
- * @param {number} userId
- * @returns {Promise<{date:string, deposits:{payouts:number, matured:number, failed:number}, loans:{paid:number, overdue:number, closed:number, failed:number}}>}
- */
+// -> { date, deposits, loans }
 export function closeDay(userId) {
   return withTransaction(async (db) => {
     const date = await advanceBankDate(db, (today) => addDays(today, 1));
@@ -39,13 +36,11 @@ export function closeDay(userId) {
   });
 }
 
-/** Сколько дней подряд можно закрыть одним запросом - чуть больше года. */
+// Сколько дней подряд можно закрыть одним запросом - чуть больше года.
 export const MAX_EOD_DAYS = 400;
 
-/**
- * Закрывает подряд несколько дней (для показа) - от 1 до MAX_EOD_DAYS, нечисловое значение -> один день.
- * @returns итог последнего дня и число закрытых дней (days)
- */
+// Закрывает подряд несколько дней (для показа) - от 1 до MAX_EOD_DAYS, нечисловое значение -> один день.
+// -> итог последнего дня и число закрытых дней (days)
 export async function advanceDays(userId, count) {
   const days = Math.min(Math.max(Math.trunc(Number(count)) || 1, 1), MAX_EOD_DAYS);
   let last;

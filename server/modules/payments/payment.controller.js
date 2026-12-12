@@ -5,12 +5,12 @@ import { sendPdf } from '../../shared/respond.js';
 import { receiptPdf as receiptView } from './receipt.view.js';
 import * as paymentService from './payment.service.js';
 
-/** Платежи и переводы - шаблоны, автоплатежи, последние платежи. */
+// Платежи и переводы - шаблоны, автоплатежи, последние платежи.
 export async function hub(req, res) {
   res.json(await paymentService.overview(req.user.id, req.query.page));
 }
 
-/** Каталог - категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи. */
+// Каталог - категории, результаты поиска (если задан q), популярное, шаблоны и автоплатежи.
 export async function catalog(req, res) {
   const q = String(req.query.q ?? '').trim();
   const city = String(req.query.city ?? '');
@@ -21,7 +21,7 @@ export async function catalog(req, res) {
   res.json({ categories, found, q, city, popular, templates, autopayments });
 }
 
-/** Поставщики одной категории, с отбором по городу. */
+// Поставщики одной категории, с отбором по городу.
 export async function category(req, res) {
   const category = await paymentService.catalog.category(parseId(req.params.id));
   const city = String(req.query.city ?? '');
@@ -33,7 +33,7 @@ export async function category(req, res) {
   });
 }
 
-/** Данные формы оплаты - получатель, счета в BYN, прошлые платежи и (если открыт шаблон) предзаполненные значения. */
+// Данные формы оплаты - получатель, счета в BYN, прошлые платежи и (если открыт шаблон) предзаполненные значения.
 export async function showPay(req, res) {
   const provider = await paymentService.catalog.provider(parseId(req.params.providerId));
   let form = {};
@@ -54,7 +54,7 @@ export async function showPay(req, res) {
   });
 }
 
-/** Оплата услуги. В ответе идентификатор платежа - по нему клиент открывает квитанцию. */
+// Оплата услуги. В ответе идентификатор платежа - по нему клиент открывает квитанцию.
 export async function pay(req, res) {
   const b = req.body;
   const amount = parseAmount(b.amount);
@@ -71,7 +71,7 @@ export async function pay(req, res) {
   res.status(201).json({ id: payment.id });
 }
 
-/** Квитанция по платежу. */
+// Квитанция по платежу.
 export async function receipt(req, res) {
   res.json({ receipt: await paymentService.getReceipt(req.user.id, parseId(req.params.id, 'Платёж не найден')) });
 }
@@ -81,7 +81,7 @@ export async function deleteTemplate(req, res) {
   res.json({ status: 'ok', message: 'Шаблон удалён' });
 }
 
-/** Автоплатёж по шаблону раз в месяц в выбранный день. */
+// Автоплатёж по шаблону раз в месяц в выбранный день.
 export async function createAutopay(req, res) {
   const amount = parseAmount(req.body.amount);
   await paymentService.createAutopayment(req.user.id, {
@@ -97,7 +97,7 @@ export async function cancelAutopay(req, res) {
   res.json({ status: 'ok', message: 'Автоплатёж отключён' });
 }
 
-/** Квитанция об оплате в PDF. */
+// Квитанция об оплате в PDF.
 export async function receiptPdf(req, res) {
   const r = await paymentService.getReceipt(req.user.id, Number(req.params.id));
   sendPdf(res, receiptView(r), `kvitanciya-${r.id}.pdf`);

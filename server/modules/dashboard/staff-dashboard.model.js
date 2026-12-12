@@ -1,6 +1,6 @@
 import { query } from '../../db/pool.js';
 
-/* Счётчики и короткие очереди для главной страницы сотрудника. Только чтение. */
+// Счётчики и короткие очереди для главной страницы сотрудника. Только чтение.
 
 const COUNTERS = {
   kycSubmitted: "SELECT count(*) AS n FROM clients WHERE kyc_status = 'submitted'",
@@ -16,12 +16,11 @@ const COUNTERS = {
     "SELECT count(*) AS n FROM audit_log WHERE action = 'auth.login' AND result = 'failure' AND at > UTC_TIMESTAMP(3) - INTERVAL 1 DAY"
 };
 
-/** @param {keyof typeof COUNTERS} name */
 export async function count(name) {
   return (await query(COUNTERS[name])).rows[0].n;
 }
 
-/** Первые анкеты в очереди на проверку. */
+// Первые анкеты в очереди на проверку.
 export async function submittedKyc(limit = 5) {
   return (
     await query(
@@ -31,7 +30,7 @@ export async function submittedKyc(limit = 5) {
   ).rows;
 }
 
-/** Первые заявки на кредит, ждущие специалиста. */
+// Первые заявки на кредит, ждущие специалиста.
 export async function loansToReview(limit = 5) {
   return (
     await query(
@@ -42,7 +41,7 @@ export async function loansToReview(limit = 5) {
   ).rows;
 }
 
-/** Первые задержанные переводы. */
+// Первые задержанные переводы.
 export async function openFraudCases(limit = 5) {
   return (
     await query(
@@ -52,7 +51,7 @@ export async function openFraudCases(limit = 5) {
   ).rows;
 }
 
-/** Последние события журнала. */
+// Последние события журнала.
 export async function recentAuditEvents(limit = 6) {
   return (
     await query(

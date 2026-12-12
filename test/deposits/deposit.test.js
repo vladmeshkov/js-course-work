@@ -11,7 +11,7 @@ afterAll(closePool);
 const productId = async (name) =>
   (await pool.query('SELECT id FROM deposit_products WHERE name = ?', [name])).rows[0].id;
 const today = async () => (await pool.query('SELECT bank_date FROM bank_state')).rows[0].bank_date;
-/** прогон начисления процентов на дату */
+// прогон начисления процентов на дату
 const run = (date) => withTransaction((db) => processDeposits(db, date));
 
 describe('даты и проценты', () => {

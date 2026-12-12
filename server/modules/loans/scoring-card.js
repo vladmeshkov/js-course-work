@@ -1,24 +1,16 @@
-/*
- * Скоринг заявки на кредит. Каждому фактору соответствует число баллов, итог сравнивается с порогами.
- * Долговая нагрузка (ДН) по Инструкции Нацбанка № 149 - не более 40 % дохода. Превышение даёт отказ независимо от баллов.
- */
+// Скоринг заявки на кредит. Каждому фактору соответствует число баллов, итог сравнивается с порогами.
+// Долговая нагрузка (ДН) по Инструкции Нацбанка № 149 - не более 40 % дохода. Превышение даёт отказ независимо от баллов.
 
-/**
- * @typedef {object} ScoringInput
- * @property {number} age полных лет
- * @property {number} income доход в месяц, копейки
- * @property {number} obligations платежи по действующим кредитам в месяц, копейки
- * @property {number} newPayment ориентировочный платёж по новому кредиту, копейки
- * @property {number} experienceMonths стаж на последнем месте работы
- * @property {number} dependents число иждивенцев
- * @property {number} amount запрошенная сумма, копейки
- * @property {{maxDti:number, autoLimit:number, approve:number, manual:number}} limits
- */
-
-/**
- * @param {ScoringInput} input
- * @returns {{score:number, dti:number, decision:'approve'|'manual'|'reject', notes:Array<{factor:string, points:number, text:string}>}}
- */
+// Что приходит в input
+// age - полных лет
+// income - доход в месяц, копейки
+// obligations - платежи по действующим кредитам в месяц, копейки
+// newPayment - ориентировочный платёж по новому кредиту, копейки
+// experienceMonths - стаж на последнем месте работы
+// dependents - число иждивенцев
+// amount - запрошенная сумма, копейки
+// limits - { maxDti, autoLimit, approve, manual }
+// -> { score, dti, decision, notes }
 export function scoreApplication(input) {
   const { age, income, obligations, newPayment, experienceMonths, dependents, amount, limits } = input;
   const dti = ((obligations + newPayment) / income) * 100;

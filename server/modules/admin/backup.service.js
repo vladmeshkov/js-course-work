@@ -33,7 +33,7 @@ const DUMP_OPTIONS = [
   '--default-character-set=utf8mb4'
 ];
 
-/** Понятная ошибка, когда утилиты MySQL нет на компьютере. */
+// Понятная ошибка, когда утилиты MySQL нет на компьютере.
 const missingTool = (name) =>
   new BusinessError(
     `Не найдена программа ${name}. Добавьте каталог bin установленного MySQL в PATH или задайте MYSQL_BIN_DIR в .env`
@@ -50,14 +50,14 @@ function windowsBinDir() {
 }
 
 let binDir;
-/** Полный путь к утилите MySQL, если её нет в PATH. */
+// Полный путь к утилите MySQL, если её нет в PATH.
 function tool(name) {
   binDir ??= config.backup.mysqlBinDir || (process.platform === 'win32' ? windowsBinDir() : '');
   const exe = process.platform === 'win32' ? `${name}.exe` : name;
   return binDir ? path.join(binDir, exe) : exe;
 }
 
-/** Параметры подключения для утилит MySQL - пароль передаётся через окружение, а не в командной строке. */
+// Параметры подключения для утилит MySQL - пароль передаётся через окружение, а не в командной строке.
 function connection() {
   const url = new URL(config.databaseUrl);
   const args = ['--host', url.hostname, '--port', url.port || '3306', '--user', decodeURIComponent(url.username)];
@@ -70,7 +70,7 @@ function connection() {
   };
 }
 
-/** Запускает утилиту MySQL. Если её нет, говорит понятно, что установить. */
+// Запускает утилиту MySQL. Если её нет, говорит понятно, что установить.
 async function runTool(name, args, env) {
   try {
     await run(tool(name), args, { env, maxBuffer: 1024 * 1024 * 20 });
@@ -81,7 +81,7 @@ async function runTool(name, args, env) {
   }
 }
 
-/** Применяет SQL-файл клиентом mysql (файл подаётся на стандартный ввод). */
+// Применяет SQL-файл клиентом mysql (файл подаётся на стандартный ввод).
 function runSqlFile(args, env, file) {
   return new Promise((resolve, reject) => {
     const child = spawn(tool('mysql'), args, { env, stdio: ['pipe', 'ignore', 'pipe'] });
@@ -101,7 +101,7 @@ function runSqlFile(args, env, file) {
   });
 }
 
-/** Шифрует файл потоком, чтобы большой дамп не читать в память целиком. */
+// Шифрует файл потоком, чтобы большой дамп не читать в память целиком.
 async function encryptFile(source, target) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', config.dataKey, iv);
@@ -112,7 +112,7 @@ async function encryptFile(source, target) {
   await new Promise((resolve, reject) => out.end((e) => (e ? reject(e) : resolve())));
 }
 
-/** Расшифровывает копию. Если ключ другой или файл испорчен, тег не сойдётся и будет понятная ошибка. */
+// Расшифровывает копию. Если ключ другой или файл испорчен, тег не сойдётся и будет понятная ошибка.
 async function decryptFile(source, target) {
   const { size } = await stat(source);
   if (size < 28) throw new BusinessError('Файл копии повреждён');
@@ -136,14 +136,15 @@ async function decryptFile(source, target) {
 
 const dir = () => path.resolve(config.backup.dir);
 
-/** Временный файл с незашифрованным дампом - создаётся с правами только для владельца процесса. */
+// Временный файл с незашифрованным дампом - создаётся с правами только для владельца процесса.
 async function privateTempFile() {
   const file = path.join(os.tmpdir(), `talerbank-${crypto.randomUUID()}.sql`);
   await writeFile(file, '', { mode: 0o600 });
   return file;
 }
 
-/** Создаёт зашифрованную копию базы данных. @returns {Promise<{name:string, size:number}>} */
+// Создаёт зашифрованную копию базы данных.
+// -> { name, size }
 export async function createBackup(userId = null) {
   await mkdir(dir(), { recursive: true });
   // Имя с миллисекундами - две копии подряд (кнопка и расписание) не перезапишут друг друга.
@@ -166,7 +167,7 @@ export async function createBackup(userId = null) {
   return { name, size: (await stat(path.join(dir(), name))).size };
 }
 
-/** Список копий, новые сверху. */
+// Список копий, новые сверху.
 export async function listBackups() {
   let names;
   try {
@@ -183,22 +184,22 @@ export async function listBackups() {
   return items.sort((a, b) => b.name.localeCompare(a.name));
 }
 
-/** Оставляет только последние N копий. */
+// Оставляет только последние N копий.
 async function pruneBackups() {
   const all = await listBackups();
   for (const old of all.slice(config.backup.keep)) await rm(path.join(dir(), old.name), { force: true });
 }
 
-/** Имя файла только нашего вида - так через имя нельзя добраться до чужих файлов (../ и т. п.). */
+// Имя файла только нашего вида - так через имя нельзя добраться до чужих файлов (../ и т. п.).
 function safeName(name) {
   if (!/^talerbank-[\dT-]+\.sql\.enc$/.test(String(name))) throw new AppError('Некорректное имя копии', 400);
   return name;
 }
 
-/** Слово, которое администратор вводит, чтобы подтвердить восстановление - случайным щелчком базу не заменить. */
+// Слово, которое администратор вводит, чтобы подтвердить восстановление - случайным щелчком базу не заменить.
 const RESTORE_WORD = 'ВОССТАНОВИТЬ';
 
-/** Восстанавливает базу из копии. Текущие данные заменяются данными из копии. */
+// Восстанавливает базу из копии. Текущие данные заменяются данными из копии.
 export async function restoreBackup(userId, name, confirm) {
   if (confirm !== RESTORE_WORD)
     throw new ValidationError({ confirm: `Для восстановления введите слово ${RESTORE_WORD}` });
@@ -221,7 +222,7 @@ export async function restoreBackup(userId, name, confirm) {
   await auditService.log({ userId, action: 'backup.restore', entity: 'backup', entityId: name });
 }
 
-/** Автоматическое копирование по расписанию. Вызывается один раз при запуске сервера. */
+// Автоматическое копирование по расписанию. Вызывается один раз при запуске сервера.
 export function scheduleBackups(log = console) {
   const hours = config.backup.intervalHours;
   if (!hours || hours <= 0) return null;

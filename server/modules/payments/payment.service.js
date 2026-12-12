@@ -25,7 +25,7 @@ const verifiedClient = (userId) => requireVerified(userId, 'Платежи до�
 
 const withIcon = (row, name) => ({ ...row, icon: categoryIcons(name).icon });
 
-/** Каталог платежей - категории и поставщики, у каждого значок своей категории. */
+// Каталог платежей - категории и поставщики, у каждого значок своей категории.
 export const catalog = {
   categories: async () => (await paymentModel.categories()).map((c) => withIcon(c, c.name)),
   async category(id) {
@@ -40,7 +40,7 @@ export const catalog = {
     if (!p) throw new NotFoundError();
     return withIcon(p, p.category_name);
   },
-  /** Популярные получатели в порядке списка POPULAR_PROVIDERS. */
+  // Популярные получатели в порядке списка POPULAR_PROVIDERS.
   async popular() {
     const all = await paymentModel.providers({});
     return POPULAR_PROVIDERS.map((name) => all.find((p) => p.name === name))
@@ -49,14 +49,14 @@ export const catalog = {
   }
 };
 
-/** Подходит ли реквизит (лицевой счёт, телефон...) под формат поставщика. Возвращает текст ошибки или null. */
+// Подходит ли реквизит (лицевой счёт, телефон...) под формат поставщика. Возвращает текст ошибки или null.
 function checkRequisite(provider, requisite) {
   return new RegExp(provider.requisite_regex).test(requisite)
     ? null
     : `${provider.requisite_label}: ${provider.requisite_hint || 'неверный формат'}`;
 }
 
-/** Проверяет форму платежа целиком. Возвращает поставщика, очищенный реквизит и счёт списания. */
+// Проверяет форму платежа целиком. Возвращает поставщика, очищенный реквизит и счёт списания.
 async function checkPaymentForm(db, client, { providerId, fromAccountId, amount, requisite }) {
   const provider = await paymentModel.provider(providerId, db);
   if (!provider) throw new ValidationError({ providerId: 'Поставщик не найден' });
@@ -81,10 +81,8 @@ async function checkPaymentForm(db, client, { providerId, fromAccountId, amount,
   return { provider, requisite: cleanRequisite, from };
 }
 
-/**
- * Проводит платёж в транзакции db. Через неё идут и обычная оплата, и автоплатежи.
- * requestKey защищает от двойной отправки формы - повтор вернёт уже проведённый платёж.
- */
+// Проводит платёж в транзакции db. Через неё идут и обычная оплата, и автоплатежи.
+// requestKey защищает от двойной отправки формы - повтор вернёт уже проведённый платёж.
 async function executePayment(db, { client, userId, source = 'manual', requestKey, ...form }) {
   const { provider, requisite, from } = await checkPaymentForm(db, client, form);
   const { amount } = form;
@@ -145,7 +143,7 @@ async function executePayment(db, { client, userId, source = 'manual', requestKe
   return payment;
 }
 
-/** Клиент оплачивает услугу. Если он отметил «Сохранить как шаблон», заодно сохраняем шаблон. */
+// Клиент оплачивает услугу. Если он отметил «Сохранить как шаблон», заодно сохраняем шаблон.
 export async function pay(userId, input) {
   const client = await verifiedClient(userId);
   const requestKey = idempotencyKey('payment', userId, input.key);
@@ -165,10 +163,10 @@ export async function pay(userId, input) {
   });
 }
 
-/** Платежей (квитанций) на одной странице списка. */
+// Платежей (квитанций) на одной странице списка.
 const RECEIPTS_PAGE = 10;
 
-/** Для страницы «Платежи» - шаблоны, автоплатежи и одна страница прошлых платежей с квитанциями. */
+// Для страницы «Платежи» - шаблоны, автоплатежи и одна страница прошлых платежей с квитанциями.
 export async function overview(userId, page = 1) {
   const client = await clientModel.findByUserId(userId);
   const empty = { rows: [], total: 0, page: 1, pages: 1, pageSize: RECEIPTS_PAGE };
@@ -180,7 +178,7 @@ export async function overview(userId, page = 1) {
   };
 }
 
-/** Прошлые платежи этому поставщику, чтобы подставить реквизит. */
+// Прошлые платежи этому поставщику, чтобы подставить реквизит.
 export async function historyFor(userId, providerId) {
   const client = await clientModel.findByUserId(userId);
   return client ? paymentModel.historyFor(client.id, providerId) : [];
@@ -205,10 +203,8 @@ export async function removeTemplate(userId, id) {
   await paymentModel.deleteTemplate(client.id, id);
 }
 
-/**
- * Автоплатёж по шаблону - каждый месяц в выбранный день.
- * @param {{templateId:number, amount:number, day:number}} input
- */
+// Автоплатёж по шаблону - каждый месяц в выбранный день.
+// input - { templateId, amount, day }
 export async function createAutopayment(userId, { templateId, amount, day }) {
   const client = await verifiedClient(userId);
   const template = await paymentModel.template(templateId, client.id);
@@ -237,20 +233,16 @@ export async function cancelAutopayment(userId, id) {
 // После стольких неудач подряд автоплатёж выключается - нет смысла каждый день пытаться списать с пустого счёта.
 const MAX_FAILS = 3;
 
-/**
- * К какой плановой дате относится платёж, выполненный в date - ближайшее day-е число не позже date.
- * Пример - платёж на 28.02 не прошёл, повтор удался 01.03. Следующий должен быть 28.03, а не 01.04,
- * иначе мартовский платёж потерялся бы.
- */
+// К какой плановой дате относится платёж, выполненный в date - ближайшее day-е число не позже date.
+// Пример - платёж на 28.02 не прошёл, повтор удался 01.03. Следующий должен быть 28.03, а не 01.04,
+// иначе мартовский платёж потерялся бы.
 function plannedDate(date, day) {
   const sameMonth = `${date.slice(0, 8)}${String(day).padStart(2, '0')}`;
   return sameMonth <= date ? sameMonth : addMonths(sameMonth, -1);
 }
 
-/**
- * Автоплатежи при закрытии дня. Не хватило денег - пробуем завтра снова, после трёх неудач подряд выключаем.
- * @returns {Promise<{done:number, failed:number}>}
- */
+// Автоплатежи при закрытии дня. Не хватило денег - пробуем завтра снова, после трёх неудач подряд выключаем.
+// -> { done, failed }
 export async function processAutopayments(db, date) {
   const stats = { done: 0, failed: 0 };
   for (const a of await paymentModel.dueAutopayments(db, date)) {
